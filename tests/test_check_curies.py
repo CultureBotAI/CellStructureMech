@@ -394,3 +394,64 @@ def test_bfo_cache_version_must_match_current_resolver(version):
     assert not cc.fresh(entry, 30, cc.RESOLVER_CACHE_VERSIONS["BFO"])
     entry["resolver_version"] = cc.RESOLVER_CACHE_VERSIONS["BFO"]
     assert cc.fresh(entry, 30, cc.RESOLVER_CACHE_VERSIONS["BFO"])
+
+
+@pytest.mark.parametrize("count", [0, 1, 100, 101, 201])
+def test_pmid_requests_are_bounded_and_paced(monkeypatch, count):
+    """A growing corpus must not turn every PMID into an HTTP 414 failure."""
+    curies = [f"PMID:{10000000 + i}" for i in range(count)]
+    calls, sleeps = [], []
+
+    def get(url):
+        query = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)
+        assert set(query) == {"db", "retmode", "id"}  # anonymous, no contact data
+        ids = query["id"][0].split(",")
+        calls.append(ids)
+        if len(url.encode()) > 1100:
+            return 414, b""
+        return 200, json.dumps({"result": {i: {"title": "record " + i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", sleeps.append)
+    got = cc.resolve_pmid(curies)
+    assert got == {c: ("OK", "record " + c.split(":")[1]) for c in curies}
+    assert [i for batch in calls for i in batch] == [c.split(":")[1] for c in curies]
+    assert all(len(batch) <= 100 for batch in calls)
+    assert len(sleeps) == max(0, len(calls) - 1)
+    assert all(delay >= 1 / 3 for delay in sleeps)
+
+
+def test_pmid_transport_failure_is_confined_to_its_batch(monkeypatch):
+    curies = [f"PMID:{10000000 + i}" for i in range(201)]
+    calls = []
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        calls.append(ids)
+        if len(calls) == 2:
+            return 429, b""
+        return 200, json.dumps({"result": {i: {"title": i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert set(got) == set(curies)
+    assert all(got[c][0] == "OK" for c in curies[:100] + curies[200:])
+    assert all(got[c] == ("UNREACHABLE", "eutils returned 429") for c in curies[100:200])
+
+
+def test_pmid_batching_preserves_missing_identifier_verdicts(monkeypatch):
+    curies = [f"PMID:{10000000 + i}" for i in range(101)]
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        result = {i: {"title": i} for i in ids if i != "10000099"}
+        if "10000100" in ids:
+            result["10000100"] = {"error": "cannot get document summary"}
+        return 200, json.dumps({"result": result}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert all(got[c][0] == "OK" for c in curies[:99])
+    assert got[curies[99]][0] == got[curies[100]][0] == "NOT_FOUND"

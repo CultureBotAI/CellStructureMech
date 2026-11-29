@@ -194,23 +194,29 @@ def resolve_doi(curies: list[str]) -> dict[str, tuple[str, str]]:
 
 
 def resolve_pmid(curies: list[str]) -> dict[str, tuple[str, str]]:
-    """NCBI esummary takes a batch, which keeps this to one request."""
-    if not curies:
-        return {}
-    ids = [c.split(":", 1)[1] for c in curies]
-    url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
-           + ",".join(ids))
-    status, body = _get(url)
-    if status != 200:
-        return {c: ("UNREACHABLE", f"eutils returned {status}") for c in curies}
-    result = json.loads(body).get("result", {})
+    """Resolve bounded batches without exceeding NCBI's anonymous request rate."""
     out = {}
-    for curie, pmid in zip(curies, ids, strict=True):
-        entry = result.get(pmid)
-        if not entry or "error" in entry:
-            out[curie] = ("NOT_FOUND", "PubMed has no such record")
-        else:
-            out[curie] = ("OK", (entry.get("title") or "")[:90])
+    # A corpus-sized GET exceeded the server's URI limit (HTTP 414). Keep
+    # requests small and pace successive batches below three requests/second:
+    # https://www.nlm.nih.gov/dataguide/eutilities/utilities.html
+    for start in range(0, len(curies), 100):
+        if start:
+            time.sleep(0.35)
+        chunk = curies[start:start + 100]
+        ids = [c.split(":", 1)[1] for c in chunk]
+        url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
+               + ",".join(ids))
+        status, body = _get(url)
+        if status != 200:
+            out.update({c: ("UNREACHABLE", f"eutils returned {status}") for c in chunk})
+            continue
+        result = json.loads(body).get("result", {})
+        for curie, pmid in zip(chunk, ids, strict=True):
+            entry = result.get(pmid)
+            if not entry or "error" in entry:
+                out[curie] = ("NOT_FOUND", "PubMed has no such record")
+            else:
+                out[curie] = ("OK", (entry.get("title") or "")[:90])
     return out
 
 
