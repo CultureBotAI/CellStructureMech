@@ -299,15 +299,17 @@ Source-specific commands (all dry-run unless `--apply` is present):
   assembly endpoint. It stores no coordinates and does not treat the RCSB
   molecular render as a micrograph.
 - `scripts/pride_archive.py` resolves a fixed ProteomeXchange accession through
-  the PROXI dataset endpoint (the PRIDE v2/v3 project endpoints were returning
-  HTTP 500 when it was written) and accepts it only when PRIDE hosts it and the
-  pinned title, NCBI taxon, PMID, project URI and submission-completeness term
-  are unchanged. The deposit's taxon must be named by the record or be the
-  NCBI-verified direct child of a taxon the record names. It ignores PROXI's
-  `datasetHistory`, which was observed to carry other deposits' histories, and
-  stores identifiers, links and curator-chosen verbatim quotations from the
-  open-access paper only — never spectra, file URIs, contacts or repository
-  prose — and never promotes identified proteins to `components`.
+  the PROXI dataset endpoint (the PRIDE v2/v3 project endpoints returned HTTP
+  500 throughout the session that wrote it) and accepts it only when PRIDE hosts
+  it and the pinned title, NCBI taxon, PMID, project URI, first announcement
+  date and exact dataset-summary terms are unchanged. The deposit's taxon must
+  be named by the record or be the NCBI-verified direct child of a taxon the
+  record names. PROXI was seen to return another deposit's `datasetHistory`
+  rows about one request in ten, so a response whose history names any other
+  deposit is refused and the run must be retried. It stores identifiers, links,
+  curator-written summary fields and curator-chosen verbatim quotations from
+  the open-access paper — no repository-authored text, spectra, file URIs or
+  contacts — and never promotes identified proteins to `components`.
 - These image scripts verify downloaded bytes (PMC md5 where supplied, corpus
   SHA-256 always), validate the complete record mutation before touching the
   destination, and confine generated filenames to the record image directory.
