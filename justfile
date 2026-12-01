@@ -191,6 +191,10 @@ cryoet-datasets *args:
 rcsb-pdb *args:
     uv run python scripts/rcsb_pdb.py "$@"
 
+# Exact PRIDE (ProteomeXchange) proteomics dataset canaries; identifiers and links only.
+pride-datasets *args:
+    uv run python scripts/pride_archive.py "$@"
+
 # Refresh with the pinned local sentence-transformers model (no corpus text is
 # transmitted), then rebuild the 2D PCA map and cosine-neighbour index.
 text-embeddings-refresh:

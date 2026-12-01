@@ -1,0 +1,32 @@
+history_version: 1
+target:
+  kind: infrastructure
+  path: scripts/pride_archive.py
+  slug: pride_archive
+session:
+  id: 2026-12-01T051341Z-claude-186385
+  timestamp: '2026-12-01T05:13:41Z'
+  actors:
+  - type: ai_agent
+    name: claude
+    model: claude-opus-5-5
+    agent_tool: claude-code
+links:
+  issues:
+  - https://github.com/CultureBotAI/CellStructureMech/issues/177
+events:
+- type: CREATE
+  outcome: changed
+  sections:
+  - datasets
+  - source-queue
+  summary: Adopt exact PRIDE proteomics dataset-reference ingestion
+  details: 'Implemented the PXD004473 canary through the exact ProteomeXchange PROXI dataset
+    endpoint, because the PRIDE v2/v3 project endpoints returned HTTP 500 throughout the session.
+    The adapter requires PRIDE as hosting repository and pins title, NCBI taxon 135461, PMID:27790212,
+    PRIDE project URI and the PSI-MS partial-submission term; it re-verifies at NCBI that
+    135461 is the direct child of the record''s NCBITaxon:1423 and takes the organism label
+    from NCBI. It ignores PROXI datasetHistory after about one in ten identical requests returned
+    another deposit''s history. Identifier/link-only: no spectra, file URIs, contacts or repository
+    prose are stored, and no identification is promoted to a component. pride_archive becomes
+    ADOPTED as REFERENCE with redistribution left UNVERIFIED.'
