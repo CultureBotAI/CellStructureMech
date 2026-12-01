@@ -75,8 +75,11 @@ def fetcher(payload: dict):
     return fetch
 
 
-def ncbi(name: str = "Bacillus subtilis subsp. subtilis", parent: int = 1423):
-    def taxon(_taxon_id: int) -> tuple[str, int]:
+def ncbi(name: str = "Bacillus subtilis subsp. subtilis", parent: int = 1423,
+         expected: int = TARGET.taxon_id):
+    """NCBI stub that also checks the adapter asks about the deposit's taxon (#3104)."""
+    def taxon(taxon_id: int) -> tuple[str, int]:
+        assert taxon_id == expected
         return name, parent
 
     return taxon
@@ -200,6 +203,8 @@ def _mutate(payload: dict, mutation: str) -> None:
             {"datasetIdentifier": "PXD012377", "revisionNumber": 1, "status": "announced",
              "submissionDate": "2017-09-20T06:11:03Z"},
         ]
+    elif mutation == "unidentified_history":
+        del payload["datasetHistory"][0]["datasetIdentifier"]
     elif mutation == "no_history":
         payload["datasetHistory"] = None
     elif mutation == "peer_review":
@@ -234,6 +239,7 @@ def _mutate(payload: dict, mutation: str) -> None:
         ("accession", "accession mismatch"),
         ("announced", "contract changed"),
         ("foreign_history", "foreign dataset history"),
+        ("unidentified_history", "row without datasetIdentifier"),
         ("no_history", "history is missing"),
         ("peer_review", "terms changed"),
         ("submission", "terms changed"),
@@ -264,7 +270,9 @@ def test_ncbi_parent_and_label_are_reverified(taxon, message):
 
 def test_a_deposit_taxon_equal_to_the_record_taxon_needs_no_parent_link():
     same = dataclasses.replace(TARGET, taxon_id=1423, record_taxon_id=1423, taxon_name="Bacillus subtilis")
-    value = value_for(proxi(same), target=same, taxon=ncbi(name="Bacillus subtilis", parent=653685))
+    value = value_for(
+        proxi(same), target=same, taxon=ncbi(name="Bacillus subtilis", parent=653685, expected=1423)
+    )
     assert value["organism"] == "NCBITaxon:1423 Bacillus subtilis"
     assert "NCBI child of" not in value["notes"]
 

@@ -208,7 +208,9 @@ def first_announcement(dataset: dict, accession: str) -> str:
     history = dataset.get("datasetHistory")
     if not isinstance(history, list) or not all(isinstance(item, dict) for item in history):
         raise ValueError(f"{accession} dataset history is missing or malformed")
-    foreign = sorted({str(item.get("datasetIdentifier")) for item in history} - {accession})
+    if any(not isinstance(item.get("datasetIdentifier"), str) for item in history):
+        raise ValueError(f"{accession} dataset history has a row without datasetIdentifier")
+    foreign = sorted({item["datasetIdentifier"] for item in history} - {accession})
     if foreign:
         raise ValueError(
             f"{accession} response carries a foreign dataset history ({', '.join(foreign)}); "
@@ -395,8 +397,9 @@ def main() -> int:
     try:
         return run(apply=args.apply)
     except (
-        OSError, KeyError, TypeError, ValueError, AttributeError, ET.ParseError,
-        http.client.HTTPException,
+        # No AttributeError: payload shapes are type-checked into ValueError, so
+        # an AttributeError here is a coding bug and should surface as one (#3106).
+        OSError, KeyError, TypeError, ValueError, ET.ParseError, http.client.HTTPException,
     ) as exc:
         print(f"PRIDE Archive import refused: {exc}", file=sys.stderr)
         return 2
