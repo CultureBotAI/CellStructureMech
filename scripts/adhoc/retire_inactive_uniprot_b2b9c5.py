@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -50,10 +51,12 @@ UA = {"User-Agent": "CellStructureMech/0.1 (https://github.com/CultureBotAI/Cell
 
 
 def fetch_json(url: str) -> dict:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as response:
-        if response.status != 200:
-            raise SystemExit(f"{url} returned HTTP {response.status}; refusing to act on it")
-        return json.loads(response.read())
+    # urlopen raises HTTPError for any non-2xx answer, so refuse there (#3088).
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"{url} returned HTTP {exc.code}; refusing to act on it") from exc
 
 
 def gather_evidence() -> dict:
@@ -107,8 +110,11 @@ def main() -> int:
     component = next(c for c in doc["components"] if c.get("component_id") == COMPONENT_ID)
     examples = component.get("protein_examples") or []
     ids = [e.get("uniprot_id") for e in examples]
-    if f"UniProtKB:{KEPT}" not in ids:
-        raise SystemExit(f"{COMPONENT_ID} no longer carries UniProtKB:{KEPT}; re-curate by hand")
+    # The curation event says the kept accession is the component's first
+    # example; require exactly that rather than mere presence (#3088).
+    if not ids or ids[0] != f"UniProtKB:{KEPT}":
+        raise SystemExit(f"{COMPONENT_ID}'s first protein example is no longer UniProtKB:{KEPT}; "
+                         f"re-curate by hand")
     if f"UniProtKB:{RETIRED}" not in ids:
         print(f"{COMPONENT_ID} no longer carries UniProtKB:{RETIRED}; nothing to do")
         return 0

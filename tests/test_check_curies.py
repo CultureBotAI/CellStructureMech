@@ -489,11 +489,35 @@ def _assert_pmid_batches_bounded_and_exact(monkeypatch, curies):
         assert got[curie] == expected, curie
 
 
-def test_every_corpus_pmid_is_resolved_in_bounded_requests(monkeypatch):
+def test_every_corpus_pmid_is_resolved_in_bounded_requests(monkeypatch, records):
     """Corpus-scale regression for #2514: the real PMID set, not a toy batch."""
-    curies = sorted(cc.collect(cc.load_records()).get("PMID", set()))
+    curies = sorted(cc.collect(records).get("PMID", set()))
     assert curies, "the corpus should cite at least one PMID"
     _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
+
+
+@pytest.mark.parametrize("body", [
+    b'{"esummaryresult": ["Something went wrong"]}',   # error envelope, no result
+    b"<html>Service Unavailable</html>",              # not JSON at all
+    b'{"result": []}',                                 # result of the wrong shape
+])
+def test_a_malformed_200_is_unreachable_not_dead(monkeypatch, body):
+    """#3090: only a readable per-uid answer is a verdict; the other batches still resolve."""
+    curies = [f"PMID:{10000000 + i}" for i in range(201)]
+    calls = []
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        calls.append(ids)
+        if len(calls) == 2:
+            return 200, body
+        return 200, json.dumps({"result": {i: {"title": i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert all(got[c][0] == "OK" for c in curies[:100] + curies[200:])
+    assert all(got[c][0] == "UNREACHABLE" for c in curies[100:200])
 
 
 def test_pmid_requests_stay_bounded_beyond_the_current_corpus(monkeypatch):

@@ -14,6 +14,10 @@ session:
 links:
   issues:
   - https://github.com/CultureBotAI/CellStructureMech/issues/2514
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3090
+  prs:
+  - https://github.com/CultureBotAI/CellStructureMech/pull/3082
+  - https://github.com/CultureBotAI/CellStructureMech/pull/3081
 events:
 - type: EDIT
   outcome: changed
@@ -21,10 +25,12 @@ events:
   - infrastructure
   summary: Bound PubMed liveness batches and stop reporting universal success on incomplete
     coverage
-  details: 'Issue 2514. resolve_pmid sent every corpus PMID in one esummary GET; at corpus
-    scale that URL was 8,083 bytes (909 PMIDs) and NCBI answered HTTP 414, so every PMID was
-    UNREACHABLE and PMID liveness was never actually checked (main run 46468150550 on 2026-11-30:
-    695 of 695 PMIDs UNREACHABLE). This branch carries the bounded-batch fix from draft PR
+  details: 'Issue 2514. resolve_pmid sent every uncached corpus PMID in one esummary GET. On
+    a cold cache that URL was 8,083 bytes (all 909 corpus PMIDs, per issue 2514) and NCBI answered
+    HTTP 414, so every PMID was UNREACHABLE. Main run 46468150550 on 2026-11-30 restored an
+    older verdict cache, sent the 695 PMIDs without a fresh entry in one request, and all 695
+    came back UNREACHABLE (HTTP 414); the other 214 were served from cached OK verdicts. This
+    branch carries the bounded-batch fix from draft PR
     3081 (commit ae564f9, cherry-picked with its authorship): at most 100 PMIDs per request,
     0.35 s between batches to stay under NCBI''s anonymous three requests per second, and
     a transport failure confined to its own batch. It adds two things that issue asked for
@@ -35,5 +41,11 @@ events:
     test resolves the real corpus PMID set, and a 2,500-id nine-digit set, through a fake
     endpoint that returns 414 above 2,000 bytes, and asserts every request is bounded, every
     id is sent once in order, and each verdict maps back to its own identifier. With main''s
-    resolver restored, six of the new and inherited tests fail (the corpus test reproduces
-    the 8,083-byte URL); with this change all pass.'
+    check_curies.py restored, seven tests fail, four new and three inherited from 3081 (the
+    corpus test reproduces the 8,083-byte URL); with this change all pass. Review follow-up
+    (issue 3090): a 200 esummary response without a readable result object is now UNREACHABLE
+    for its batch instead of NOT_FOUND, since esummary answers even a batch of only invalid
+    ids with a result object (checked live on 2026-12-01); a regression test covers an error
+    envelope, a non-JSON body and a result of the wrong shape. An earlier draft of this record
+    said six tests and overstated the run''s PMID loss (issues 3084, 3085); both were corrected
+    before merge.'

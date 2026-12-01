@@ -210,7 +210,19 @@ def resolve_pmid(curies: list[str]) -> dict[str, tuple[str, str]]:
         if status != 200:
             out.update({c: ("UNREACHABLE", f"eutils returned {status}") for c in chunk})
             continue
-        result = json.loads(body).get("result", {})
+        try:
+            result = json.loads(body)["result"]
+            if not isinstance(result, dict):
+                raise TypeError("esummary result is not an object")
+        except (ValueError, KeyError, TypeError):
+            # A 200 without a readable result object is an error envelope or a
+            # truncated body, not evidence about any PMID: esummary answers even
+            # a batch of only invalid ids with a result object carrying a
+            # per-uid error. Calling this NOT_FOUND would fail the gate and
+            # cache a false verdict for the whole batch (#3090).
+            out.update({c: ("UNREACHABLE", "eutils returned 200 without a readable result")
+                        for c in chunk})
+            continue
         for curie, pmid in zip(chunk, ids, strict=True):
             entry = result.get(pmid)
             if not entry or "error" in entry:
