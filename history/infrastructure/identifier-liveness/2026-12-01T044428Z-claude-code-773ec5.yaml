@@ -1,0 +1,39 @@
+history_version: 1
+target:
+  kind: infrastructure
+  path: scripts/check_curies.py
+  slug: identifier-liveness
+session:
+  id: 2026-12-01T044428Z-claude-code-773ec5
+  timestamp: '2026-12-01T04:44:28Z'
+  actors:
+  - type: ai_agent
+    name: claude-code
+    model: claude-opus-5-5
+    agent_tool: claude-code
+links:
+  issues:
+  - https://github.com/CultureBotAI/CellStructureMech/issues/2514
+events:
+- type: EDIT
+  outcome: changed
+  sections:
+  - infrastructure
+  summary: Bound PubMed liveness batches and stop reporting universal success on incomplete
+    coverage
+  details: 'Issue 2514. resolve_pmid sent every corpus PMID in one esummary GET; at corpus
+    scale that URL was 8,083 bytes (909 PMIDs) and NCBI answered HTTP 414, so every PMID was
+    UNREACHABLE and PMID liveness was never actually checked (main run 46468150550 on 2026-11-30:
+    695 of 695 PMIDs UNREACHABLE). This branch carries the bounded-batch fix from draft PR
+    3081 (commit ae564f9, cherry-picked with its authorship): at most 100 PMIDs per request,
+    0.35 s between batches to stay under NCBI''s anonymous three requests per second, and
+    a transport failure confined to its own batch. It adds two things that issue asked for
+    and 3081 did not: (1) check_curies --check no longer prints ''Every identifier resolves
+    at its issuing authority.'' when any identifier is UNREACHABLE or SKIPPED; it names how
+    many of each were not verified. Exit codes are unchanged: NOT_FOUND and OBSOLETE still
+    fail the gate, and an outage still does not (issue 173). (2) A corpus-scale regression
+    test resolves the real corpus PMID set, and a 2,500-id nine-digit set, through a fake
+    endpoint that returns 414 above 2,000 bytes, and asserts every request is bounded, every
+    id is sent once in order, and each verdict maps back to its own identifier. With main''s
+    resolver restored, six of the new and inherited tests fail (the corpus test reproduces
+    the 8,083-byte URL); with this change all pass.'

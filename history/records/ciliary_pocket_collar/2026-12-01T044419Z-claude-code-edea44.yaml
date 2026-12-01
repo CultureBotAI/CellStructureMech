@@ -1,0 +1,40 @@
+history_version: 1
+target:
+  kind: record
+  path: data/structures/cytoskeleton/ciliary_pocket_collar.yaml
+  slug: ciliary_pocket_collar
+session:
+  id: 2026-12-01T044419Z-claude-code-edea44
+  timestamp: '2026-12-01T04:44:19Z'
+  actors:
+  - type: ai_agent
+    name: claude-code
+    model: claude-opus-5-5
+    agent_tool: claude-code
+links:
+  issues:
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3080
+events:
+- type: EDIT
+  outcome: changed
+  sections:
+  - components
+  summary: Retire the deleted UniProtKB B2B9C5 BILBO1 protein example that failed identifier
+    liveness
+  details: 'Issue 3080, item 1. The corpus identifier-liveness gate on main 7a5ef9e (run 46468150550,
+    2026-11-30) failed on exactly one identifier: UniProtKB accession B2B9C5, a protein example
+    on the bilbo1 component of this record. Checked at the issuing authority on 2026-12-01:
+    https://rest.uniprot.org/uniprotkb/B2B9C5.json returns entryType Inactive, inactiveReasonType
+    DELETED, deletedReason ''Deleted from sequence source (ENSEMBL)'', UniParc UPI00005A9873.
+    https://rest.uniprot.org/uniparc/UPI00005A9873/databases lists, for that identical sequence,
+    the active UniProtKB/TrEMBL entry Q382W6 (Trypanosoma brucei brucei TREU927, gene Tb11.01.3960,
+    EnsemblProtists Tb927.11.12150 BILBO1) and the inactive B2B9C5; the source EMBL protein
+    AAY90076 ''Flagellar pocket-related cytoskeletal protein'' remains active. Q382W6 was
+    already the first protein example on the same component, so the dead example was removed
+    and no replacement was added: nothing was guessed and no sequence coverage was lost. The
+    component''s membership evidence (Bonhivers et al. 2008; Florimond et al. 2015) does not
+    cite the accession and is unchanged. Written through write_validated_structure by scripts/adhoc/retire_inactive_uniprot_b2b9c5.py,
+    which re-verifies both UniProt facts live before writing, with one llm_assisted CurationEvent.
+    The fetched evidence was kept as a session receipt. Other active cross-references for
+    the same sequence (Trypanosoma equiperdum A0A1G4I107) were deliberately not added; that
+    would be new curation.'
