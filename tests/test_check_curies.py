@@ -455,3 +455,91 @@ def test_pmid_batching_preserves_missing_identifier_verdicts(monkeypatch):
     got = cc.resolve_pmid(curies)
     assert all(got[c][0] == "OK" for c in curies[:99])
     assert got[curies[99]][0] == got[curies[100]][0] == "NOT_FOUND"
+
+
+# NCBI rejected a 4.2 kB esummary GET (459 PMIDs) and an 8.1 kB one (909) with
+# HTTP 414 (#2514, #3081). 2,000 bytes is the conventional safe URL length and
+# leaves a wide margin below the smallest size observed to fail.
+PMID_URL_BYTES_LIMIT = 2000
+
+
+def _assert_pmid_batches_bounded_and_exact(monkeypatch, curies):
+    """Every GET is bounded, every id is sent once in order, and each verdict is its own."""
+    urls, sent = [], []
+    missing = curies[len(curies) // 2] if curies else None
+
+    def get(url):
+        urls.append(url)
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        sent.extend(ids)
+        if len(url.encode()) > PMID_URL_BYTES_LIMIT:
+            return 414, b""
+        return 200, json.dumps({"result": {i: {"title": "t" + i} for i in ids
+                                           if f"PMID:{i}" != missing}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert max((len(u.encode()) for u in urls), default=0) <= PMID_URL_BYTES_LIMIT
+    assert sent == [c.split(":", 1)[1] for c in curies]
+    assert set(got) == set(curies)
+    for curie in curies:
+        expected = (("NOT_FOUND", "PubMed has no such record") if curie == missing
+                    else ("OK", "t" + curie.split(":", 1)[1]))
+        assert got[curie] == expected, curie
+
+
+def test_every_corpus_pmid_is_resolved_in_bounded_requests(monkeypatch):
+    """Corpus-scale regression for #2514: the real PMID set, not a toy batch."""
+    curies = sorted(cc.collect(cc.load_records()).get("PMID", set()))
+    assert curies, "the corpus should cite at least one PMID"
+    _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
+
+
+def test_pmid_requests_stay_bounded_beyond_the_current_corpus(monkeypatch):
+    """Nine-digit PMIDs and a corpus several times today's size still fit."""
+    curies = [f"PMID:{100000000 + i}" for i in range(2500)]
+    _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
+
+
+def _run_gate(tmp_path, monkeypatch, record, pmid_verdict):
+    monkeypatch.setattr(cc, "CACHE_PATH", tmp_path / "cache.json")
+    monkeypatch.setattr(cc, "load_records", lambda: [(None, record)])
+    monkeypatch.setattr(cc, "self_test", lambda: ([], []))
+    monkeypatch.setitem(cc.RESOLVERS, "PMID", lambda curies: {c: pmid_verdict for c in curies})
+    monkeypatch.setattr(cc.sys, "argv", ["check_curies.py", "--check", "--records-only"])
+    return cc.main()
+
+
+def test_complete_coverage_reports_universal_success(tmp_path, monkeypatch, capsys):
+    assert _run_gate(tmp_path, monkeypatch, {"ref": "PMID:1"}, ("OK", "a paper")) == 0
+    out = capsys.readouterr().out
+    assert "Every identifier resolves at its issuing authority." in out
+    assert "coverage is incomplete" not in out
+
+
+@pytest.mark.parametrize("record, verdict, unreachable, skipped", [
+    ({"ref": "PMID:1"}, ("UNREACHABLE", "eutils returned 414"), 1, 0),
+    ({"ref": "PMID:1", "id": "cellstructuremech:x"}, ("OK", "a paper"), 0, 1),
+])
+def test_incomplete_coverage_is_never_reported_as_universal_success(
+        tmp_path, monkeypatch, capsys, record, verdict, unreachable, skipped):
+    """#2514: unverified identifiers must not hide behind a success line.
+
+    The exit code is unchanged: an outage or a prefix without a resolver is not
+    evidence that an identifier is dead (#173).
+    """
+    assert _run_gate(tmp_path, monkeypatch, record, verdict) == 0
+    out = capsys.readouterr().out
+    assert "Every identifier resolves" not in out
+    assert "coverage is incomplete" in out
+    assert f"{unreachable} UNREACHABLE" in out
+    assert f"{skipped} SKIPPED" in out
+
+
+def test_a_dead_identifier_still_fails_alongside_incomplete_coverage(tmp_path, monkeypatch, capsys):
+    record = {"ref": "PMID:1", "id": "cellstructuremech:x"}
+    assert _run_gate(tmp_path, monkeypatch, record, ("NOT_FOUND", "PubMed has no such record")) == 1
+    captured = capsys.readouterr()
+    assert "NOT_FOUND: PMID:1" in captured.err
+    assert "Every identifier resolves" not in captured.out

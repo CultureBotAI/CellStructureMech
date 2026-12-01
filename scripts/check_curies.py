@@ -607,6 +607,7 @@ def main() -> int:
 
     bad = {c: v for c, v in verdicts.items() if v[0] in {"NOT_FOUND", "OBSOLETE"}}
     unreachable = {c: v for c, v in verdicts.items() if v[0] == "UNREACHABLE"}
+    skipped = {c: v for c, v in verdicts.items() if v[0] == "SKIPPED"}
     if unreachable:
         print(f"\n{len(unreachable)} identifier(s) could not be reached — a transport failure, not a "
               f"verdict; they are not cached and will be retried:", file=sys.stderr)
@@ -618,6 +619,17 @@ def main() -> int:
             print(f"  {verdict}: {curie} — {detail}", file=sys.stderr)
         if args.check:
             return 1
+    elif args.check and (unreachable or skipped):
+        # No identifier was shown dead, but that is not the same as every
+        # identifier being shown alive: an unreachable or skipped one was never
+        # checked. A universal success line here once hid 909 PMIDs lost to an
+        # HTTP 414 (#2514). The exit code is unchanged -- an outage is not a
+        # verdict (#173) -- but the summary must say what was not verified.
+        print(f"\nNo identifier was found dead, but coverage is incomplete: "
+              f"{by_verdict['OK']} of {len(verdicts)} resolve at their issuing authority; "
+              f"{len(unreachable)} UNREACHABLE (transport failure, retried next run) and "
+              f"{len(skipped)} SKIPPED (no resolver, or --offline without a fresh cache) "
+              f"were not verified.")
     elif args.check:
         print("\nEvery identifier resolves at its issuing authority.")
     return 0
