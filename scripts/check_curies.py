@@ -193,6 +193,13 @@ def resolve_doi(curies: list[str]) -> dict[str, tuple[str, str]]:
     return out
 
 
+# eutils answered 200, but the body carried no per-identifier answer. For a
+# corpus batch that is UNREACHABLE: it says nothing about any PMID and must not
+# be cached (#3090). For the resolver control it is a failure: the host
+# answered and the resolver could not read the answer (#3112).
+PMID_UNREADABLE_200 = "eutils returned 200 without a readable result"
+
+
 def resolve_pmid(curies: list[str]) -> dict[str, tuple[str, str]]:
     """Resolve bounded batches without exceeding NCBI's anonymous request rate."""
     out = {}
@@ -220,8 +227,7 @@ def resolve_pmid(curies: list[str]) -> dict[str, tuple[str, str]]:
             # a batch of only invalid ids with a result object carrying a
             # per-uid error. Calling this NOT_FOUND would fail the gate and
             # cache a false verdict for the whole batch (#3090).
-            out.update({c: ("UNREACHABLE", "eutils returned 200 without a readable result")
-                        for c in chunk})
+            out.update({c: ("UNREACHABLE", PMID_UNREADABLE_200) for c in chunk})
             continue
         for curie, pmid in zip(chunk, ids, strict=True):
             entry = result.get(pmid)
@@ -460,6 +466,14 @@ def self_test() -> tuple[list[str], list[str]]:
         verdicts = _control_verdicts(resolver, good, bad)
         good_state = verdicts.get(good, ("MISSING", ""))[0]
         bad_state = verdicts.get(bad, ("MISSING", ""))[0]
+        if ("UNREACHABLE", PMID_UNREADABLE_200) in (verdicts.get(good), verdicts.get(bad)):
+            # Not an outage: the host answered and the resolver could not read
+            # the reply, which is what the control exists to catch (#82).
+            # Calling it "not exercised" let --check pass while every PMID
+            # drifted to UNREACHABLE (#3112).
+            failures.append(f"{prefix}: {PMID_UNREADABLE_200} for the control pair — the "
+                            f"resolver or the API has changed, not the corpus")
+            continue
         if "UNREACHABLE" in (good_state, bad_state):
             unreachable.append(f"{prefix}: the issuing authority was unreachable after "
                                f"{SELF_TEST_RETRIES} attempts, so this resolver was not exercised")

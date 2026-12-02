@@ -567,3 +567,57 @@ def test_a_dead_identifier_still_fails_alongside_incomplete_coverage(tmp_path, m
     captured = capsys.readouterr()
     assert "NOT_FOUND: PMID:1" in captured.err
     assert "Every identifier resolves" not in captured.out
+
+
+def _run_gate_with_real_pmid_control(tmp_path, monkeypatch, eutils_reply):
+    """main() --check over one PMID record. Every control is sound except PMID,
+    which runs the real resolve_pmid against an eutils stub answering `eutils_reply`."""
+    goods = {good for good, _ in cc.CONTROLS.values()} | {cc.DATACITE_CONTROL}
+
+    def sound(ids):
+        return {i: ("OK", "") if i in goods else ("NOT_FOUND", "") for i in ids}
+
+    def eutils(url):
+        assert url.startswith("https://eutils.ncbi.nlm.nih.gov/"), url
+        return eutils_reply
+
+    monkeypatch.setattr(cc, "RESOLVERS", {**dict.fromkeys(cc.CONTROLS, sound), "PMID": cc.resolve_pmid})
+    monkeypatch.setattr(cc, "resolve_ols", sound)
+    monkeypatch.setattr(cc, "resolve_doi", sound)
+    monkeypatch.setattr(cc, "_get", eutils)
+    monkeypatch.setattr(cc.urllib.request, "urlopen", lambda *a, **k: pytest.fail("network call"))
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    monkeypatch.setattr(cc, "SELF_TEST_RETRIES", 1)
+    monkeypatch.setattr(cc, "CACHE_PATH", tmp_path / "cache.json")
+    monkeypatch.setattr(cc, "load_records", lambda: [(None, {"ref": "PMID:1"})])
+    monkeypatch.setattr(cc.sys, "argv", ["check_curies.py", "--check", "--records-only"])
+    return cc.main()
+
+
+@pytest.mark.parametrize("body", [
+    b'{"esummaryresult": ["Something went wrong"]}',   # error envelope, no result
+    b"<html>Service Unavailable</html>",              # not JSON at all
+    b'{"result": []}',                                 # result of the wrong shape
+])
+def test_an_unreadable_esummary_200_fails_the_pmid_control(tmp_path, monkeypatch, capsys, body):
+    """#3112: eutils answered, so the control ran, and the resolver could not read
+    the answer -- the case the control exists to catch (#82). That is a broken
+    resolver or a changed API, not an outage; calling it unreachable left the gate
+    green while every PMID drifted to UNREACHABLE."""
+    assert _run_gate_with_real_pmid_control(tmp_path, monkeypatch, (200, body)) == 2
+    err = capsys.readouterr().err
+    assert "[not exercised] PMID:" not in err
+    assert "resolver control FAILED" in err
+    failed = err.split("resolver control FAILED", 1)[1].splitlines()
+    assert any(line.strip().startswith("PMID: ") for line in failed)
+
+
+@pytest.mark.parametrize("status", [503, 0])
+def test_an_unreachable_eutils_still_leaves_the_pmid_control_unexercised(
+        tmp_path, monkeypatch, capsys, status):
+    """The other half of #3112: a non-200 or a transport failure is still an
+    outage, not a verdict, and does not fail the gate (#173)."""
+    assert _run_gate_with_real_pmid_control(tmp_path, monkeypatch, (status, b"")) == 0
+    err = capsys.readouterr().err
+    assert "[not exercised] PMID:" in err
+    assert "resolver control FAILED" not in err
