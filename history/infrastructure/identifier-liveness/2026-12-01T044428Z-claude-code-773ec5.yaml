@@ -14,7 +14,11 @@ session:
 links:
   issues:
   - https://github.com/CultureBotAI/CellStructureMech/issues/2514
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3084
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3085
   - https://github.com/CultureBotAI/CellStructureMech/issues/3090
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3112
+  - https://github.com/CultureBotAI/CellStructureMech/issues/3113
   prs:
   - https://github.com/CultureBotAI/CellStructureMech/pull/3082
   - https://github.com/CultureBotAI/CellStructureMech/pull/3081
@@ -40,12 +44,22 @@ events:
     fail the gate, and an outage still does not (issue 173). (2) A corpus-scale regression
     test resolves the real corpus PMID set, and a 2,500-id nine-digit set, through a fake
     endpoint that returns 414 above 2,000 bytes, and asserts every request is bounded, every
-    id is sent once in order, and each verdict maps back to its own identifier. With main''s
-    check_curies.py restored, seven tests fail, four new and three inherited from 3081 (the
-    corpus test reproduces the 8,083-byte URL); with this change all pass. Review follow-up
-    (issue 3090): a 200 esummary response without a readable result object is now UNREACHABLE
-    for its batch instead of NOT_FOUND, since esummary answers even a batch of only invalid
-    ids with a result object (checked live on 2026-12-01); a regression test covers an error
-    envelope, a non-JSON body and a result of the wrong shape. An earlier draft of this record
-    said six tests and overstated the run''s PMID loss (issues 3084, 3085); both were corrected
-    before merge.'
+    id is sent once in order, and each verdict maps back to its own identifier. Review
+    follow-up (issue 3090): a 200 esummary response without a readable result object is now
+    UNREACHABLE for its batch instead of NOT_FOUND, since esummary answers even a batch of only
+    invalid ids with a result object (checked live on 2026-12-01); a regression test covers an
+    error envelope, a non-JSON body and a result of the wrong shape. Review follow-up (issue
+    3112): inside the resolver control that same reply is a control failure, not an unreachable
+    authority, because the host answered; --check exits 2 there again, where main failed the
+    control (error envelope) or aborted (non-JSON body, wrong-shaped result). A non-200 reply
+    or a transport failure still leaves the control not exercised (issue 173). A gate-level
+    test runs the real control and resolver through main() for those three bodies and failed
+    before the fix; a companion test pins the 503 and transport-failure cases. With main''s
+    check_curies.py (7a5ef9e) restored under this branch''s tests/test_check_curies.py, 12 of
+    81 tests fail: four added with the summary change (the corpus test reproduces the 8,083-byte
+    URL), three inherited from 3081, the three cases of the issue 3090 test, and the non-JSON
+    and wrong-shaped cases of the issue 3112 gate test (main already failed the control on the
+    error envelope); with this change all 81 pass. The count is measured by
+    scripts/adhoc/count_check_curies_tests_failing_on_base.py. Earlier drafts of this record
+    said six and then seven tests and overstated the run''s PMID loss (issues 3084, 3085,
+    3113); all were corrected before merge.'
