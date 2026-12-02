@@ -10,14 +10,15 @@ Purpose:  The identifier-liveness history record
           revision's checker into the working copy, runs the test file, and
           restores the committed checker in a finally block.
 Inputs:   --base REV (default 7a5ef9e01fe8e8bc44f649d94b61b4b2bab5ef2b, main at
-          the merge base of PR 3082); the working tree's
-          tests/test_check_curies.py. Refuses to run when
-          scripts/check_curies.py differs from HEAD. No network.
+          the merge base of PR 3082); HEAD's tests/test_check_curies.py, run
+          from the working tree. Refuses to run when tests/test_check_curies.py
+          or scripts/check_curies.py differs from HEAD, so the count printed
+          is HEAD's (#3115). No network.
 Outputs:  stdout only: the base and HEAD revisions, each failing or erroring
           test id with the first line of its message, and the totals. Exit 0
           when the measurement ran, whatever the count; 1 when it could not run
           or the restore did not hold.
-Issue/PR: CultureBotAI/CellStructureMech#3113 (and #3112); PR 3082, branch
+Issue/PR: CultureBotAI/CellStructureMech#3113 (and #3112, #3115); PR 3082, branch
           fix/identifier-liveness-20261201T0435Z.
 Date:     2026-12-02
 
@@ -47,8 +48,8 @@ def git(*args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, encoding="utf-8")
 
 
-def checker_matches_head() -> bool:
-    return git("diff", "--quiet", "HEAD", "--", CHECKER).returncode == 0
+def matches_head(rel_path: str) -> bool:
+    return git("diff", "--quiet", "HEAD", "--", rel_path).returncode == 0
 
 
 def main() -> int:
@@ -57,9 +58,10 @@ def main() -> int:
     parser.add_argument("--base", default=DEFAULT_BASE, help="Revision whose checker is restored.")
     args = parser.parse_args()
 
-    if not checker_matches_head():
-        print(f"{CHECKER} differs from HEAD; commit or stash it first", file=sys.stderr)
-        return 1
+    for rel_path in (TESTS, CHECKER):
+        if not matches_head(rel_path):
+            print(f"{rel_path} differs from HEAD; commit or stash it first", file=sys.stderr)
+            return 1
     shown = git("show", f"{args.base}:{CHECKER}")
     if shown.returncode:
         print(shown.stderr, file=sys.stderr)
@@ -77,7 +79,7 @@ def main() -> int:
                 env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
         finally:
             path.write_bytes(committed)
-        if not checker_matches_head():
+        if not matches_head(CHECKER):
             print(f"{CHECKER} was not restored to HEAD", file=sys.stderr)
             return 1
         if not report.exists():
