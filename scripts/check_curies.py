@@ -193,24 +193,48 @@ def resolve_doi(curies: list[str]) -> dict[str, tuple[str, str]]:
     return out
 
 
+# eutils answered 200, but the body carried no per-identifier answer. For a
+# corpus batch that is UNREACHABLE: it says nothing about any PMID and must not
+# be cached (#3090). For the resolver control it is a failure: the host
+# answered and the resolver could not read the answer (#3112).
+PMID_UNREADABLE_200 = "eutils returned 200 without a readable result"
+
+
 def resolve_pmid(curies: list[str]) -> dict[str, tuple[str, str]]:
-    """NCBI esummary takes a batch, which keeps this to one request."""
-    if not curies:
-        return {}
-    ids = [c.split(":", 1)[1] for c in curies]
-    url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
-           + ",".join(ids))
-    status, body = _get(url)
-    if status != 200:
-        return {c: ("UNREACHABLE", f"eutils returned {status}") for c in curies}
-    result = json.loads(body).get("result", {})
+    """Resolve bounded batches without exceeding NCBI's anonymous request rate."""
     out = {}
-    for curie, pmid in zip(curies, ids, strict=True):
-        entry = result.get(pmid)
-        if not entry or "error" in entry:
-            out[curie] = ("NOT_FOUND", "PubMed has no such record")
-        else:
-            out[curie] = ("OK", (entry.get("title") or "")[:90])
+    # A corpus-sized GET exceeded the server's URI limit (HTTP 414). Keep
+    # requests small and pace successive batches below three requests/second:
+    # https://www.nlm.nih.gov/dataguide/eutilities/utilities.html
+    for start in range(0, len(curies), 100):
+        if start:
+            time.sleep(0.35)
+        chunk = curies[start:start + 100]
+        ids = [c.split(":", 1)[1] for c in chunk]
+        url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
+               + ",".join(ids))
+        status, body = _get(url)
+        if status != 200:
+            out.update({c: ("UNREACHABLE", f"eutils returned {status}") for c in chunk})
+            continue
+        try:
+            result = json.loads(body)["result"]
+            if not isinstance(result, dict):
+                raise TypeError("esummary result is not an object")
+        except (ValueError, KeyError, TypeError):
+            # A 200 without a readable result object is an error envelope or a
+            # truncated body, not evidence about any PMID: esummary answers even
+            # a batch of only invalid ids with a result object carrying a
+            # per-uid error. Calling this NOT_FOUND would fail the gate and
+            # cache a false verdict for the whole batch (#3090).
+            out.update({c: ("UNREACHABLE", PMID_UNREADABLE_200) for c in chunk})
+            continue
+        for curie, pmid in zip(chunk, ids, strict=True):
+            entry = result.get(pmid)
+            if not entry or "error" in entry:
+                out[curie] = ("NOT_FOUND", "PubMed has no such record")
+            else:
+                out[curie] = ("OK", (entry.get("title") or "")[:90])
     return out
 
 
@@ -442,6 +466,14 @@ def self_test() -> tuple[list[str], list[str]]:
         verdicts = _control_verdicts(resolver, good, bad)
         good_state = verdicts.get(good, ("MISSING", ""))[0]
         bad_state = verdicts.get(bad, ("MISSING", ""))[0]
+        if ("UNREACHABLE", PMID_UNREADABLE_200) in (verdicts.get(good), verdicts.get(bad)):
+            # Not an outage: the host answered and the resolver could not read
+            # the reply, which is what the control exists to catch (#82).
+            # Calling it "not exercised" let --check pass while every PMID
+            # drifted to UNREACHABLE (#3112).
+            failures.append(f"{prefix}: {PMID_UNREADABLE_200} for the control pair — the "
+                            f"resolver or the API has changed, not the corpus")
+            continue
         if "UNREACHABLE" in (good_state, bad_state):
             unreachable.append(f"{prefix}: the issuing authority was unreachable after "
                                f"{SELF_TEST_RETRIES} attempts, so this resolver was not exercised")
@@ -601,6 +633,7 @@ def main() -> int:
 
     bad = {c: v for c, v in verdicts.items() if v[0] in {"NOT_FOUND", "OBSOLETE"}}
     unreachable = {c: v for c, v in verdicts.items() if v[0] == "UNREACHABLE"}
+    skipped = {c: v for c, v in verdicts.items() if v[0] == "SKIPPED"}
     if unreachable:
         print(f"\n{len(unreachable)} identifier(s) could not be reached — a transport failure, not a "
               f"verdict; they are not cached and will be retried:", file=sys.stderr)
@@ -612,6 +645,17 @@ def main() -> int:
             print(f"  {verdict}: {curie} — {detail}", file=sys.stderr)
         if args.check:
             return 1
+    elif args.check and (unreachable or skipped):
+        # No identifier was shown dead, but that is not the same as every
+        # identifier being shown alive: an unreachable or skipped one was never
+        # checked. A universal success line here once hid 909 PMIDs lost to an
+        # HTTP 414 (#2514). The exit code is unchanged -- an outage is not a
+        # verdict (#173) -- but the summary must say what was not verified.
+        print(f"\nNo identifier was found dead, but coverage is incomplete: "
+              f"{by_verdict['OK']} of {len(verdicts)} resolve at their issuing authority; "
+              f"{len(unreachable)} UNREACHABLE (transport failure, retried next run) and "
+              f"{len(skipped)} SKIPPED (no resolver, or --offline without a fresh cache) "
+              f"were not verified.")
     elif args.check:
         print("\nEvery identifier resolves at its issuing authority.")
     return 0
