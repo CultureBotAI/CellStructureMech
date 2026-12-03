@@ -9,7 +9,9 @@ announcement date and exact dataset-summary terms are unchanged. PROXI is used
 rather than the PRIDE v2/v3 project endpoints because both returned HTTP 500 for
 every request during the session that wrote this adapter (2026-12-01); PROXI is
 the consortium's own per-accession API and reports the hosting repository and
-the PRIDE project URI (#177).
+the PRIDE project URI (#177). On 2026-12-02 the PRIDE v2 project endpoint
+answered again and agreed with the pinned first announcement date and partial
+submission; the owner kept PROXI (#3094, #3114).
 
 PROXI's ``datasetHistory`` is read defensively. On 2026-12-01, about one in ten
 identical requests for PXD004473 returned another deposit's history rows (each

@@ -299,10 +299,12 @@ Source-specific commands (all dry-run unless `--apply` is present):
   assembly endpoint. It stores no coordinates and does not treat the RCSB
   molecular render as a micrograph.
 - `scripts/pride_archive.py` resolves a fixed ProteomeXchange accession through
-  the PROXI dataset endpoint (the PRIDE v2/v3 project endpoints returned HTTP
-  500 throughout the session that wrote it) and accepts it only when PRIDE hosts
-  it and the pinned title, NCBI taxon, PMID, project URI, first announcement
-  date and exact dataset-summary terms are unchanged. The deposit's taxon must
+  the PROXI dataset endpoint (chosen because the PRIDE v2/v3 project endpoints
+  returned HTTP 500 throughout the 2026-12-01 session that wrote it; PRIDE v2
+  answered again on 2026-12-02 and agreed, and the owner kept PROXI, #3094) and
+  accepts it only when PRIDE hosts it and the pinned title, NCBI taxon, PMID,
+  project URI, first announcement date and exact dataset-summary terms are
+  unchanged. The deposit's taxon must
   be named by the record or be the NCBI-verified direct child of a taxon the
   record names. PROXI was seen to return another deposit's `datasetHistory`
   rows about one request in ten, so a response whose history names any other
