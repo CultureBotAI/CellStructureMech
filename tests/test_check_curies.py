@@ -394,3 +394,230 @@ def test_bfo_cache_version_must_match_current_resolver(version):
     assert not cc.fresh(entry, 30, cc.RESOLVER_CACHE_VERSIONS["BFO"])
     entry["resolver_version"] = cc.RESOLVER_CACHE_VERSIONS["BFO"]
     assert cc.fresh(entry, 30, cc.RESOLVER_CACHE_VERSIONS["BFO"])
+
+
+@pytest.mark.parametrize("count", [0, 1, 100, 101, 201])
+def test_pmid_requests_are_bounded_and_paced(monkeypatch, count):
+    """A growing corpus must not turn every PMID into an HTTP 414 failure."""
+    curies = [f"PMID:{10000000 + i}" for i in range(count)]
+    calls, sleeps = [], []
+
+    def get(url):
+        query = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)
+        assert set(query) == {"db", "retmode", "id"}  # anonymous, no contact data
+        ids = query["id"][0].split(",")
+        calls.append(ids)
+        if len(url.encode()) > 1100:
+            return 414, b""
+        return 200, json.dumps({"result": {i: {"title": "record " + i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", sleeps.append)
+    got = cc.resolve_pmid(curies)
+    assert got == {c: ("OK", "record " + c.split(":")[1]) for c in curies}
+    assert [i for batch in calls for i in batch] == [c.split(":")[1] for c in curies]
+    assert all(len(batch) <= 100 for batch in calls)
+    assert len(sleeps) == max(0, len(calls) - 1)
+    assert all(delay >= 1 / 3 for delay in sleeps)
+
+
+def test_pmid_transport_failure_is_confined_to_its_batch(monkeypatch):
+    curies = [f"PMID:{10000000 + i}" for i in range(201)]
+    calls = []
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        calls.append(ids)
+        if len(calls) == 2:
+            return 429, b""
+        return 200, json.dumps({"result": {i: {"title": i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert set(got) == set(curies)
+    assert all(got[c][0] == "OK" for c in curies[:100] + curies[200:])
+    assert all(got[c] == ("UNREACHABLE", "eutils returned 429") for c in curies[100:200])
+
+
+def test_pmid_batching_preserves_missing_identifier_verdicts(monkeypatch):
+    curies = [f"PMID:{10000000 + i}" for i in range(101)]
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        result = {i: {"title": i} for i in ids if i != "10000099"}
+        if "10000100" in ids:
+            result["10000100"] = {"error": "cannot get document summary"}
+        return 200, json.dumps({"result": result}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert all(got[c][0] == "OK" for c in curies[:99])
+    assert got[curies[99]][0] == got[curies[100]][0] == "NOT_FOUND"
+
+
+# NCBI rejected a 4.2 kB esummary GET (459 PMIDs) and an 8.1 kB one (909) with
+# HTTP 414 (#2514, #3081). 2,000 bytes is the conventional safe URL length and
+# leaves a wide margin below the smallest size observed to fail.
+PMID_URL_BYTES_LIMIT = 2000
+
+
+def _assert_pmid_batches_bounded_and_exact(monkeypatch, curies):
+    """Every GET is bounded, every id is sent once in order, and each verdict is its own."""
+    urls, sent = [], []
+    missing = curies[len(curies) // 2] if curies else None
+
+    def get(url):
+        urls.append(url)
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        sent.extend(ids)
+        if len(url.encode()) > PMID_URL_BYTES_LIMIT:
+            return 414, b""
+        return 200, json.dumps({"result": {i: {"title": "t" + i} for i in ids
+                                           if f"PMID:{i}" != missing}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert max((len(u.encode()) for u in urls), default=0) <= PMID_URL_BYTES_LIMIT
+    assert sent == [c.split(":", 1)[1] for c in curies]
+    assert set(got) == set(curies)
+    for curie in curies:
+        expected = (("NOT_FOUND", "PubMed has no such record") if curie == missing
+                    else ("OK", "t" + curie.split(":", 1)[1]))
+        assert got[curie] == expected, curie
+
+
+def test_every_corpus_pmid_is_resolved_in_bounded_requests(monkeypatch, records):
+    """Corpus-scale regression for #2514: the real PMID set, not a toy batch."""
+    curies = sorted(cc.collect(records).get("PMID", set()))
+    assert curies, "the corpus should cite at least one PMID"
+    _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
+
+
+@pytest.mark.parametrize("body", [
+    b'{"esummaryresult": ["Something went wrong"]}',   # error envelope, no result
+    b"<html>Service Unavailable</html>",              # not JSON at all
+    b'{"result": []}',                                 # result of the wrong shape
+])
+def test_a_malformed_200_is_unreachable_not_dead(monkeypatch, body):
+    """#3090: only a readable per-uid answer is a verdict; the other batches still resolve."""
+    curies = [f"PMID:{10000000 + i}" for i in range(201)]
+    calls = []
+
+    def get(url):
+        ids = cc.urllib.parse.parse_qs(cc.urllib.parse.urlsplit(url).query)["id"][0].split(",")
+        calls.append(ids)
+        if len(calls) == 2:
+            return 200, body
+        return 200, json.dumps({"result": {i: {"title": i} for i in ids}}).encode()
+
+    monkeypatch.setattr(cc, "_get", get)
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    got = cc.resolve_pmid(curies)
+    assert all(got[c][0] == "OK" for c in curies[:100] + curies[200:])
+    assert all(got[c][0] == "UNREACHABLE" for c in curies[100:200])
+
+
+def test_pmid_requests_stay_bounded_beyond_the_current_corpus(monkeypatch):
+    """Nine-digit PMIDs and a corpus several times today's size still fit."""
+    curies = [f"PMID:{100000000 + i}" for i in range(2500)]
+    _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
+
+
+def _run_gate(tmp_path, monkeypatch, record, pmid_verdict):
+    monkeypatch.setattr(cc, "CACHE_PATH", tmp_path / "cache.json")
+    monkeypatch.setattr(cc, "load_records", lambda: [(None, record)])
+    monkeypatch.setattr(cc, "self_test", lambda: ([], []))
+    monkeypatch.setitem(cc.RESOLVERS, "PMID", lambda curies: {c: pmid_verdict for c in curies})
+    monkeypatch.setattr(cc.sys, "argv", ["check_curies.py", "--check", "--records-only"])
+    return cc.main()
+
+
+def test_complete_coverage_reports_universal_success(tmp_path, monkeypatch, capsys):
+    assert _run_gate(tmp_path, monkeypatch, {"ref": "PMID:1"}, ("OK", "a paper")) == 0
+    out = capsys.readouterr().out
+    assert "Every identifier resolves at its issuing authority." in out
+    assert "coverage is incomplete" not in out
+
+
+@pytest.mark.parametrize("record, verdict, unreachable, skipped", [
+    ({"ref": "PMID:1"}, ("UNREACHABLE", "eutils returned 414"), 1, 0),
+    ({"ref": "PMID:1", "id": "cellstructuremech:x"}, ("OK", "a paper"), 0, 1),
+])
+def test_incomplete_coverage_is_never_reported_as_universal_success(
+        tmp_path, monkeypatch, capsys, record, verdict, unreachable, skipped):
+    """#2514: unverified identifiers must not hide behind a success line.
+
+    The exit code is unchanged: an outage or a prefix without a resolver is not
+    evidence that an identifier is dead (#173).
+    """
+    assert _run_gate(tmp_path, monkeypatch, record, verdict) == 0
+    out = capsys.readouterr().out
+    assert "Every identifier resolves" not in out
+    assert "coverage is incomplete" in out
+    assert f"{unreachable} UNREACHABLE" in out
+    assert f"{skipped} SKIPPED" in out
+
+
+def test_a_dead_identifier_still_fails_alongside_incomplete_coverage(tmp_path, monkeypatch, capsys):
+    record = {"ref": "PMID:1", "id": "cellstructuremech:x"}
+    assert _run_gate(tmp_path, monkeypatch, record, ("NOT_FOUND", "PubMed has no such record")) == 1
+    captured = capsys.readouterr()
+    assert "NOT_FOUND: PMID:1" in captured.err
+    assert "Every identifier resolves" not in captured.out
+
+
+def _run_gate_with_real_pmid_control(tmp_path, monkeypatch, eutils_reply):
+    """main() --check over one PMID record. Every control is sound except PMID,
+    which runs the real resolve_pmid against an eutils stub answering `eutils_reply`."""
+    goods = {good for good, _ in cc.CONTROLS.values()} | {cc.DATACITE_CONTROL}
+
+    def sound(ids):
+        return {i: ("OK", "") if i in goods else ("NOT_FOUND", "") for i in ids}
+
+    def eutils(url):
+        assert url.startswith("https://eutils.ncbi.nlm.nih.gov/"), url
+        return eutils_reply
+
+    monkeypatch.setattr(cc, "RESOLVERS", {**dict.fromkeys(cc.CONTROLS, sound), "PMID": cc.resolve_pmid})
+    monkeypatch.setattr(cc, "resolve_ols", sound)
+    monkeypatch.setattr(cc, "resolve_doi", sound)
+    monkeypatch.setattr(cc, "_get", eutils)
+    monkeypatch.setattr(cc.urllib.request, "urlopen", lambda *a, **k: pytest.fail("network call"))
+    monkeypatch.setattr(cc.time, "sleep", lambda _: None)
+    monkeypatch.setattr(cc, "SELF_TEST_RETRIES", 1)
+    monkeypatch.setattr(cc, "CACHE_PATH", tmp_path / "cache.json")
+    monkeypatch.setattr(cc, "load_records", lambda: [(None, {"ref": "PMID:1"})])
+    monkeypatch.setattr(cc.sys, "argv", ["check_curies.py", "--check", "--records-only"])
+    return cc.main()
+
+
+@pytest.mark.parametrize("body", [
+    b'{"esummaryresult": ["Something went wrong"]}',   # error envelope, no result
+    b"<html>Service Unavailable</html>",              # not JSON at all
+    b'{"result": []}',                                 # result of the wrong shape
+])
+def test_an_unreadable_esummary_200_fails_the_pmid_control(tmp_path, monkeypatch, capsys, body):
+    """#3112: eutils answered, so the control ran, and the resolver could not read
+    the answer -- the case the control exists to catch (#82). That is a broken
+    resolver or a changed API, not an outage; calling it unreachable left the gate
+    green while every PMID drifted to UNREACHABLE."""
+    assert _run_gate_with_real_pmid_control(tmp_path, monkeypatch, (200, body)) == 2
+    err = capsys.readouterr().err
+    assert "[not exercised] PMID:" not in err
+    assert "resolver control FAILED" in err
+    failed = err.split("resolver control FAILED", 1)[1].splitlines()
+    assert any(line.strip().startswith("PMID: ") for line in failed)
+
+
+@pytest.mark.parametrize("status", [503, 0])
+def test_an_unreachable_eutils_still_leaves_the_pmid_control_unexercised(
+        tmp_path, monkeypatch, capsys, status):
+    """The other half of #3112: a non-200 or a transport failure is still an
+    outage, not a verdict, and does not fail the gate (#173)."""
+    assert _run_gate_with_real_pmid_control(tmp_path, monkeypatch, (status, b"")) == 0
+    err = capsys.readouterr().err
+    assert "[not exercised] PMID:" in err
+    assert "resolver control FAILED" not in err
