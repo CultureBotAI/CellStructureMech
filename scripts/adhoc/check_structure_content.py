@@ -6,6 +6,7 @@ Use --counts-only before building. With no arguments, check every indexed detail
 import argparse
 import json
 from collections import Counter
+from functools import partial
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
@@ -111,12 +112,38 @@ def check_browser(url, expected):
         degraded.route("**/record-facets.js", lambda route: route.abort())
         degraded.goto(url + "?content-image=present&from=retry")
         expect(degraded.locator("#content-unavailable")).to_be_visible()
+        expect(degraded.locator("#record-count")).to_contain_text("Results unavailable")
+        expect(degraded.locator("#record-table tbody tr:visible")).to_have_count(0)
         degraded.fill("#record-query", "no-such-structure")
-        expect(degraded.locator("#record-empty")).to_be_visible()
+        expect(degraded.locator("#record-count")).to_contain_text("Results unavailable")
         assert "content-image=present" in degraded.url
         degraded.locator("#record-filters [type=reset]").click()
         expect(degraded.locator("#record-empty")).to_be_hidden()
         assert "content-image" not in degraded.url and "from=retry" in degraded.url
+        expect(degraded.locator("#record-table tbody tr:visible")).to_have_count(len(expected))
+        degraded.fill("#record-query", "no-such-structure")
+        expect(degraded.locator("#record-empty")).to_be_visible()
+        degraded.locator("#record-filters [type=reset]").click()
+        def interfere(before, after, route):
+            response = route.fetch()
+            markup = response.text()
+            assert before in markup
+            route.fulfill(response=response, body=markup.replace(before, after, 1))
+
+        for selector, old, new in [
+            ("profile", 'id="content-profile" type="application/json">', 'id="content-profile" type="application/json">bad'),
+            ("control", 'data-content-filter="image"', 'data-unavailable-filter="image"'),
+            ("vector", 'data-content-vector="', 'data-content-vector="invalid'),
+        ]:
+            broken = browser.new_page()
+            broken.route("**/browse.html*", partial(interfere, old, new))
+            broken.goto(url + "?content-image=present&from=" + selector)
+            expect(broken.locator("#record-count")).to_contain_text("Results unavailable")
+            expect(broken.locator("#record-table tbody tr:visible")).to_have_count(0)
+            broken.locator("#record-filters [type=reset]").click()
+            expect(broken.locator("#record-table tbody tr:visible")).to_have_count(len(expected))
+            assert "content-image" not in broken.url and "from=" + selector in broken.url
+            broken.close()
         degraded.unroute("**/record-facets.js")
         degraded.reload()
         full_count = f"{len(expected)} of {len(expected)} records shown"
