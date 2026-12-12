@@ -98,6 +98,11 @@ def check_browser(url, expected):
             expect(page.locator('[name="content-image"]')).to_have_value("unassessed")
             page.locator("#record-filters [type=reset]").click()
             check_rows({})
+            expect(page.locator('[name="content-image"] option[value="unassessed"]')).to_have_count(0)
+            page.goto(url + "?content-image=unassessed")
+            select("image", "present")
+            check_rows({2: "+"})
+            expect(page.locator('[name="content-image"] option[value="unassessed"]')).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             for route in ("grounded.html", "category/envelope.html"):
                 page.goto(urljoin(url, route) + "?content-image=present")
@@ -118,9 +123,9 @@ def check_browser(url, expected):
         expect(degraded.locator("#record-count")).to_contain_text("Results unavailable")
         assert "content-image=present" in degraded.url
         degraded.locator("#record-filters [type=reset]").click()
+        expect(degraded.locator("#record-table tbody tr:visible")).to_have_count(len(expected))
         expect(degraded.locator("#record-empty")).to_be_hidden()
         assert "content-image" not in degraded.url and "from=retry" in degraded.url
-        expect(degraded.locator("#record-table tbody tr:visible")).to_have_count(len(expected))
         degraded.fill("#record-query", "no-such-structure")
         expect(degraded.locator("#record-empty")).to_be_visible()
         degraded.locator("#record-filters [type=reset]").click()
@@ -150,6 +155,22 @@ def check_browser(url, expected):
         full_count = f"{len(expected)} of {len(expected)} records shown"
         expect(degraded.locator("#record-count")).to_have_text(full_count)
         expect(degraded.locator("#content-unavailable")).to_be_hidden()
+        for history_write in ("undefined", "() => { throw new DOMException('Denied', 'SecurityError'); }"):
+            restricted = browser.new_page()
+            errors = []
+            restricted.on("pageerror", lambda error, seen=errors: seen.append(str(error)))
+            restricted.add_init_script("history.replaceState = " + history_write)
+            restricted.route("**/record-facets.js", lambda route: route.abort())
+            restricted.goto(url + "?content-image=present")
+            visible = restricted.locator("#record-table tbody tr:visible")
+            expect(restricted.locator("#record-count")).to_contain_text("Results unavailable")
+            expect(visible).to_have_count(0)
+            restricted.locator("#record-filters [type=reset]").click()
+            expect(visible).to_have_count(len(expected))
+            restricted.fill("#record-query", "no-such-structure")
+            expect(restricted.locator("#record-empty")).to_be_visible()
+            assert not errors, errors
+            restricted.close()
         offline = browser.new_page(java_script_enabled=False)
         offline.goto(url)
         strips = offline.locator("tr[data-content-vector] .mech-content-strip[aria-label]")

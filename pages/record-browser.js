@@ -15,6 +15,7 @@
   var declaredKeys = ((form.dataset && form.dataset.contentKeys) || '').split(' ').filter(Boolean);
   var states = ['present', 'missing', 'unassessed', 'inapplicable'];
   var content = null, controls = [], stateLabels = {};
+  var unavailableSelection = false;
   if (panel && profile && window.MechContentFacets) {
     try {
       var settings = JSON.parse(profile.textContent);
@@ -55,6 +56,9 @@
   function syncUrl() {
     if (!window.history || !window.history.replaceState || !window.location) return;
     var url = new URL(window.location.href);
+    if (!content && !unavailableSelection) {
+      declaredKeys.forEach(function (key) { url.searchParams.delete('content-' + key); });
+    }
     controls.forEach(function (control) {
       if (control.value) url.searchParams.set(control.name, control.value);
       else url.searchParams.delete(control.name);
@@ -65,9 +69,15 @@
     if (kind && kind.value) url.searchParams.set('kind', kind.value); else url.searchParams.delete('kind');
     if (status && status.value) url.searchParams.set('status', status.value); else url.searchParams.delete('status');
     if (sort && sort.value) url.searchParams.set('sort', sort.value); else url.searchParams.delete('sort');
-    window.history.replaceState(null, '', url);
+    try { window.history.replaceState(null, '', url); }
+    catch (_) { /* Local and embedded pages can disallow history writes. */ }
   }
   function apply() {
+    controls.forEach(function (control) {
+      control.querySelectorAll('option[data-bookmark-state]').forEach(function (option) {
+        if (option.value !== control.value) option.remove();
+      });
+    });
     syncUrl();
     if (sort && records.length) {
       var mode = sort.value || '';
@@ -85,14 +95,11 @@
       }
     }
     var term = query.value.trim().toLowerCase();
-    if (!content && declaredKeys.length) {
-      var params = new URLSearchParams(window.location.search);
-      if (declaredKeys.some(function (key) { return states.includes(params.get('content-' + key)); })) {
-        records.forEach(function (record) { record.row.hidden = true; });
-        count.textContent = 'Results unavailable for the selected record content. Clear filters to browse.';
-        empty.hidden = true;
-        return;
-      }
+    if (unavailableSelection) {
+      records.forEach(function (record) { record.row.hidden = true; });
+      count.textContent = 'Results unavailable for the selected record content. Clear filters to browse.';
+      empty.hidden = true;
+      return;
     }
     var matchesContent = content && content.matching(Object.fromEntries(controls.map(function (control) {
       return [control.dataset.contentFilter, control.value];
@@ -114,20 +121,23 @@
   form.addEventListener('change', apply);
   // Native reset restores controls after the event has been dispatched.
   form.addEventListener('reset', function () {
-    if (declaredKeys.length && !content) {
-      var url = new URL(window.location.href);
-      declaredKeys.forEach(function (key) { url.searchParams.delete('content-' + key); });
-      window.history.replaceState(null, '', url);
-    }
+    unavailableSelection = false;
     setTimeout(apply, 0);
   });
   form.hidden = false;
   if (window.location && window.location.search) {
     var params = new URLSearchParams(window.location.search);
+    unavailableSelection = !content && declaredKeys.some(function (key) {
+      return states.includes(params.get('content-' + key));
+    });
     controls.forEach(function (control) {
       var value = params.get(control.name);
       control.value = Object.hasOwn(stateLabels, value) ? value : '';
-      if (control.selectedIndex < 0) control.add(new Option(stateLabels[value] + ' (0)', value, false, true));
+      if (control.selectedIndex < 0) {
+        var option = new Option(stateLabels[value] + ' (0)', value, false, true);
+        option.dataset.bookmarkState = '';
+        control.add(option);
+      }
       if (control.value) panel.open = true;
     });
     if (params.get('q')) query.value = params.get('q');
