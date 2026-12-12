@@ -27,6 +27,11 @@ from urllib.parse import quote
 from corpus import REPO_ROOT, load_records
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from cellstructuremech.claw_facets.facets import verify
+from cellstructuremech.content_facets import record_vector, template_context
+
+FACET_ASSETS = REPO_ROOT / "src/cellstructuremech/claw_facets"
+
 TEMPLATES_DIR = REPO_ROOT / "src" / "cellstructuremech" / "templates"
 IMAGES_DIR = REPO_ROOT / "data" / "images"
 EMBEDDINGS_DIR = REPO_ROOT / "data" / "embeddings"
@@ -102,6 +107,7 @@ def render(out_dir: Path) -> None:
         lstrip_blocks=True,
     )
     env.filters["curie_url"] = curie_url
+    env.globals.update(template_context())
     references = json.loads(REFERENCES.read_text(encoding="utf-8"))["references"]
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
     env.filters["curie_url"] = lambda identifier: (
@@ -118,6 +124,7 @@ def render(out_dir: Path) -> None:
             if ts := ev.get("timestamp"):
                 timestamps.append(str(ts))
         entry = {
+            "content_vector": record_vector(doc),
             "identifier": doc["identifier"],
             "label": doc["label"],
             "category": doc.get("structure_category"),
@@ -144,6 +151,8 @@ def render(out_dir: Path) -> None:
     (out_dir / ".nojekyll").write_text("")
     shutil.copy(TEMPLATES_DIR / "style.css", out_dir / "style.css")
     shutil.copy(TEMPLATES_DIR / "record-browser.js", out_dir / "record-browser.js")
+    for asset in ("record-facets.js", "record-facets.css"):
+        shutil.copyfile(FACET_ASSETS / asset, out_dir / asset)
     # Vendored byte-identical across all seven Mech sites: reads localStorage
     # "mech-theme", sets data-theme before paint, injects the toggle button.
     shutil.copy(TEMPLATES_DIR / "theme-toggle.js", out_dir / "theme-toggle.js")
@@ -276,6 +285,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=PAGES_DIR)
     parser.add_argument("--check", action="store_true", help="Render to a temp dir and diff against --out.")
     args = parser.parse_args()
+    verify(FACET_ASSETS)
 
     if args.check:
         with tempfile.TemporaryDirectory() as tmp:

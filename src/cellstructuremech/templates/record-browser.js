@@ -10,18 +10,33 @@
   var sort = document.getElementById('record-sort');
   var count = document.getElementById('record-count');
   var empty = document.getElementById('record-empty');
+  var panel = document.getElementById('content-filters');
+  var profile = document.getElementById('content-profile');
+  var content = panel && profile && window.MechContentFacets &&
+    window.MechContentFacets.create(JSON.parse(profile.textContent));
+  var controls = content ? Array.from(panel.querySelectorAll('[data-content-filter]')) : [];
+  var stateLabels = content ? JSON.parse(panel.dataset.stateLabels) : {};
+  if (panel && !content) {
+    panel.hidden = true;
+    document.getElementById('content-unavailable').hidden = false;
+  }
   var records = Array.from(document.querySelectorAll('#record-table tbody tr')).map(function (row, idx) {
+    var strip = row.querySelector && row.querySelector('.mech-content-strip');
     return {
       row: row,
       idx: idx,
       label: (row.dataset && row.dataset.label) || row.textContent.toLowerCase(),
       id: (row.dataset && row.dataset.id) || '',
-      text: (row.textContent + ' ' + ((row.dataset && row.dataset.synonyms) || '')).toLowerCase()
+      text: (row.textContent.replace(strip ? strip.textContent : '', '') + ' ' + (row.dataset.synonyms || '')).toLowerCase()
     };
   });
   function syncUrl() {
     if (!window.history || !window.history.replaceState || !window.location) return;
     var url = new URL(window.location.href);
+    controls.forEach(function (control) {
+      if (control.value) url.searchParams.set(control.name, control.value);
+      else url.searchParams.delete(control.name);
+    });
     var q = query.value.trim();
     if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
     if (category && category.value) url.searchParams.set('category', category.value); else url.searchParams.delete('category');
@@ -48,9 +63,12 @@
       }
     }
     var term = query.value.trim().toLowerCase();
+    var matchesContent = content && content.matching(Object.fromEntries(controls.map(function (control) {
+      return [control.dataset.contentFilter, control.value];
+    })));
     var visible = 0;
     records.forEach(function (record) {
-      var match = record.text.indexOf(term) !== -1 &&
+      var match = (!content || matchesContent(record.row.dataset.contentVector)) && record.text.indexOf(term) !== -1 &&
         (!category.value || record.row.dataset.category === category.value) &&
         (!kind.value || record.row.dataset.kind === kind.value) &&
         (!status || !status.value || record.row.dataset.status === status.value);
@@ -68,6 +86,12 @@
   form.hidden = false;
   if (window.location && window.location.search) {
     var params = new URLSearchParams(window.location.search);
+    controls.forEach(function (control) {
+      var value = params.get(control.name);
+      control.value = Object.hasOwn(stateLabels, value) ? value : '';
+      if (control.selectedIndex < 0) control.add(new Option(stateLabels[value] + ' (0)', value, false, true));
+      if (control.value) panel.open = true;
+    });
     if (params.get('q')) query.value = params.get('q');
     if (category && params.get('category')) category.value = params.get('category');
     if (kind && params.get('kind')) kind.value = params.get('kind');

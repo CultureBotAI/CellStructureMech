@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from cellstructuremech.content_facets import template_context
+
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src/cellstructuremech/templates"
 
@@ -23,6 +25,7 @@ class Page(HTMLParser):
 @pytest.mark.parametrize("template", ["browse.html", "category.html"])
 def test_catalogue_has_escaped_definitions_and_progressive_controls(template):
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
+    env.globals.update(template_context())
     record = {
         "label": "Needle <script>",
         "definition": "Specific <biology> & detail",
@@ -36,6 +39,7 @@ def test_catalogue_has_escaped_definitions_and_progressive_controls(template):
         "synonyms": "alternate name",
         "synonyms_count": 1,
         "n_kgm_nodes": 0,
+        "content_vector": "+--",
     }
     context = dict(
         root="../",
@@ -59,6 +63,9 @@ def test_catalogue_has_escaped_definitions_and_progressive_controls(template):
     assert any(t == "a" and a.get("href") == "../records/needle.html" for t, a in parsed.tags)
     assert not any(t == "tr" and "hidden" in a for t, a in parsed.tags)
     assert "record-browser.js" in html
+    assert [a["data-state"] for _, a in parsed.tags if "data-feature" in a] == [
+        "present", "missing", "missing",
+    ] * 2
 
 
 def test_filter_behavior_and_reset():
