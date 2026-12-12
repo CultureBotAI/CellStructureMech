@@ -109,11 +109,19 @@ def check_browser(url, expected):
             page.close()
         degraded = browser.new_page()
         degraded.route("**/record-facets.js", lambda route: route.abort())
-        degraded.goto(url + "?content-image=present")
+        degraded.goto(url + "?content-image=present&from=retry")
         expect(degraded.locator("#content-unavailable")).to_be_visible()
         degraded.fill("#record-query", "no-such-structure")
         expect(degraded.locator("#record-empty")).to_be_visible()
         assert "content-image=present" in degraded.url
+        degraded.locator("#record-filters [type=reset]").click()
+        expect(degraded.locator("#record-empty")).to_be_hidden()
+        assert "content-image" not in degraded.url and "from=retry" in degraded.url
+        degraded.unroute("**/record-facets.js")
+        degraded.reload()
+        full_count = f"{len(expected)} of {len(expected)} records shown"
+        expect(degraded.locator("#record-count")).to_have_text(full_count)
+        expect(degraded.locator("#content-unavailable")).to_be_hidden()
         offline = browser.new_page(java_script_enabled=False)
         offline.goto(url)
         strips = offline.locator("tr[data-content-vector] .mech-content-strip[aria-label]")
