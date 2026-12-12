@@ -130,8 +130,9 @@ def check_browser(url, expected):
             assert before in markup
             route.fulfill(response=response, body=markup.replace(before, after, 1))
 
+        profile_open = 'id="content-profile" type="application/json">'
         for selector, old, new in [
-            ("profile", 'id="content-profile" type="application/json">', 'id="content-profile" type="application/json">bad'),
+            ("profile", profile_open, profile_open + "bad"),
             ("control", 'data-content-filter="image"', 'data-unavailable-filter="image"'),
             ("vector", 'data-content-vector="', 'data-content-vector="invalid'),
         ]:
