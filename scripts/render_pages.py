@@ -171,6 +171,9 @@ def render(out_dir: Path) -> None:
     (out_dir / "browse.html").write_text(
         env.get_template("browse.html").render(records=index, root=""), encoding="utf-8"
     )
+    (out_dir / "catalogue-tree.html").write_text(
+        env.get_template("catalogue-tree.html").render(root=""), encoding="utf-8"
+    )
     grounded_records = [
         entry for entry in index if str(entry["identifier"]).startswith("GO:")
     ]
