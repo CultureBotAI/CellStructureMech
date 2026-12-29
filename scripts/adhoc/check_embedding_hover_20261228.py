@@ -32,15 +32,18 @@ def check(browser, url, width, out):
     result = {"width": width, "markers": circles.count(), "labels": []}
     # #3167. Force a previous short label's right-edge position, then verify
     # a long label still occupies its intrinsic width up to the viewport cap.
-    tip.evaluate("el => el.style.left = (innerWidth - 65) + 'px'")
-    for index in [positions[0], positions[len(positions)//2], positions[-1]]:
+    labels = circles.evaluate_all("nodes => nodes.map(n => n.parentElement.getAttribute('aria-label'))")
+    long_index = max(positions, key=lambda i: len(labels[i]))
+    assert len(labels[long_index]) > 50
+    for index in dict.fromkeys([long_index, positions[0], positions[len(positions)//2], positions[-1]]):
         point = circles.nth(index)
         link = point.locator("..")
         label = link.get_attribute("aria-label")
+        tip.evaluate("el => el.style.left = (innerWidth - 65) + 'px'")
         point.hover()
         tip.wait_for()
         assert tip.text_content() == label
-        if len(label) > 50:
+        if index == long_index:
             assert tip.bounding_box()["width"] > min(200, width - 40)
         assert tip.evaluate("""n => {
           const r = n.getBoundingClientRect();
