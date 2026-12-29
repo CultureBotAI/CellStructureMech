@@ -30,6 +30,9 @@ def check(browser, url, width, out):
     assert len(positions) >= 3
     tip = page.locator("#structure-tip")
     result = {"width": width, "markers": circles.count(), "labels": []}
+    # #3167. Force a previous short label's right-edge position, then verify
+    # a long label still occupies its intrinsic width up to the viewport cap.
+    tip.evaluate("el => el.style.left = (innerWidth - 65) + 'px'")
     for index in [positions[0], positions[len(positions)//2], positions[-1]]:
         point = circles.nth(index)
         link = point.locator("..")
@@ -37,6 +40,8 @@ def check(browser, url, width, out):
         point.hover()
         tip.wait_for()
         assert tip.text_content() == label
+        if len(label) > 50:
+            assert tip.bounding_box()["width"] > min(200, width - 40)
         assert tip.evaluate("""n => {
           const r = n.getBoundingClientRect();
           return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight
