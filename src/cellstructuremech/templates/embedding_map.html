@@ -30,6 +30,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   </aside>
   <div class="results-main">
     <div id="embedding-map" class="embedding-map" aria-label="Scatter plot of structure text embeddings"></div>
+    <div id="structure-tip" class="seq-tip" role="tooltip" hidden></div>
     <section id="map-details" class="map-details" aria-live="polite">
       <h2>Select a structure</h2>
       <p>Choose a point or find a structure in the sidebar to inspect its nearest semantic neighbours. The selected point is labelled. <a href="browse.html">Browse all records as a table</a>.</p>
@@ -61,6 +62,30 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   };
   const ns = "http://www.w3.org/2000/svg";
   const plot = document.getElementById("embedding-map");
+  const tip = document.getElementById("structure-tip");
+  function dismiss() { tip.hidden = true; }
+  function preview(event) {
+    if (event.pointerType === "touch") return;
+    const link = event.target.closest("a");
+    if (!link) return;
+    const rect = link.querySelector("circle").getBoundingClientRect();
+    tip.textContent = link.getAttribute("aria-label");
+    tip.hidden = false;
+    const right = document.documentElement.clientWidth - tip.offsetWidth - 8;
+    const below = rect.bottom + 10;
+    tip.style.left = Math.max(8, Math.min(rect.right + 10, right)) + "px";
+    tip.style.top = Math.max(8, below + tip.offsetHeight <= window.innerHeight - 8
+      ? below : rect.top - tip.offsetHeight - 10) + "px";
+  }
+  plot.addEventListener("pointerover", preview);
+  plot.addEventListener("focusin", preview);
+  for (const name of ["pointerout", "pointercancel", "pointerdown", "focusout"]) {
+    plot.addEventListener(name, dismiss);
+  }
+  window.addEventListener("keydown", event => { if (event.key === "Escape") dismiss(); });
+  window.addEventListener("blur", dismiss);
+  window.addEventListener("scroll", dismiss, {passive: true, capture: true});
+  window.addEventListener("resize", dismiss);
   const select = document.getElementById("map-category");
   const details = document.getElementById("map-details");
   const query = document.getElementById("map-query");
@@ -125,10 +150,11 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
     }
 
     function draw() {
+      dismiss();
       plot.replaceChildren();
       const svg = document.createElementNS(ns, "svg");
       svg.setAttribute("viewBox", "0 0 900 520");
-      svg.setAttribute("role", "img");
+      svg.setAttribute("role", "group");
       svg.setAttribute("aria-label", "PCA projection of structure text embeddings");
       const term = query.value.trim().toLowerCase();
       if (window.history && window.history.replaceState) {
@@ -153,9 +179,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
         const circle = document.createElementNS(ns, "circle");
         circle.setAttribute("cx", x); circle.setAttribute("cy", y); circle.setAttribute("r", "9");
         circle.setAttribute("fill", colors[record.category] || colors.OTHER);
-        const title = document.createElementNS(ns, "title");
-        title.textContent = record.label + " · " + record.identifier;
-        group.append(circle, title);
+        group.appendChild(circle);
         if (record.identifier === selected) {
           const label = document.createElementNS(ns, "text");
           label.setAttribute("x", x); label.setAttribute("y", y - 15);
