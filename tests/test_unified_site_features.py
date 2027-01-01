@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+import yaml
 
 from scripts import render_pages as site
 
@@ -548,6 +549,125 @@ def test_label_sort_is_alphabetical_and_the_default_keeps_the_rendered_order():
     subprocess.run([node_or_skip(), "-e", NODE_SORT, str(script)], check=True)
 
 
+# ------------------------------------------------------------- schema_docs --
+
+def test_schema_reference_documents_every_class_slot_and_enum():
+    raw = [yaml.safe_load((SCHEMA_DIR / name).read_text(encoding="utf-8"))
+           for name in ("cellstructuremech.yaml", "mech_shared.yaml")]
+    reference = site.schema_reference()
+    classes = {cls["name"]: cls for cls in reference["classes"]}
+    enums = {enum["name"]: enum for enum in reference["enums"]}
+    for schema in raw:
+        assert set(schema.get("classes") or {}) <= set(classes)
+        for name, enum in (schema.get("enums") or {}).items():
+            values = [value["text"] for value in enums[name]["permissible"]]
+            assert values == list(enum.get("permissible_values") or {})
+    record = {slot["name"]: slot for slot in classes["CellStructureRecord"]["slots"]}
+    declared = raw[0]["classes"]["CellStructureRecord"]["attributes"]
+    assert set(declared) <= set(record)
+    assert record["identifier"]["identifier"] and record["identifier"]["required"]
+    assert record["components"]["multivalued"]
+    assert record["components"]["ranges"] == [{"name": "StructuralComponent", "kind": "class"}]
+    assert record["mapping_status"]["ranges"] == [{"name": "MappingStatusEnum", "kind": "enum"}]
+
+
+def test_an_identifier_slot_is_documented_as_required(tmp_path):
+    """LinkML treats an identifier slot as required whether or not it says so.
+
+    This schema's own identifier also says required: true, so it cannot tell
+    the two rules apart; a slot that is only an identifier can.
+    """
+    schema = tmp_path / "mini.yaml"
+    schema.write_text(
+        "id: https://example.org/mini\nname: mini\n"
+        "prefixes:\n  linkml: https://w3id.org/linkml/\n"
+        "imports:\n  - linkml:types\ndefault_range: string\n"
+        "classes:\n  Thing:\n    attributes:\n      id:\n        identifier: true\n      note: {}\n",
+        encoding="utf-8")
+    slots = {slot["name"]: slot for slot in site.schema_reference(schema)["classes"][0]["slots"]}
+    assert slots["id"]["required"] and slots["id"]["identifier"]
+    assert not slots["note"]["required"]
+
+
+def test_schema_page_lists_every_class_and_enum_in_scrollable_regions():
+    html = committed("pages/schema.html")
+    page = Page(html)
+    reference = site.schema_reference()
+    for cls in reference["classes"]:
+        assert page.ids.get(f"class-{cls['name']}") == "section"
+    for enum in reference["enums"]:
+        assert page.ids.get(f"enum-{enum['name']}") == "section"
+    regions = re.findall(
+        r'<div class="table-scroll" role="region" tabindex="0" aria-label="[^"]+ slots">', html)
+    assert len(regions) == sum(1 for cls in reference["classes"] if cls["slots"])
+
+
+def test_schema_prose_is_not_autolinked():
+    """Schema descriptions carry format examples, which must not become links."""
+    schema = {"title": "t", "description": "One record.", "license": "", "source": "s", "modules": [],
+              "classes": [{"name": "C", "description": "Cite as PMID:12345678 or https://example.org/x",
+                           "is_a": "", "source": "", "slots": []}], "enums": []}
+    html = site.template_environment().get_template("schema.html").render(schema=schema, root="")
+    hrefs = Page(html[html.index('id="class-C"'):]).hrefs()
+    assert "https://pubmed.ncbi.nlm.nih.gov/12345678/" not in hrefs and "https://example.org/x" not in hrefs
+
+
+def nav_links(html: str) -> dict[str, str]:
+    """Link text -> href in the page header's navigation."""
+    header = Page(re.search(r"<header.*?</header>", html, re.S).group(0))
+    return {text: attrs["href"] for attrs, text in header.anchors}
+
+
+def test_schema_link_opens_the_generated_page_everywhere():
+    landing = committed("pages/index.html")
+    assert nav_links(landing)["Schema"] == "schema.html"
+    card = re.search(r'<div class="actions">\s*<a class="btn" href="corpus.json">.*?</div>', landing, re.S)
+    card = Page(card.group(0))
+    assert card.anchor("schema.html")[1] == "LinkML schema"
+    record = committed("pages/structures/envelope/s_layer.html")
+    assert nav_links(record)["Schema"] == "../../schema.html"
+    footer = Page(record[record.index("<footer"):])
+    assert footer.anchor("../../schema.html")[1] == "LinkML schema"
+
+
+# ----------------------------------------------------------------- license --
+
+PAGE_TYPES = [
+    "pages/index.html", "pages/browse.html", "pages/grounded.html", "pages/category/envelope.html",
+    "pages/structures/envelope/s_layer.html", "pages/catalogue-tree.html", "pages/sequence-map.html",
+    "pages/schema.html",
+]
+
+
+@pytest.mark.parametrize("relative", PAGE_TYPES)
+def test_every_page_type_footer_links_the_licence_files(relative):
+    page = Page(committed(relative))
+    assert set(page.footer_links) >= LICENSE_LINKS
+    footer = page.footer()
+    assert "Project data: CC BY 4.0. Code: BSD-3-Clause." in footer
+    assert "Third-party source material keeps its own terms (licence scope)." in footer
+    assert "https://creativecommons.org/licenses/by/4.0/" not in page.footer_links
+
+
+def test_footer_licences_are_what_the_licence_files_say():
+    scope = committed("LICENSE")
+    assert "Creative Commons Attribution 4.0\nInternational (CC-BY-4.0). See LICENSE-DATA." in scope
+    assert "is licensed under BSD-3-Clause. See LICENSE-CODE." in scope
+    assert "retain their own licenses and notices" in scope
+    assert committed("LICENSE-DATA").startswith("Attribution 4.0 International")
+    assert committed("LICENSE-CODE").startswith("BSD 3-Clause License")
+
+
+# --------------------------------------------------------------- skip_link --
+
+@pytest.mark.parametrize("relative", PAGE_TYPES)
+def test_the_first_tab_stop_skips_to_main(relative):
+    page = Page(committed(relative))
+    tag, attrs = page.focusable[0]
+    assert tag == "a" and attrs.get("href") == "#main" and "skip-link" in attrs.get("class", "")
+    assert page.ids.get("main") == "main"
+
+
 # ---------------------------------------------------------- feedback_route --
 
 def test_issue_url_names_the_record_and_its_page():
@@ -572,6 +692,31 @@ def test_every_record_page_reports_against_its_own_record(records):
         if query != expected:
             wrong.append(page_path)
     assert not wrong, wrong[:5]
+
+
+# --------------------------------------------------------- curation_notice --
+
+def test_landing_states_how_records_are_made_and_what_each_status_means(records):
+    html = committed("pages/index.html")
+    block = html[html.index('id="curation"'):]
+    block = block[:block.index("</section>")]
+    rows = re.findall(r"<tr>\s*<td><code>(\w+)</code></td>\s*<td>(\d+)</td>\s*<td>([^<]*)</td>", block)
+    meanings = site.status_meanings()
+    assert [(name, meaning) for name, _, meaning in rows] == list(meanings.items())
+    counts = {name: int(count) for name, count, _ in rows}
+    assert sum(counts.values()) == len(records)
+    assert counts["PROPOSED"] == sum(1 for _, r in records if r["mapping_status"] == "PROPOSED")
+    flagged = sum(any(event.get("llm_assisted") is True for event in r.get("curation_history") or [])
+                  for _, r in records)
+    assert f"{flagged} of {len(records)} records carry at least one curation event" in " ".join(block.split())
+
+
+@pytest.mark.parametrize("status", ["PROPOSED", "REVIEWED"])
+def test_a_record_status_is_explained_by_the_schema(status):
+    html = render_record({"mapping_status": status})
+    note = Page(re.search(r'<small class="status-note">.*?</small>', html, re.S).group(0)).plain_text()
+    assert note.startswith("— " + site.status_meanings()[status])
+    assert "How records are made" in note
 
 
 def test_curation_history_marks_llm_assisted_events():

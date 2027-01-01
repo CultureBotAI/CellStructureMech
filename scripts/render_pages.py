@@ -21,7 +21,7 @@ import re
 import shutil
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
@@ -30,9 +30,9 @@ from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescap
 from markupsafe import Markup, escape
 
 try:
-    from corpus import REPO_ROOT, load_records
+    from corpus import REPO_ROOT, SCHEMA_PATH, load_records
 except ImportError:  # imported as scripts.render_pages, as the tests do
-    from scripts.corpus import REPO_ROOT, load_records
+    from scripts.corpus import REPO_ROOT, SCHEMA_PATH, load_records
 
 from cellstructuremech.claw_facets.facets import verify
 from cellstructuremech.content_facets import record_vector, template_context
@@ -328,11 +328,101 @@ def template_environment(references: Mapping | None = None) -> Environment:
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
     env.globals["reference_urls"] = {key: item["url"] for key, item in references.items()}
     env.globals["gh_blob"] = GH_BLOB
+    env.globals["status_meanings"] = status_meanings()
     env.filters["curie_url"] = lambda identifier: (
         references[identifier]["url"] if identifier in references else curie_url(identifier))
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
     return env
+
+
+def _shown_path(path: Path) -> str:
+    """A file as the site names it: repository-relative, or its name if outside."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
+    """Readable documentation of the record schema, read from the schema itself.
+
+    docs/SCHEMA.md is a hand-written field guide, so the site documents what
+    LinkML resolves instead: every class with its induced slots (imports,
+    attributes and slot_usage applied) and every enum with its permissible
+    values. Declaration order, no clock: an unchanged schema renders
+    byte-identically under `--check`.
+    """
+    from linkml_runtime.utils.schemaview import SchemaView
+
+    view = SchemaView(str(schema_path))
+    view.imports_closure()
+    module_file = {}
+    for name, schema in view.schema_map.items():
+        source = schema_path.parent / f"{name}.yaml"
+        if source.exists():
+            module_file[schema.id] = _shown_path(source)
+    classes = view.all_classes()
+    enums = view.all_enums()
+    local = list(view.all_classes(imports=False))
+    ordered = local + [name for name in classes if name not in local]
+
+    def range_kind(name: str | None) -> str:
+        if name in classes:
+            return "class"
+        if name in enums:
+            return "enum"
+        return "type"
+
+    def slot_row(slot) -> dict:
+        names = [alt.range for alt in (slot.any_of or slot.exactly_one_of or []) if alt.range]
+        ranges = names or [slot.range or view.schema.default_range or "string"]
+        return {
+            "name": slot.name,
+            "ranges": [{"name": name, "kind": range_kind(name)} for name in ranges],
+            # SchemaView already marks an identifier or key slot required.
+            "required": bool(slot.required),
+            "multivalued": bool(slot.multivalued),
+            "identifier": bool(slot.identifier),
+            "pattern": slot.pattern or "",
+            "description": slot.description or "",
+        }
+
+    return {
+        "title": view.schema.title or view.schema.name,
+        "description": view.schema.description or "",
+        "license": view.schema.license or "",
+        "source": _shown_path(schema_path),
+        "modules": sorted(set(module_file.values())),
+        "classes": [{
+            "name": name,
+            "description": classes[name].description or "",
+            "is_a": classes[name].is_a or "",
+            "source": module_file.get(classes[name].from_schema, ""),
+            "slots": [slot_row(slot) for slot in view.class_induced_slots(name)],
+        } for name in ordered],
+        "enums": [{
+            "name": name,
+            "description": enum.description or "",
+            "source": module_file.get(enum.from_schema, ""),
+            "permissible": [{"text": text, "description": value.description or "",
+                             "meaning": value.meaning or ""}
+                            for text, value in (enum.permissible_values or {}).items()],
+        } for name, enum in enums.items()],
+    }
+
+
+def status_meanings(schema_path: Path = SCHEMA_PATH) -> dict[str, str]:
+    """MappingStatusEnum value -> its schema description, quoted verbatim.
+
+    What a status means is the schema's to say; the site repeats it rather than
+    paraphrasing, so the two cannot drift.
+    """
+    import yaml
+
+    schema = yaml.safe_load(schema_path.read_text(encoding="utf-8"))
+    values = schema["enums"]["MappingStatusEnum"]["permissible_values"]
+    return {name: (value or {}).get("description", "") for name, value in values.items()}
 
 
 def page_name(path: Path, records_root: Path) -> str:
@@ -348,9 +438,12 @@ def render(out_dir: Path) -> None:
     by_category: dict[str, list[dict]] = defaultdict(list)
     index = []
     timestamps: list[str] = []
+    llm_assisted_records = 0
     for path, doc in records:
         name = page_name(path, records_root)
-        for ev in doc.get("curation_history") or []:
+        events = doc.get("curation_history") or []
+        llm_assisted_records += any(ev.get("llm_assisted") is True for ev in events)
+        for ev in events:
             if ts := ev.get("timestamp"):
                 timestamps.append(str(ts))
         entry = {
@@ -376,6 +469,16 @@ def render(out_dir: Path) -> None:
     env.globals["corpus_date"] = corpus_date
     env.globals["corpus_digest"] = corpus_digest
     env.globals["total_records"] = len(index)
+    meanings = env.globals["status_meanings"]
+    status_counts = Counter(entry["status"] for entry in index)
+    # Every schema status, in the schema's order, with how many records hold it.
+    # A status with no records is listed too: what REVIEWED would mean is part
+    # of what PROPOSED does not.
+    curation = {
+        "statuses": [{"name": name, "meaning": meaning, "count": status_counts.get(name, 0)}
+                     for name, meaning in meanings.items()],
+        "llm_assisted_records": llm_assisted_records,
+    }
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("")
@@ -394,8 +497,13 @@ def render(out_dir: Path) -> None:
     grounded = sum(1 for e in index if str(e["identifier"]).startswith("GO:"))
     (out_dir / "index.html").write_text(
         env.get_template("index.html").render(
-            categories=categories, total=len(index), grounded=grounded, root=""
+            categories=categories, total=len(index), grounded=grounded, root="",
+            curation=curation,
         ),
+        encoding="utf-8",
+    )
+    (out_dir / "schema.html").write_text(
+        env.get_template("schema.html").render(schema=schema_reference(), root=""),
         encoding="utf-8",
     )
     (out_dir / "browse.html").write_text(
@@ -446,7 +554,7 @@ def render(out_dir: Path) -> None:
         shutil.copy(EMBEDDINGS_DIR / name, data_dir / name)
     (out_dir / "embedding-map.html").write_text(
         env.get_template("embedding_map.html").render(
-            root="", model=embedding_map["model"]
+            root="", model=embedding_map["model"], preserve_layout=True
         ),
         encoding="utf-8",
     )
