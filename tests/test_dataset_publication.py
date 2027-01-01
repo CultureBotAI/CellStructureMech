@@ -15,7 +15,7 @@ def test_pride_publication_belongs_to_its_dataset(repo_root, tmp_path, monkeypat
               "mapping_status": "PROPOSED", "datasets": [cited, uncited]}
     path = repo_root / "data/structures/other/fixture.yaml"
     monkeypatch.setattr(render_pages, "load_records", lambda: [(path, record)])
-    render_pages.render(tmp_path)
+    render_pages._render(tmp_path, text_map_enabled=False)
 
     page = html.fromstring((tmp_path / "structures/other/fixture.html").read_bytes())
     rows = page.xpath('//ul[@class="datasets"]/li')
