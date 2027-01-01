@@ -28,6 +28,12 @@ curation_history:
   changes: Connected tripartite efflux subunits to emrab_tolc and linked xenobiotic_transport
     to outer_membrane_export.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2958 Assigned the exact EmrA and EmrB families NCBIfam:NF011715, NCBIfam:NF000391.
+    Kept the EmrB-like family as context.'
+  llm_assisted: true
 synonyms:
 - synonym_text: EmrAB-TolC multidrug efflux transport system
   synonym_type: EXACT_SYNONYM
@@ -42,10 +48,6 @@ components:
   gene_symbols:
   - emrA
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt entry is exact, but the available
-    InterPro entries are broader membrane-fusion families or EmrA/FarA domain families
-    rather than an exact source-neutral EmrA family.
   role: Periplasmic membrane-fusion adaptor subunit that links EmrB to the TolC outer-membrane
     channel in the EmrAB-TolC conduit.
   stoichiometry: 6 copies in the E. coli K-12 Complex Portal CPX-4268 entry
@@ -71,11 +73,15 @@ components:
   - reference: PDB:8ZAL
     notes: RCSB PDB:8ZAL is an EmrAB-TolC electron-microscopy structure with six modeled
       EmrA chains.
+  - reference: NCBIfam:NF011715
+    notes: NCBIfam family “multidrug efflux MFS transporter periplasmic adaptor subunit
+      EmrA” identifies this component.
+  grounding: NCBIfam:NF011715
 - component_id: emrb_inner_membrane_transporter
   label: Multidrug export protein EmrB
   component_type: PROTEIN
   component_role: CONSTITUENT
-  grounding: InterPro:IPR004638
+  grounding: NCBIfam:NF000391
   gene_symbols:
   - emrB
   essentiality: ESSENTIAL
@@ -107,6 +113,10 @@ components:
   - reference: PDB:8ZAL
     notes: RCSB PDB:8ZAL is an EmrAB-TolC electron-microscopy structure with one modeled
       EmrB chain.
+  - reference: NCBIfam:NF000391
+    notes: NCBIfam family “multidrug efflux MFS transporter permease subunit EmrB”
+      identifies this component. The broader EmrB-like InterPro family remains a related
+      classification.
 - component_id: tolc_outer_membrane_channel
   label: Outer membrane channel protein TolC
   component_type: PROTEIN
@@ -213,6 +223,12 @@ evidence:
 - reference: DOI:10.1038/s41467-026-70500-5
   notes: DOI for Zhong et al. 2026, A model for drug transport across two membranes
     of Gram-negative bacteria by an MFS tripartite assembly.
+- reference: NCBIfam:NF011715
+  notes: NCBIfam family “multidrug efflux MFS transporter periplasmic adaptor subunit
+    EmrA” identifies this component.
+- reference: NCBIfam:NF000391
+  notes: NCBIfam family “multidrug efflux MFS transporter permease subunit EmrB” identifies
+    this component. The broader EmrB-like InterPro family remains a related classification.
 causal_graphs:
 - graph_id: emrab_tolc_xenobiotic_efflux
   title: EmrAB-TolC exports hydrophobic xenobiotics across the cell envelope
@@ -232,11 +248,12 @@ causal_graphs:
     label: Multidrug export protein EmrA
     node_type: GENE_OR_PROTEIN
     component_ref: emra_membrane_fusion_protein
+    grounding: NCBIfam:NF011715
   - node_id: emrb
     label: Multidrug export protein EmrB
     node_type: GENE_OR_PROTEIN
     component_ref: emrb_inner_membrane_transporter
-    grounding: InterPro:IPR004638
+    grounding: NCBIfam:NF000391
   - node_id: tolc
     label: Outer membrane channel protein TolC
     node_type: GENE_OR_PROTEIN
@@ -353,10 +370,10 @@ causal_graphs:
         tripartite efflux apparatus.
 discussions:
 - discussion_id: emrab_tolc_component_family_grounding
-  prompt: Resolve an exact source-neutral EmrA protein family before replacing the
-    reviewed-label-only component row.
+  prompt: Verified the exact EmrA and EmrB families. The earlier EmrB-like entry remains
+    contextual.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#emra_membrane_fusion_protein
   rationale: ComplexPortal:CPX-4268 and the reviewed E. coli K-12 UniProt record exactly
@@ -372,8 +389,17 @@ discussions:
   - reference: InterPro:IPR058622
     notes: InterPro IPR058622 is the exact Outer membrane channel protein TolC family
       entry.
+  - reference: NCBIfam:NF011715
+    notes: NCBIfam family “multidrug efflux MFS transporter periplasmic adaptor subunit
+      EmrA” identifies this component.
+  - reference: NCBIfam:NF000391
+    notes: NCBIfam family “multidrug efflux MFS transporter permease subunit EmrB”
+      identifies this component. The broader EmrB-like InterPro family remains a related
+      classification.
   posed_by: codex
   posed_date: '2026-10-02'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers NCBIfam:NF011715, NCBIfam:NF000391.
 complex_compositions:
 - composition_id: complex_portal_cpx_4268
   source: COMPLEX_PORTAL

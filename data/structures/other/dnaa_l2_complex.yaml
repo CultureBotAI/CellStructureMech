@@ -26,6 +26,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2942 Added exact component identifiers for DnaA replication initiation
+    protein (InterPro:IPR001957), 50S ribosomal protein L2 (InterPro:IPR005880).'
+  llm_assisted: true
 parent_structures:
 - GO:1990078
 components:
@@ -36,10 +42,6 @@ components:
   gene_symbols:
   - dnaA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaA is represented as the initiator constituent named by GO:1990082;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: Replication initiator constituent bound by ribosomal protein L2 in the DnaA-L2
     complex.
   evidence:
@@ -49,6 +51,9 @@ components:
   - reference: PMID:21288885
     notes: Chodavarapu et al. 2011 reported that full-length and truncated E. coli
       L2 physically interact with the N-terminal region of DnaA.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P03004
     protein_label: Chromosomal replication initiator protein DnaA
@@ -77,6 +82,7 @@ components:
         of a distinct region of the protein into the lipid bilayer.’, J Biol Chem.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cell inner membrane'
         localisation of P03004.
+  grounding: InterPro:IPR001957
 - component_id: ribosomal_protein_l2
   label: 50S ribosomal protein L2
   component_type: PROTEIN
@@ -84,10 +90,6 @@ components:
   gene_symbols:
   - rplB
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Ribosomal protein L2 is represented as the E. coli L2 constituent
-    named by GO:1990082; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: DnaA-binding ribosomal protein constituent that inhibits DnaA oligomer formation,
     oriC unwinding, and downstream assembly of the prepriming complex.
   evidence:
@@ -98,6 +100,9 @@ components:
     notes: Chodavarapu et al. 2011 purified an oriC plasmid replication inhibitor
       as a truncated ribosomal protein L2 and showed that truncated or mature L2 interacts
       with DnaA.
+  - reference: InterPro:IPR005880
+    notes: InterPro family “Large ribosomal subunit protein uL2, bacteria/organella”
+      identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P60422
     protein_label: Large ribosomal subunit protein uL2
@@ -115,6 +120,7 @@ components:
         for gene rplB in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR005880
 taxonomic_distribution:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -169,6 +175,12 @@ evidence:
 - reference: DOI:10.1093/nar/gkq1203
   notes: DOI for Chodavarapu et al. 2011, 'Two forms of ribosomal protein L2 of Escherichia
     coli that inhibit DnaA in DNA replication', as reported by PubMed.
+- reference: InterPro:IPR001957
+  notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+    this component.
+- reference: InterPro:IPR005880
+  notes: InterPro family “Large ribosomal subunit protein uL2, bacteria/organella”
+    identifies this component.
 causal_graphs:
 - graph_id: dnaa_l2_inhibition
   title: L2 inhibits DnaA initiation activity
@@ -185,10 +197,12 @@ causal_graphs:
     label: DnaA replication initiation protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnaa_initiator
+    grounding: InterPro:IPR001957
   - node_id: ribosomal_protein_l2
     label: 50S ribosomal protein L2
     node_type: GENE_OR_PROTEIN
     component_ref: ribosomal_protein_l2
+    grounding: InterPro:IPR005880
   - node_id: dnaa_l2_complex
     label: DnaA-L2 complex
     node_type: STRUCTURE
@@ -232,10 +246,10 @@ causal_graphs:
         and subsequent prepriming-complex assembly.
 discussions:
 - discussion_id: resolve_dnaa_l2_component_groundings
-  prompt: Resolve exact source-neutral DnaA and ribosomal protein L2 family groundings
-    for the DnaA-L2 complex.
+  prompt: Verified the exact identifiers for DnaA replication initiation protein,
+    50S ribosomal protein L2.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnaa_initiator
   - components#ribosomal_protein_l2
@@ -246,8 +260,16 @@ discussions:
   - reference: GO:1990082
     notes: GO:1990082 defines the DnaA-L2 complex around DnaA and ribosomal protein
       L2 constituents.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
+  - reference: InterPro:IPR005880
+    notes: InterPro family “Large ribosomal subunit protein uL2, bacteria/organella”
+      identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR001957, InterPro:IPR005880.
 - discussion_id: distinguish_l2_from_other_dnaa_inhibitors
   prompt: Keep the DnaA-L2 complex distinct from DnaA-Dps and RIDA complexes.
   kind: INTERPRETATION

@@ -27,6 +27,12 @@ curation_history:
   changes: Added source-backed FUNCTION causal graph 'emre_efflux_function' with 3
     nodes and 2 edges.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2960 Added exact component identifiers for Multidrug transporter EmrE
+    (NCBIfam:NF042984).'
+  llm_assisted: true
 synonyms:
 - synonym_text: EmrE complex
   synonym_type: NARROW_SYNONYM
@@ -38,10 +44,6 @@ components:
   label: Multidrug transporter EmrE
   component_type: PROTEIN
   component_role: CONSTITUENT
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: UniProtKB:P23895 is reviewed for E. coli K-12 EmrE, but the InterPro
-    families on that entry cover broader small multidrug resistance protein groups
-    rather than an exact source-neutral EmrE family.
   gene_symbols:
   - emrE
   stoichiometry: 2 copies per E. coli EmrE homodimer in PDB:3B5D biological assembly
@@ -73,6 +75,10 @@ components:
   - reference: PMID:18024586
     notes: The PDB:3B5D primary paper reported the EmrE X-ray structure and its dual-topology
       model.
+  - reference: NCBIfam:NF042984
+    notes: NCBIfam family “multidrug efflux SMR transporter EmrE” identifies this
+      component.
+  grounding: NCBIfam:NF042984
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2
   taxon_label: Bacteria
@@ -123,12 +129,13 @@ evidence:
 - reference: DOI:10.1073/pnas.0709387104
   notes: DOI for 'X-ray structure of EmrE supports dual topology model' as reported
     by RCSB and PubMed.
+- reference: NCBIfam:NF042984
+  notes: NCBIfam family “multidrug efflux SMR transporter EmrE” identifies this component.
 discussions:
 - discussion_id: resolve_emre_component_grounding
-  prompt: Resolve an exact source-neutral family grounding for the EmrE multidrug
-    transporter component.
+  prompt: Verified the exact identifier for Multidrug transporter EmrE.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#emre_multidrug_transporter
   rationale: The first record uses the reviewed E. coli EmrE label and avoids grounding
@@ -137,8 +144,13 @@ discussions:
   evidence:
   - reference: UniProtKB:P23895
   - reference: PDB:3B5D
+  - reference: NCBIfam:NF042984
+    notes: NCBIfam family “multidrug efflux SMR transporter EmrE” identifies this
+      component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers NCBIfam:NF042984.
 causal_graphs:
 - graph_id: emre_efflux_function
   title: EmrE Antiparallel Homodimer Assembly and Drug Efflux
@@ -151,6 +163,7 @@ causal_graphs:
     label: Multidrug transporter EmrE
     node_type: GENE_OR_PROTEIN
     component_ref: emre_multidrug_transporter
+    grounding: NCBIfam:NF042984
   - node_id: emre_multidrug_transporter_complex
     label: EmrE multidrug transporter complex
     node_type: STRUCTURE
