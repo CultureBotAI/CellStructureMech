@@ -15,6 +15,7 @@ operation for tomograms or annotation volumes. Dry-run is the default; pass
 from __future__ import annotations
 
 import argparse
+import http.client
 import sys
 from dataclasses import dataclass
 
@@ -111,6 +112,8 @@ TARGETS = (
 
 def graphql(query: str, variables: dict) -> dict:
     payload = post_json(API, {"query": query, "variables": variables})
+    if not isinstance(payload, dict):
+        raise ValueError("GraphQL response is not an object")
     if payload.get("errors"):
         raise ValueError(f"GraphQL returned errors: {payload['errors']!r}")
     data = payload.get("data")
@@ -131,7 +134,10 @@ def one(data: dict, field: str, expected_id: int) -> dict:
 
 
 def run_count(dataset: dict) -> int:
-    aggregate = (dataset.get("runsAggregate") or {}).get("aggregate")
+    runs = dataset.get("runsAggregate")
+    if not isinstance(runs, dict):
+        raise ValueError("dataset run aggregate is not an object")
+    aggregate = runs.get("aggregate")
     if not isinstance(aggregate, list) or len(aggregate) != 1:
         raise ValueError("dataset run aggregate is missing or ambiguous")
     count = aggregate[0].get("count") if isinstance(aggregate[0], dict) else None
@@ -336,7 +342,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(apply=args.apply)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, http.client.HTTPException) as exc:
         print(f"CryoET Data Portal import refused: {exc}", file=sys.stderr)
         return 2
 
