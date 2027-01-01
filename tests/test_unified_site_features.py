@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -764,6 +765,124 @@ def test_curation_history_marks_llm_assisted_events():
     assert "1 of 2 events marked" in Page(history).plain_text()
     items = re.findall(r"<li>.*?</li>", history, re.S)
     assert ["LLM-assisted" in item for item in items] == [True, False]
+
+
+# ------------------------------------------------------------ sequence_table --
+
+FAKE_DOM = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+let focused = null;
+class El {
+  constructor(tag) {
+    this.tagName = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.open = false;
+    this.dataset = {}; this.style = {}; this.text = ''; this.hidden = false; this.value = '';
+  }
+  get textContent() {
+    return this.text + this.children.map(c => typeof c === 'string' ? c : c.textContent).join('');
+  }
+  set textContent(v) { this.children = []; this.text = String(v); }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  append(...xs) { this.children.push(...xs); }
+  appendChild(x) { this.children.push(x); return x; }
+  replaceChildren(...xs) { this.children = xs; this.text = ''; }
+  addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
+  fire(name) {
+    (this.listeners[name] || []).forEach(fn => fn({preventDefault() {}}));
+    if (this['on' + name]) this['on' + name]();
+  }
+  focus() { focused = this; }
+  getContext() { return new Proxy({}, {get: () => () => {}}); }
+  getBoundingClientRect() { return {width: 920, height: 580, left: 0, top: 0}; }
+  all() { return this.children.filter(c => typeof c !== 'string').flatMap(c => [c, ...c.all()]); }
+}
+const ids = {};
+const el = id => ids[id] || (ids[id] = new El('div'));
+// A table's rows as [cell text, ...] plus each row's links.
+const rows = body => body.children.map(tr => ({
+  cells: tr.children.map(td => td.textContent),
+  links: tr.all().filter(x => x.tagName === 'a').map(a => a.href)}));
+"""
+
+NODE_SEQ = FAKE_DOM + r"""
+const data = JSON.parse(html.match(/<script id="seq-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+for (const id of ['seq-form', 'seq-q', 'seq-color', 'seq-cat', 'seq-role', 'seq-channel', 'seq-length',
+                  'seq-status', 'seq-legend', 'seq-details', 'seq-table-body', 'seq-table-caption',
+                  'seq-tip']) el(id);
+el('seq-table').hidden = true;
+el('seq-data').textContent = JSON.stringify(data);
+const canvas = el('seq-canvas');
+canvas.parentElement = new El('div');
+const document = {getElementById: id => ids[id], createElement: tag => new El(tag),
+                  createTextNode: text => String(text)};
+const window = {location: {href: 'https://x/pages/sequence-map.html', search: ''}, devicePixelRatio: 1,
+                history: {replaceState() {}}, addEventListener() {}};
+vm.runInNewContext(main, {document, window, URL, URLSearchParams, setTimeout});
+const table = ids['seq-table'], body = ids['seq-table-body'];
+assert.equal(table.hidden, false);
+assert.equal(body.children.length, 0, 'rows are built only when the disclosure opens');
+table.open = true; table.fire('toggle');
+const all = rows(body);
+assert.equal(all.length, data.proteins.length);
+const total = data.proteins.length;
+assert.equal(ids['seq-table-caption'].textContent, `${total} of ${total} proteins shown`);
+// Each row names its protein and links its UniProt entry and every structure record it comes from.
+data.proteins.forEach((p, i) => {
+  const entry = p.id.startsWith('UniProtKB:')
+    ? ['https://www.uniprot.org/uniprotkb/' + p.id.slice('UniProtKB:'.length) + '/entry'] : [];
+  assert.equal(all[i].cells[0], p.label);
+  assert.deepStrictEqual(all[i].links, [...entry, ...(p.records || []).map(r => r.page)]);
+});
+assert.ok(all.every(r => r.links.length > 1), 'every row links at least one structure record');
+// The table follows the filters, as the status line does.
+const group = data.groups[0];
+ids['seq-cat'].value = group; ids['seq-cat'].fire('change');
+const expected = data.proteins.filter(p => (p.groups || []).includes(group)).length;
+assert.ok(expected > 0 && expected < data.proteins.length);
+assert.equal(rows(body).length, expected);
+assert.equal(ids['seq-status'].textContent, `${expected} of ${data.proteins.length} proteins shown`);
+"""
+
+
+@pytest.mark.parametrize("relative,prefix,noun", [
+    ("pages/sequence-map.html", "seq", "proteins"),
+])
+def test_sequence_map_offers_a_keyboard_reachable_data_table(relative, prefix, noun):
+    """The ids the scripts fill exist, behind a native disclosure, in a named
+    focusable scroll region; without JavaScript the page points to Browse."""
+    html = committed(relative)
+    assert {f"{prefix}-table", f"{prefix}-table-body", f"{prefix}-table-caption"} <= set(Page(html).ids)
+    assert re.search(
+        rf'<details id="{prefix}-table" class="map-table" hidden>\s*<summary>View data as table</summary>\s*'
+        rf'<div class="table-scroll" role="region" tabindex="0" aria-label="Plotted {noun}">', html)
+    noscript = html[html.index("<noscript>"):html.index("</noscript>")]
+    assert 'href="browse.html"' in noscript
+
+
+def test_the_narrow_layout_track_cannot_grow_to_its_content():
+    """A bare 1fr track grows to its widest item, so an opened data table could
+    widen the page at 390 px; minmax(0, 1fr) keeps it to the viewport."""
+    css = (ROOT / "src/cellstructuremech/templates/style.css").read_text(encoding="utf-8")
+    narrow = re.search(r"@media \(max-width: 860px\) \{(.*?)\n\}", css, re.S).group(1)
+    columns = re.search(r"\.page-with-sidebar \{[^}]*grid-template-columns:\s*([^;]+);", narrow).group(1)
+    assert "1fr" in columns and "1fr" not in re.sub(r"minmax\(0,\s*1fr\)", "", columns)
+
+
+def test_the_sequence_map_table_lists_what_the_canvas_shows():
+    subprocess.run([node_or_skip(), "-e", NODE_SEQ, str(PAGES / "sequence-map.html")], check=True)
+
+
+# ------------------------------------------------------------- domain_view --
+
+def test_landing_and_map_page_name_the_same_projection():
+    method = json.loads(committed("data/embeddings/sequence_map.json"))["method"]
+    expected = f"2D {site.PROJECTION_NAMES[method]} projection"
+    landing = committed("pages/index.html")
+    card = re.search(r"<h2>Sequence map \(pLM\)</h2>\s*<p>(.*?)</p>", landing, re.S).group(1)
+    assert " ".join(card.split()).startswith(expected)
+    assert expected in committed("pages/sequence-map.html")
 
 
 # ------------------------------------------- cross_mech_links (repair) ---

@@ -57,6 +57,9 @@ GH_BLOB = GH_REPO + "/blob/main"
 # resolve against an unknown depth.
 SITE_PAGES = "https://culturebotai.github.io/CellStructureMech/pages/"
 SITE_PATH = "/CellStructureMech/pages/"
+# Projection names as their authors write them; the data file stores lowercase.
+PROJECTION_NAMES = {"pacmap": "PaCMAP", "umap": "UMAP", "pca": "PCA", "tsne": "t-SNE"}
+
 CATEGORY_BLURB = {
     "ENVELOPE": "Membranes, cell wall, S-layer, capsule, outer membrane, periplasm.",
     "APPENDAGE": "Flagella, archaella, pili, fimbriae, stalks, and their motors.",
@@ -338,6 +341,8 @@ def template_environment(references: Mapping | None = None) -> Environment:
         references[identifier]["url"] if identifier in references else curie_url(identifier))
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
+    env.filters["projection_name"] = lambda method: PROJECTION_NAMES.get(
+        str(method).lower(), str(method).upper())
     return env
 
 
@@ -486,6 +491,9 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
                      for name, meaning in meanings.items()],
         "llm_assisted_records": llm_assisted_records,
     }
+    seq_map_path = EMBEDDINGS_DIR / "sequence_map.json"
+    seq_method = (json.loads(seq_map_path.read_text(encoding="utf-8")).get("method")
+                  if seq_map_path.exists() else None)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("")
@@ -505,7 +513,7 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
     (out_dir / "index.html").write_text(
         env.get_template("index.html").render(
             categories=categories, total=len(index), grounded=grounded, root="",
-            curation=curation,
+            curation=curation, seq_method=seq_method,
         ),
         encoding="utf-8",
     )
@@ -565,7 +573,6 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
         ),
         encoding="utf-8",
     )
-    seq_map_path = EMBEDDINGS_DIR / "sequence_map.json"
     if seq_map_path.exists():
         seq_map = json.loads(seq_map_path.read_text(encoding="utf-8"))
         shutil.copy(seq_map_path, data_dir / "sequence_map.json")
