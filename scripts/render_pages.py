@@ -9,6 +9,9 @@ Usage:
     python scripts/render_pages.py
     python scripts/render_pages.py --out /tmp/site --check
 
+GitHub Pages serves the whole repository from `main`, so the one page that
+must sit outside pages/ -- the 404.html GitHub returns for every missing URL --
+is written to the repository root by a default render and checked by `--check`.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ IMAGES_DIR = REPO_ROOT / "data" / "images"
 EMBEDDINGS_DIR = REPO_ROOT / "data" / "embeddings"
 PAGES_DIR = REPO_ROOT / "pages"
 REFERENCES = REPO_ROOT / "data" / "website" / "references.json"
+NOT_FOUND = "404.html"
 
 GH_REPO = "https://github.com/CultureBotAI/CellStructureMech"
 GH_BLOB = GH_REPO + "/blob/main"
@@ -52,6 +56,7 @@ GH_BLOB = GH_REPO + "/blob/main"
 # whatever missing address was asked for, so a relative link in it would
 # resolve against an unknown depth.
 SITE_PAGES = "https://culturebotai.github.io/CellStructureMech/pages/"
+SITE_PATH = "/CellStructureMech/pages/"
 CATEGORY_BLURB = {
     "ENVELOPE": "Membranes, cell wall, S-layer, capsule, outer membrane, periplasm.",
     "APPENDAGE": "Flagella, archaella, pili, fimbriae, stalks, and their motors.",
@@ -430,7 +435,9 @@ def page_name(path: Path, records_root: Path) -> str:
     return "/".join(rel.parts)
 
 
-def render(out_dir: Path) -> None:
+def render(out_dir: Path, root_dir: Path | None = None) -> None:
+    """Render pages/ into ``out_dir``; with ``root_dir``, also the files GitHub
+    Pages needs at the published root (404.html)."""
     env = template_environment()
 
     records = load_records()
@@ -608,6 +615,15 @@ def render(out_dir: Path) -> None:
             encoding="utf-8",
         )
 
+    if root_dir is not None:
+        # GitHub Pages answers every missing address on the site with the
+        # repository-root 404.html, at whatever depth was asked for, so its
+        # links and assets are site-root-absolute (/CellStructureMech/pages/...).
+        root_dir.mkdir(parents=True, exist_ok=True)
+        (root_dir / NOT_FOUND).write_text(
+            env.get_template("not_found.html").render(root=SITE_PATH), encoding="utf-8"
+        )
+
 
 def _tree_differs(a: Path, b: Path) -> list[str]:
     diffs: list[str] = []
@@ -621,20 +637,34 @@ def _tree_differs(a: Path, b: Path) -> list[str]:
     return diffs
 
 
+def _root_files_differ(fresh_root: Path, published_root: Path) -> list[str]:
+    """Root-level files a fresh render made that the published root lacks or holds stale."""
+    committed = published_root / NOT_FOUND
+    fresh = fresh_root / NOT_FOUND
+    if committed.is_file() and committed.read_bytes() == fresh.read_bytes():
+        return []
+    return [f"../{NOT_FOUND}"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=PAGES_DIR)
     parser.add_argument("--check", action="store_true", help="Render to a temp dir and diff against --out.")
     args = parser.parse_args()
     verify(FACET_ASSETS)
+    # Root files belong to the published site, not to an arbitrary --out.
+    publishes_root = args.out.resolve() == PAGES_DIR.resolve()
 
     if args.check:
         with tempfile.TemporaryDirectory() as tmp:
-            render(Path(tmp))
+            fresh = Path(tmp) / "pages"
+            render(fresh, root_dir=Path(tmp))
             if not args.out.exists():
                 print(f"{args.out} does not exist; run `just render`", file=sys.stderr)
                 return 1
-            diffs = _tree_differs(Path(tmp), args.out)
+            diffs = _tree_differs(fresh, args.out)
+            if publishes_root:
+                diffs += _root_files_differ(Path(tmp), REPO_ROOT)
         if diffs:
             print(f"pages/ is stale ({len(diffs)} file(s) differ), e.g. {diffs[:5]}; run `just render`",
                   file=sys.stderr)
@@ -644,7 +674,7 @@ def main() -> int:
 
     if args.out.exists():
         shutil.rmtree(args.out)
-    render(args.out)
+    render(args.out, root_dir=REPO_ROOT if publishes_root else None)
     print(f"rendered site under {args.out}")
     return 0
 

@@ -635,7 +635,7 @@ def test_schema_link_opens_the_generated_page_everywhere():
 PAGE_TYPES = [
     "pages/index.html", "pages/browse.html", "pages/grounded.html", "pages/category/envelope.html",
     "pages/structures/envelope/s_layer.html", "pages/catalogue-tree.html", "pages/sequence-map.html",
-    "pages/schema.html",
+    "pages/schema.html", "404.html",
 ]
 
 
@@ -666,6 +666,41 @@ def test_the_first_tab_stop_skips_to_main(relative):
     tag, attrs = page.focusable[0]
     assert tag == "a" and attrs.get("href") == "#main" and "skip-link" in attrs.get("class", "")
     assert page.ids.get("main") == "main"
+
+
+# ---------------------------------------------------------- not_found_page --
+
+def test_the_root_not_found_page_works_at_any_depth():
+    """GitHub serves the repository-root 404.html for every missing address, at
+    whatever depth was requested, so its own links are site-root-absolute
+    (/CellStructureMech/pages/...) and nothing in it is relative."""
+    html = committed("404.html")
+    page = Page(html)
+    assert any(tag == "meta" and attrs.get("content") == "noindex, follow" for tag, attrs in page.tags)
+    references = [attrs[key] for _, attrs in page.tags for key in ("href", "src", "action") if attrs.get(key)]
+    relative = [ref for ref in references if not ref.startswith(("/CellStructureMech/", "https://", "#"))]
+    assert not relative, relative
+    assert not [ref for ref in references if ref.startswith("https://culturebotai.github.io/CellStructureMech/")]
+    local = [ref for ref in references if ref.startswith(site.SITE_PATH)]
+    missing = [ref for ref in local if not (PAGES / ref[len(site.SITE_PATH):].split("#")[0]).is_file()]
+    assert len(local) >= 8 and not missing, missing
+    for asset in ("style.css", "theme-toggle.js", "browse.html"):
+        assert site.SITE_PATH + asset in local
+    form = next(attrs for tag, attrs in page.tags if tag == "form")
+    assert form["action"] == site.SITE_PATH + "browse.html" and form["method"] == "get"
+    assert any(tag == "input" and attrs.get("name") == "q" for tag, attrs in page.tags)
+    assert not (PAGES / "404.html").exists(), "under pages/ the absolute assets read as third-party loads"
+
+
+def test_check_reports_a_stale_or_missing_root_not_found_page(tmp_path):
+    fresh, published = tmp_path / "fresh", tmp_path / "published"
+    fresh.mkdir(), published.mkdir()
+    (fresh / "404.html").write_text("new")
+    assert site._root_files_differ(fresh, published) == ["../404.html"]
+    (published / "404.html").write_text("old")
+    assert site._root_files_differ(fresh, published) == ["../404.html"]
+    (published / "404.html").write_text("new")
+    assert site._root_files_differ(fresh, published) == []
 
 
 # ---------------------------------------------------------- feedback_route --
@@ -729,3 +764,44 @@ def test_curation_history_marks_llm_assisted_events():
     assert "1 of 2 events marked" in Page(history).plain_text()
     items = re.findall(r"<li>.*?</li>", history, re.S)
     assert ["LLM-assisted" in item for item in items] == [True, False]
+
+
+# ------------------------------------------- cross_mech_links (repair) ---
+
+# Verified routes (fleet route table, 2026-10-25) plus the record routes this
+# site emits: PathwayMech's records/<Source>_<id>.html, and the TraitMech record
+# pages data/website/references.json pins from TraitMech's own published browse.
+SIBLING_PREFIXES = (
+    "https://culturebotai.github.io/PathwayMech/pages/records/",
+    "https://culturebotai.github.io/TraitMech/pages/traits/",
+    "https://culturebotai.github.io/TraitMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/CultureMech/app/browser.html?q=",
+    "https://culturebotai.github.io/MediaIngredientMech/browser.html?q=",
+    "https://culturebotai.github.io/CommunityMech/browser.html?q=",
+    "https://culturebotai.github.io/proteintraitsmech/browse.html?q=",
+    "https://culturebotai.github.io/AntibioticMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/HabitatMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/NaturalProductMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/TaxonMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/TaxonMech/pages/taxon.html?id=NCBITaxon:",
+    "https://culturebotai.github.io/PathwayMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/DUFMech/index.html?q=",
+    "https://culturebotai.github.io/CMMMech/pages/browse.html?q=",
+    "https://culturebotai.github.io/AIMech/pages/browse.html?q=",
+)
+SITE_ROOTS = {f"https://culturebotai.github.io/{name}/" for name in (
+    "mechs", "CultureMech", "MediaIngredientMech", "CommunityMech", "TraitMech", "proteintraitsmech",
+    "AntibioticMech")}
+
+
+def test_every_sibling_url_uses_a_verified_route():
+    hrefs = set()
+    for page in [*PAGES.rglob("*.html"), ROOT / "404.html"]:
+        html = page.read_text(encoding="utf-8")
+        hrefs |= set(re.findall(r'href="(https://culturebotai\.github\.io/[^"]*)"', html))
+    sibling = {href for href in hrefs if not href.startswith("https://culturebotai.github.io/CellStructureMech/")}
+    unverified = sorted(href for href in sibling
+                        if href not in SITE_ROOTS and not href.startswith(SIBLING_PREFIXES))
+    assert not unverified, unverified[:10]
+    assert any(href.startswith(SIBLING_PREFIXES[0]) for href in sibling)
+    assert any(href.startswith(SIBLING_PREFIXES[1]) for href in sibling)
