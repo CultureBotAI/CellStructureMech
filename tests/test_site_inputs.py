@@ -1,6 +1,7 @@
 """The site must reject malformed inputs before touching the published tree."""
 
 import json
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,8 @@ from scripts import render_pages as site
 
 @pytest.fixture
 def inputs(tmp_path, monkeypatch):
+    # These short input fixtures have no full-corpus BGE generation.
+    monkeypatch.setattr(site, "prepare_text_map", lambda root: nullcontext(None))
     root = site.REPO_ROOT
     maps = tmp_path / "data/embeddings"
     maps.mkdir(parents=True)
