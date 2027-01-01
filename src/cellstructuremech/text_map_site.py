@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import tempfile
 from collections.abc import Iterator
@@ -32,16 +33,33 @@ def require_bge(pipeline: ModuleType) -> None:
         raise ValueError("expected the pinned BGE-large encoder profile")
 
 
+# Match the inline lookup emitted by the pinned viewer, allowing either quote style.
+_POINTS_READ = re.compile(
+    r"""\bdocument\s*\.\s*getElementById\s*\(\s*(['"])points\1\s*\)\s*\.\s*textContent\b"""
+)
+
+
 class _ViewerPoints(HTMLParser):
-    """Read the single JSON script selected by the viewer's getElementById."""
+    """Check the JSON block and its reader in document order."""
 
     def __init__(self) -> None:
         super().__init__()
         self.payload: list[str] | None = None
         self.reading = False
+        self.inline_script = False
+        self.saw_reader = False
 
     def handle_starttag(self, tag, attrs):
+        # HTMLParser lowercases names but preserves duplicates. A browser keeps
+        # the first occurrence, whereas dict(attrs) would keep the last.
         attributes = dict(attrs)
+        if len(attributes) != len(attrs):
+            raise ValueError("repeated attribute in the text map viewer")
+        self.inline_script = (
+            tag == "script"
+            and "src" not in attributes
+            and (attributes.get("type") or "").lower() in ("", "text/javascript", "application/javascript")
+        )
         if attributes.get("id") != "points":
             return
         if self.payload is not None or tag != "script" or attributes.get("type") != "application/json":
@@ -52,10 +70,15 @@ class _ViewerPoints(HTMLParser):
     def handle_data(self, data):
         if self.reading:
             self.payload.append(data)
+        elif self.inline_script and _POINTS_READ.search(data):
+            if self.payload is None:
+                raise ValueError("text map viewer reads points before the JSON block")
+            self.saw_reader = True
 
     def handle_endtag(self, tag):
         if tag == "script":
             self.reading = False
+            self.inline_script = False
 
 
 def _check_viewer(bundle: Path) -> None:
@@ -65,6 +88,8 @@ def _check_viewer(bundle: Path) -> None:
     viewer.close()
     if not viewer.payload or viewer.reading:
         raise ValueError("missing or incomplete points in the text map viewer")
+    if not viewer.saw_reader:
+        raise ValueError("missing points reader in the text map viewer")
     try:
         inline = json.loads("".join(viewer.payload))
         points = json.loads((bundle / "points.json").read_text(encoding="utf-8"))

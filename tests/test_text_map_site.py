@@ -14,6 +14,8 @@ from jinja2 import Environment, FileSystemLoader
 
 from cellstructuremech import text_map_site as site
 
+READER = """<script>const rows = JSON.parse(document.getElementById('points').textContent)</script>"""
+
 
 def configure(root: Path, value="false"):
     config = root / "conf" / "text_map.yaml"
@@ -72,7 +74,7 @@ def enable_fixture(root, monkeypatch):
     generation.mkdir()
     (generation / "points.json").write_text('[{"page":"structures/example.html"}]')
     (generation / "index.html").write_text(
-        '<script id="points" type="application/json">[{"page":"structures/example.html"}]</script>'
+        '<script id="points" type="application/json">[{"page":"structures/example.html"}]</script>' + READER
     )
     monkeypatch.setattr(site, "load_pipeline", lambda _root: pipeline)
 
@@ -134,13 +136,25 @@ def test_enabled_map_uses_fresh_full_inputs_and_canonical_stage(tmp_path, monkey
     assert calls[0][0] == "validate"
 
 
-def test_rehashed_viewer_link_is_rejected_before_publication(tmp_path, repo_root, monkeypatch):
-    """The active manifest and both artifact checksums can agree with a wrong inline link."""
+@pytest.mark.parametrize("damage", ["wrong_link", "hidden_first_block", "late_block"])
+def test_rehashed_viewer_is_rejected_before_publication(tmp_path, repo_root, monkeypatch, damage):
+    """Recompute the checksums and pointer so only the viewer check can catch the error."""
     pipeline = site.load_pipeline(repo_root)
     original = pipeline.current_bundle(repo_root / "data/text_map")
     points = json.loads((original / "points.json").read_text())
     html = (original / "index.html").read_text()
-    changed = html.replace(points[0]["page"], points[1]["page"], 1)
+    start = html.index('<script id="points"')
+    end = html.index("</script>", start) + len("</script>")
+    block = html[start:end]
+    wrong = block.replace(points[0]["page"], points[1]["page"], 1)
+    if damage == "hidden_first_block":
+        # Browsers keep the first id. Converting attributes to a dict keeps the last.
+        hidden = wrong.replace('id="points"', 'id="points" ID="ignored"')
+        changed = html[:start] + hidden + html[start:]
+    elif damage == "late_block":
+        changed = (html[:start] + html[end:]).replace("</html>", block + "</html>")
+    else:
+        changed = html[:start] + wrong + html[end:]
     assert changed != html
     manifest = json.loads((original / "manifest.json").read_text())
     manifest["files"]["index.html"] = hashlib.sha256(changed.encode()).hexdigest()
@@ -163,7 +177,10 @@ def test_rehashed_viewer_link_is_rejected_before_publication(tmp_path, repo_root
         pass
 
 
-@pytest.mark.parametrize("damage", ["missing", "duplicate", "malformed", "unclosed", "wrong_type"])
+@pytest.mark.parametrize("damage", [
+    "missing", "duplicate", "malformed", "unclosed", "wrong_type",
+    "repeated_type", "repeated_other_attribute", "missing_reader",
+])
 def test_viewer_requires_one_complete_json_payload(tmp_path, monkeypatch, damage):
     pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
     viewer = pipeline.current_bundle(tmp_path / "data/text_map") / "index.html"
@@ -172,7 +189,10 @@ def test_viewer_requires_one_complete_json_payload(tmp_path, monkeypatch, damage
         "missing": html.replace('id="points"', 'id="other"'),
         "duplicate": html * 2,
         "malformed": html.replace("[", "broken"),
-        "unclosed": html.removesuffix("</script>"),
+        "unclosed": html.replace("</script>", "", 1),
+        "repeated_type": html.replace('id="points"', 'type="text/plain" id="points"'),
+        "repeated_other_attribute": html.replace('id="points"', 'id="points" lang="en" LANG="de"'),
+        "missing_reader": html.removesuffix(READER),
         "wrong_type": html.replace("application/json", "text/plain"),
     }[damage])
     with pytest.raises(ValueError, match="viewer"), site.prepare_text_map(tmp_path):
@@ -185,6 +205,7 @@ def test_viewer_compares_decoded_json_including_escaped_text(tmp_path, monkeypat
     (bundle / "points.json").write_text('[{"label":"A&B < C", "x":1}]')
     (bundle / "index.html").write_text(
         r'<script type="application/json" id="points">[{"x":1,"label":"A\u0026B \u003c C"}]</script>'
+        + READER
     )
     with site.prepare_text_map(tmp_path) as ready:
         assert ready is not None

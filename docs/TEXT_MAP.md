@@ -43,7 +43,7 @@ After the trial passes, repeat the same command with `--full`. The complete run 
 
 Set `enabled: true` in `conf/text_map.yaml` only with a checked full generation. Run `just text-map-check`, `just render` and `just render-check`. Rendering needs no inference libraries.
 
-It validates fresh full-corpus inputs, the approved encoder and projection, the active generation, each record destination and the branch-root publication budget before replacing the site. The renderer decodes the viewer’s single JSON script with `id="points"` and compares every field in order with `points.json`. It rejects a mismatch even if both file hashes and the generation pointer are current. Only the verified HTML, points and manifest enter the new route. Leave the switch off when a real generation is unavailable.
+It validates fresh full-corpus inputs, the approved encoder and projection, the active generation, each record destination and the branch-root publication budget before replacing the site. The viewer must have exactly one JSON script with `id="points"`, before the inline script that reads it. Repeated HTML attributes are rejected, including mixed-case duplicates. The renderer compares the decoded rows in order with `points.json`. It rejects a mismatch even if both file hashes and the generation pointer are current. Only the verified HTML, points and manifest enter the new route. Leave the switch off when a real generation is unavailable.
 
 The renderer builds the entire site in a temporary directory beside the
 destination. It checks the finished tree and rechecks the generation pointer
