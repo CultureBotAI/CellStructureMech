@@ -98,17 +98,21 @@ def parse_xml(data: bytes) -> ET.Element:
 
 
 def latest_version(pmcid: str) -> int:
-    query = urllib.parse.urlencode(
-        {"list-type": "2", "prefix": f"metadata/{pmcid}.", "max-keys": "100"}
-    )
+    prefix = f"metadata/{pmcid}."
+    query = urllib.parse.urlencode({"list-type": "2", "prefix": prefix, "max-keys": "100"})
     root = parse_xml(get_bytes(f"{BUCKET}/?{query}"))
     if root.tag.split("}")[-1] != "ListBucketResult":
         raise ValueError("unexpected PMC metadata listing")
-    if root.findtext("{*}IsTruncated", "false") != "false":
+    # Check every declaration. The first one can conceal a contradictory value.
+    if any(node.text != prefix for node in root.findall("{*}Prefix")):
+        raise ValueError("PMC metadata listing prefix disagrees with request")
+    if any((node.text or "").strip() != "false" for node in root.findall("{*}IsTruncated")):
         raise ValueError("incomplete PMC metadata listing")
     rows = root.findall("{*}Contents")
-    if root.findtext("{*}KeyCount", str(len(rows))) != str(len(rows)):
-        raise ValueError("inconsistent PMC metadata listing count")
+    for node in root.findall("{*}KeyCount"):
+        count = (node.text or "").strip()
+        if not re.fullmatch("[0-9]+", count) or int(count) != len(rows):
+            raise ValueError("inconsistent PMC metadata listing count")
     versions = []
     for row in rows:
         keys = row.findall("{*}Key")
@@ -366,6 +370,8 @@ def coverage(term: str, limit: int) -> int:
     )
     payload = json_object(get_json(url), "PMC search response")
     result = json_object(payload.get("esearchresult"), "PMC esearchresult")
+    if payload.get("ERROR") or result.get("ERROR"):
+        raise ValueError("PMC search reported an error")
     values = json_string_list(result.get("idlist"), "PMC idlist")
     if not re.fullmatch("[0-9]+", str(result.get("count"))) or not all(
         re.fullmatch("[0-9]+", value) for value in values

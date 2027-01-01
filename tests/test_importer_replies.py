@@ -504,3 +504,46 @@ def test_pmc_jats_prefix_case_preserves_version_check(run, value, ok):
     node = f'<article-id pub-id-type="pmcid">{value}</article-id>'.encode()
     xml = articles.XML.replace(b"<article-meta>", b"<article-meta>" + node)
     run(pmc, pmc_replies(xml=xml), args=PMC_ARGS, ok=ok)
+
+
+@pytest.mark.parametrize("level", ["response", "esearchresult"])
+def test_pmc_search_error_is_not_zero_hits(monkeypatch, capsys, level):
+    result = {"count": "0", "idlist": []}
+    payload = {"esearchresult": result}
+    (payload if level == "response" else result)["ERROR"] = "backend failed"
+    monkeypatch.setattr(sys, "argv", ["pmc_oa", "coverage", "--term", "example"])
+    monkeypatch.setattr(pmc, "get_json", lambda url: payload)
+    assert pmc.main() == 2
+    out = capsys.readouterr()
+    assert "refused" in out.err and not out.out
+
+
+@pytest.mark.parametrize("fields,has_row,ok", [
+    ("<Prefix>metadata/PMC999.</Prefix><KeyCount>0</KeyCount>", False, False),
+    ("<Prefix>metadata/PMC123.</Prefix><KeyCount>0</KeyCount>", False, True),
+    ("<IsTruncated>false</IsTruncated><IsTruncated>true</IsTruncated>", True, False),
+    ("<KeyCount>1</KeyCount><KeyCount>2</KeyCount>", True, False),
+    ("<KeyCount>01</KeyCount>", True, True),
+    ("<KeyCount>\n  1  \n</KeyCount>", True, True),
+    ("<IsTruncated>\n false\n</IsTruncated>", True, True),
+])
+def test_pmc_listing_fields_match_request_and_rows(monkeypatch, capsys, fields, has_row, ok):
+    row = "<Contents><Key>metadata/PMC123.2.json</Key></Contents>" if has_row else ""
+    listing = (
+        '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+        f"{fields}{row}</ListBucketResult>"
+    ).encode()
+    result = {"esearchresult": {"count": "1", "idlist": ["123"]}}
+    metadata, xml, _ = pmc_replies()
+    get_json = Mock(side_effect=[result, metadata])
+    monkeypatch.setattr(sys, "argv", ["pmc_oa", "coverage", "--term", "example"])
+    monkeypatch.setattr(pmc, "get_json", get_json)
+    monkeypatch.setattr(pmc, "get_bytes", Mock(side_effect=[listing, xml]))
+    assert pmc.main() == (0 if ok else 2)
+    out = capsys.readouterr()
+    if ok:
+        expected = "scanned=1/1" if has_row else "unavailable=1"
+        assert expected in out.out
+    else:
+        assert "refused" in out.err and not out.out
+        assert get_json.call_count == 1
