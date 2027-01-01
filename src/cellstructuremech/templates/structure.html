@@ -2,8 +2,8 @@
 {% block title %}{{ r.label }} · CellStructureMech{% endblock %}
 {# curie(): an identifier naming a thing -- a record here links its page. ref(): an identifier naming the source a claim cites. #}
 {% macro curie(c, label=none) %}{{ c | term_link(label) }}{% endmacro %}
-{% macro ref(c) %}{{ c | term_link(reference=true) }}{% endmacro %}
-{% macro related(c) %}{% set target = (local_records | default({})).get(c) %}{% if target %}<a href="{{ root }}{{ target.page }}">{{ target.label }}</a> ({{ ref(c) }}){% else %}{{ curie(c) }} <small>(no local record)</small>{% endif %}{% endmacro %}
+{% macro ref(c, label=none) %}{{ c | term_link(label, reference=true) }}{% endmacro %}
+{% macro related(c) %}{% set target = (local_records | default({})).get(c) %}{% if target and target.page %}<a href="{{ root }}{{ target.page }}">{{ target.label or c }}</a> ({{ ref(c) }}){% else %}{{ curie(c) }} <small>(no local record)</small>{% endif %}{% endmacro %}
 {% macro web_link(value) -%}
 {% set url = value | safe_url -%}
 {% if url %}<a href="{{ url }}">{{ caller() }}</a>{% else %}{{ caller() }}{% endif -%}
@@ -13,7 +13,7 @@
 {% else %}<p class="linked-image">Image (not hosted — {{ im.licence }}): {% call web_link(im.source_url) %}{{ im.source_accession }}{% endcall %}</p>{% endif %}
 <figcaption>{% if im.caption %}{{ im.caption | autolink }} {% endif %}<span class="modality">{{ im.modality }}</span> · <em>{{ im.taxon_label }}</em> ({{ curie(im.taxon_id) }}) · {{ im.attribution | autolink }} · {% call web_link(im.licence_url) %}{{ im.licence }}{% endcall %} · source: {% call web_link(im.source_url) %}{{ im.source }} {{ im.source_accession }}{% endcall %} · {{ ref(im.reference) }}</figcaption>
 </figure>{% endmacro %}
-{% macro evid(items) %}{% if items %}<ul class="evidence">{% for e in items %}<li>{{ ref(e.reference) }}{% if e.snippet %} — <q>{{ e.snippet | autolink }}</q>{% endif %}{% if e.notes %} <small>{{ e.notes | autolink }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endmacro %}
+{% macro evid(items) %}{% if items %}<ul class="evidence">{% for e in items %}<li>{{ ref(e.reference, e.label) }}{% if e.snippet %} — <q>{{ e.snippet | autolink }}</q>{% endif %}{% if e.notes %} <small>{{ e.notes | autolink }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endmacro %}
 {% block content %}
 <div class="record-topbar">
   <p class="crumbs"><a href="{{ root }}browse.html">Browse</a> · <a href="{{ root }}category/{{ r.structure_category | lower }}.html">{{ r.structure_category | replace('_', ' ') | lower | capitalize }}</a> · {{ r.label }}</p>

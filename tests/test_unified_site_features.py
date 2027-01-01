@@ -807,7 +807,7 @@ const rows = body => body.children.map(tr => ({
   links: tr.all().filter(x => x.tagName === 'a').map(a => a.href)}));
 """
 
-NODE_SEQ = FAKE_DOM + r"""
+OPEN_SEQ_TABLE = FAKE_DOM + r"""
 const data = JSON.parse(html.match(/<script id="seq-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
 for (const id of ['seq-form', 'seq-q', 'seq-color', 'seq-cat', 'seq-role', 'seq-channel', 'seq-length',
@@ -826,6 +826,9 @@ const table = ids['seq-table'], body = ids['seq-table-body'];
 assert.equal(table.hidden, false);
 assert.equal(body.children.length, 0, 'rows are built only when the disclosure opens');
 table.open = true; table.fire('toggle');
+"""
+
+NODE_SEQ = OPEN_SEQ_TABLE + r"""
 const all = rows(body);
 assert.equal(all.length, data.proteins.length);
 const total = data.proteins.length;
@@ -975,3 +978,109 @@ def test_sequence_map_resolves_structure_ids_against_current_pages(monkeypatch, 
     assert {r["label"] for r in rows if r["id"] == owner} == {"Current label"}
     assert any(r["id"] != owner for r in rows)
     assert all(r["page"] is None for r in rows if r["id"] != owner)
+
+
+@pytest.mark.parametrize("item", [None, {}, {"label": "Source label"}, {"url": "https://example.org/a"}])
+def test_incomplete_reference_row_keeps_readable_identity(item):
+    env = site.template_environment({"fixture:one": item})
+    row = Page(env.from_string('{{ "fixture:one" | term_link }}').render())
+    assert "fixture:one" in row.plain_text()
+    assert row.hrefs() == (["https://example.org/a"] if item and item.get("url") else [])
+    if item and item.get("label"):
+        assert "Source label" in row.plain_text()
+    label_only = Page(env.from_string('{{ none | term_link("Label survives") }}').render())
+    assert label_only.plain_text() == "Label survives" and not label_only.hrefs()
+
+
+@pytest.mark.parametrize("url", ["https://a|b.example/path", "https://broken..example/x",
+                                 "https://999.1.2.3/x", "http://[::1]extra/x"])
+def test_bad_hostname_is_plain_in_every_address_route(url):
+    assert site.safe_url(url) is None
+    assert site.curie_url(url) is None
+    assert not Page(str(site.autolink(url))).hrefs()
+
+
+@pytest.mark.parametrize("method", [None, "", "  "])
+def test_absent_map_method_has_a_neutral_name(method):
+    env = site.template_environment({})
+    markup = env.get_template("sequence_map.html").render(
+        root="", seq_map={"method": method}, seq_map_json="{}")
+    page = Page(markup)
+    assert "2D projection" in page.plain_text()
+    canvas = next(attrs for tag, attrs in page.tags if tag == "canvas")
+    assert canvas["aria-label"] == "ESM-2 embedding scatter plot of cell structure proteins"
+
+
+def test_incomplete_map_rows_render_through_the_site(tmp_path, monkeypatch):
+    fixture = tmp_path / "embeddings"
+    fixture.mkdir()
+    owner = {"label": "Label only", "page": "wrong.html"}
+    seq = {"roles": [None, {"id": "unknown-role"}],
+           "proteins": [{"label": "Protein without accession", "records": [owner, None, {"id": "retired:1"}]},
+                        {"id": "UniProtKB:P12345"}]}
+    points = {"model": "test", "records": [{"label": "Text only", "page": "wrong.html"},
+                                          {"identifier": "retired:1"}]}
+    neighbors = {"records": [{"identifier": "retired:1",
+                              "neighbors": [{"label": "Unlinked neighbor"}, None]}]}
+    for name, data in (("sequence_map", seq), ("structure_text_map", points),
+                       ("structure_text_neighbors", neighbors)):
+        (fixture / f"{name}.json").write_text(json.dumps(data))
+    monkeypatch.setattr(site, "EMBEDDINGS_DIR", fixture)
+    monkeypatch.setattr(site, "load_records", lambda: [])
+    out = tmp_path / "pages"
+    site.render(out)
+    text_rows = json.loads((out / "data/structure_text_map.json").read_text())["records"]
+    assert [(r["label"], r["page"]) for r in text_rows] == [("Text only", None), ("retired:1", None)]
+    near = json.loads((out / "data/structure_text_neighbors.json").read_text())["records"][0]["neighbors"]
+    assert [r["label"] for r in near] == ["Unlinked neighbor", "Unnamed structure"]
+    assert json.loads((out / "data/sequence_map.json").read_text()) == seq
+    html = (out / "sequence-map.html").read_text()
+    payload = json.loads(re.search(r'<script id="seq-data"[^>]*>(.*?)</script>', html, re.S)[1])
+    first, second = payload["proteins"]
+    assert first["id"] == "" and first["label"] == "Protein without accession"
+    assert [r["label"] for r in first["records"]] == ["Label only", "Unnamed structure", "retired:1"]
+    assert all(r["page"] is None for r in first["records"])
+    assert second["label"] == second["id"] and second["records"] == []
+    assertions = """
+const all = rows(body);
+assert.equal(all.length, 2);
+assert.equal(all[0].cells[0], 'Protein without accession');
+assert.equal(all[0].cells[1], 'Accession unavailable');
+assert.deepEqual(all[0].links, []);
+assert.ok(all[0].cells.join(' ').includes('Label only'));
+assert.deepEqual(all[1].links, ['https://www.uniprot.org/uniprotkb/P12345/entry']);
+"""
+    subprocess.run([node_or_skip(), "-e", OPEN_SEQ_TABLE + assertions, str(out / "sequence-map.html")],
+                   check=True)
+
+
+def test_unavailable_maps_retain_browsable_landing_pages(tmp_path, monkeypatch):
+    monkeypatch.setattr(site, "EMBEDDINGS_DIR", tmp_path)
+    monkeypatch.setattr(site, "load_records", lambda: [])
+    out = tmp_path / "site"
+    site.render(out)
+    for name in ("embedding-map.html", "sequence-map.html"):
+        page = Page((out / name).read_text())
+        assert "unavailable" in page.plain_text().lower() and "browse.html" in page.hrefs()
+
+
+def test_text_map_without_projection_names_no_algorithm():
+    markup = site.template_environment({}).get_template("embedding_map.html").render(model="Example")
+    assert "PCA" not in markup
+
+
+def test_local_reference_without_a_page_preserves_its_label():
+    env = site.template_environment({"fixture:item": {"label": "Pinned name"}})
+    env.globals["local_records"] = {"fixture:item": {"label": "Pinned name"}}
+    page = Page(env.from_string('{{ "fixture:item" | term_link }}').render())
+    assert page.plain_text() == "fixture:item — Pinned name"
+    assert not page.hrefs()
+
+
+def test_dataset_evidence_row_with_no_id_keeps_label_or_placeholder():
+    row = {"title": "Example", "evidence": [{"label": "Saved citation"}, {}]}
+    markup = render_record({"datasets": [row]})
+    evidence = Page(section(markup, "Datasets"))
+    assert "Saved citation" in evidence.plain_text()
+    assert "Reference unavailable" in evidence.plain_text()
+    assert not any(text == "Saved citation" for _, text in evidence.anchors)

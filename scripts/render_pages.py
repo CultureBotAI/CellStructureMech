@@ -26,6 +26,7 @@ import sys
 import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping
+from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 
@@ -118,6 +119,16 @@ TOKEN_CHARS = r"[^\s<>\"'`\]\\]"
 BARE_DOI = re.compile(r"10\.[0-9]{4,9}/" + TOKEN_CHARS + "+")
 
 
+def display_row(value: object, key: str, fallback: str) -> dict:
+    """Keep an incomplete reference or map row readable without inventing an identifier."""
+    row = dict(value) if isinstance(value, Mapping) else {}
+    identifier = row.get(key)
+    row[key] = identifier.strip() if isinstance(identifier, str) else ""
+    label = row.get("label")
+    row["label"] = (label.strip() if isinstance(label, str) else "") or row[key] or fallback
+    return row
+
+
 def safe_url(value: object) -> str | None:
     """An http(s) URL that is safe to put in an href, or None.
 
@@ -133,13 +144,28 @@ def safe_url(value: object) -> str | None:
         return None
     try:
         parts = urlsplit(text)
-        if (parts.scheme.lower() in {"http", "https"} and parts.hostname
-                and parts.username is None and parts.password is None):
-            _ = parts.port  # raises on a non-numeric port
-            return text
+        host = parts.hostname
+        if (parts.scheme not in {"http", "https"} or not host
+                or parts.username is not None or parts.password is not None):
+            return None
+        _ = parts.port
+        if parts.netloc.startswith("["):
+            if not re.fullmatch(r"\[[0-9a-fA-F:.]+\](?::[0-9]+)?", parts.netloc):
+                return None
+            IPv6Address(host)
+        else:
+            domain = host.removesuffix(".").encode("idna").decode("ascii")
+            labels = domain.split(".")
+            if len(domain) > 253 or not all(
+                re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+                for label in labels
+            ):
+                return None
+            if re.fullmatch(r"[0-9]+|0[xX][0-9A-Fa-f]*", labels[-1]):
+                IPv4Address(domain)
     except ValueError:
-        pass
-    return None
+        return None
+    return text
 
 
 def curie_url(curie: object) -> str | None:
@@ -201,7 +227,7 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     reference label, if any, is shown, so a name is printed once (#2295).
     """
     if not isinstance(identifier, str) or not identifier.strip():
-        return Markup("")
+        return escape(label or ("Reference unavailable" if reference else ""))
     value = identifier.strip()
     code = Markup("<code>{}</code>").format(value)
     routes = context.get("reference_urls") or {}
@@ -210,7 +236,8 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     own = record.get("identifier") if isinstance(record, Mapping) else None
     target = (context.get("local_records") or {}).get(value)
     href = external
-    if target and value != own and (external is None or not reference):
+    if (isinstance(target, Mapping) and target.get("page") and value != own
+            and (external is None or not reference)):
         href = f"{context.get('root') or ''}{target['page']}"
     elif value == own and external is None and context.get("source_path"):
         href = f"{GH_BLOB}/{context.get('source_path')}"
@@ -338,8 +365,10 @@ def template_environment(references: Mapping | None = None) -> Environment:
         lstrip_blocks=True,
     )
     env.globals.update(template_context())
-    env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
-    reference_urls = {key: safe_url(item["url"]) for key, item in references.items()}
+    sources = {key: display_row(item, "id", key) for key, item in references.items()}
+    env.globals["reference_labels"] = {key: item["label"] for key, item in sources.items()
+                                       if item["label"] != key}
+    reference_urls = {key: safe_url(item.get("url")) for key, item in sources.items()}
     env.globals["reference_urls"] = reference_urls
     env.globals["gh_blob"] = GH_BLOB
     env.globals["status_meanings"] = status_meanings()
@@ -349,7 +378,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
     env.filters["projection_name"] = lambda method: PROJECTION_NAMES.get(
-        str(method).lower(), str(method).upper())
+        str(method or "").strip().lower(), str(method or "").strip().upper())
     return env
 
 
@@ -570,26 +599,47 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
         + "\n",
         encoding="utf-8",
     )
-    embedding_map = json.loads((EMBEDDINGS_DIR / "structure_text_map.json").read_text())
     data_dir = out_dir / "data"
     data_dir.mkdir(exist_ok=True)
-    for name in ("structure_text_map.json", "structure_text_neighbors.json"):
-        shutil.copy(EMBEDDINGS_DIR / name, data_dir / name)
-    (out_dir / "embedding-map.html").write_text(
-        env.get_template("embedding_map.html").render(
-            root="", model=embedding_map["model"], preserve_layout=True
-        ),
-        encoding="utf-8",
-    )
+    text_map_path = EMBEDDINGS_DIR / "structure_text_map.json"
+    if text_map_path.exists():
+        embedding_map = json.loads(text_map_path.read_text())
+        neighbors_path = EMBEDDINGS_DIR / "structure_text_neighbors.json"
+        neighbors = json.loads(neighbors_path.read_text()) if neighbors_path.exists() else {"records": []}
+        for name, artifact in (("structure_text_map.json", embedding_map),
+                               ("structure_text_neighbors.json", neighbors)):
+            artifact["records"] = [display_row(r, "identifier", "Unnamed structure")
+                                   for r in artifact.get("records") or []]
+            for row in artifact["records"]:
+                if artifact is neighbors:
+                    row["neighbors"] = [display_row(r, "identifier", "Unnamed structure")
+                                        for r in row.get("neighbors") or []]
+                else:
+                    entry = local_records.get(row["identifier"])
+                    row["page"] = entry["page"] if entry else None
+            (data_dir / name).write_text(json.dumps(artifact, indent=2, ensure_ascii=False) + "\n",
+                                         encoding="utf-8")
+        (out_dir / "embedding-map.html").write_text(
+            env.get_template("embedding_map.html").render(
+                root="", model=embedding_map.get("model"),
+                projection=(embedding_map.get("projection") or {}).get("method"), preserve_layout=True
+            ),
+            encoding="utf-8",
+        )
     if seq_map_path.exists():
         seq_map = json.loads(seq_map_path.read_text(encoding="utf-8"))
         shutil.copy(seq_map_path, data_dir / "sequence_map.json")
+        seq_map["roles"] = [display_row(r, "id", "Unspecified role") for r in seq_map.get("roles") or []]
+        seq_map["proteins"] = [display_row(p, "id", "Unidentified protein")
+                               for p in seq_map.get("proteins") or []]
         for protein in seq_map["proteins"]:
+            protein["records"] = [display_row(r, "id", "Unnamed structure")
+                                  for r in protein.get("records") or []]
             for owner in protein["records"]:
                 entry = local_records.get(owner["id"])
                 owner["page"] = entry["page"] if entry else None
                 if entry:
-                    owner["label"] = entry["label"]
+                    owner["label"] = entry["label"] or owner["label"]
         (out_dir / "sequence-map.html").write_text(
             env.get_template("sequence_map.html").render(
                 root="",
@@ -601,6 +651,14 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
             ),
             encoding="utf-8",
         )
+
+    for name, title, available in (
+        ("embedding-map.html", "Text embedding map", text_map_path.exists()),
+        ("sequence-map.html", "Protein sequence map", seq_map_path.exists()),
+    ):
+        if not available:
+            (out_dir / name).write_text(env.get_template("map_unavailable.html").render(
+                root="", map_name=title), encoding="utf-8")
 
     for cat in categories:
         p = out_dir / cat["page"]
