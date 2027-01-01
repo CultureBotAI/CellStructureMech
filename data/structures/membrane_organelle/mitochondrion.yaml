@@ -38,6 +38,12 @@ curation_history:
   action: ADDRESSED_REVIEW
   changes: Retyped the TOM complex graph node from GENE_OR_PROTEIN to STRUCTURE.
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:51Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2733 Separated the membrane lipids from the structural parts of the mitochondrion
+    (GO:0005741, GO:0005743). Removed the lipid references from the structure nodes.'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 has_part:
@@ -52,29 +58,33 @@ synonyms:
   source: GO:0005739
 components:
 - component_id: mitochondrial_outer_membrane
-  label: mitochondrial outer membrane
+  label: mitochondrial outer membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0005741
   essentiality: UNKNOWN
-  role: Cytoplasm-facing lipid bilayer of the mitochondrial envelope and outer-membrane
-    platform for the TOM import complex.
+  role: Lipid constituent of the cytoplasm-facing membrane of the mitochondrial envelope.
   evidence:
   - reference: GO:0005741
     notes: GO:0005741 defines the mitochondrial outer membrane as the cytoplasm-facing
       lipid bilayer of the envelope.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0005741 identifies the whole mitochondrial outer membrane. The
+    lipid constituent is described collectively, without evidence for an exact chemical
+    identity.
 - component_id: mitochondrial_inner_membrane
-  label: mitochondrial inner membrane
+  label: mitochondrial inner membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0005743
   essentiality: UNKNOWN
-  role: Lumen-facing lipid bilayer of the mitochondrial envelope that folds into cristae
-    and separates the matrix from the intermembrane space.
+  role: Lipid constituent of the inner mitochondrial membrane that folds into cristae.
   evidence:
   - reference: GO:0005743
     notes: GO:0005743 defines the mitochondrial inner membrane as the lumen-facing
       folded bilayer of the envelope.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0005743 identifies the whole mitochondrial inner membrane. The
+    lipid constituent is described collectively, without evidence for an exact chemical
+    identity.
 - component_id: tom_complex
   label: mitochondrial outer membrane translocase complex
   component_type: PROTEIN_COMPLEX
@@ -184,12 +194,10 @@ causal_graphs:
     label: mitochondrial outer membrane
     node_type: STRUCTURE
     grounding: GO:0005741
-    component_ref: mitochondrial_outer_membrane
   - node_id: mitochondrial_inner_membrane
     label: mitochondrial inner membrane
     node_type: STRUCTURE
     grounding: GO:0005743
-    component_ref: mitochondrial_inner_membrane
   - node_id: mitochondrial_matrix
     label: mitochondrial matrix
     node_type: CELLULAR_LOCALIZATION
