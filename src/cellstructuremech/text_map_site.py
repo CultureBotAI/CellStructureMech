@@ -1,7 +1,7 @@
 """Prepare a configured common text map before a site build can change files.
 
-All artifact validation and atomic publication belong to CLAW's shared runtime.
-This adapter only supplies fresh full-corpus semantic inputs and site policy.
+CLAW checks the generation and stages its files. This adapter checks the
+site's inputs, publication policy and the data that the browser reads.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 from types import ModuleType
 from urllib.parse import unquote
@@ -29,6 +30,52 @@ BGE = ("BAAI/bge-large-en-v1.5", REVISION, 1024, 512)
 def require_bge(pipeline: ModuleType) -> None:
     if (pipeline.MODEL, pipeline.MODEL_REVISION, pipeline.MODEL_DIMENSION, pipeline.MAX_SEQ_LENGTH) != BGE:
         raise ValueError("expected the pinned BGE-large encoder profile")
+
+
+class _ViewerPoints(HTMLParser):
+    """Read the single JSON script selected by the viewer's getElementById."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.payload: list[str] | None = None
+        self.reading = False
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if attributes.get("id") != "points":
+            return
+        if self.payload is not None or tag != "script" or attributes.get("type") != "application/json":
+            raise ValueError("expected one JSON script with id=points in the text map viewer")
+        self.payload = []
+        self.reading = True
+
+    def handle_data(self, data):
+        if self.reading:
+            self.payload.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.reading = False
+
+
+def _check_viewer(bundle: Path) -> None:
+    # The manifest checksums cover each file separately. Compare their ordered data too.
+    viewer = _ViewerPoints()
+    viewer.feed((bundle / "index.html").read_text(encoding="utf-8"))
+    viewer.close()
+    if not viewer.payload or viewer.reading:
+        raise ValueError("missing or incomplete points in the text map viewer")
+    try:
+        inline = json.loads("".join(viewer.payload))
+        points = json.loads((bundle / "points.json").read_text(encoding="utf-8"))
+        # Compare JSON types strictly (Python's equality treats true as 1).
+        matches = json.dumps(inline, sort_keys=True, allow_nan=False) == json.dumps(
+            points, sort_keys=True, allow_nan=False
+        )
+    except ValueError as exc:
+        raise ValueError("invalid text map viewer data") from exc
+    if not matches:
+        raise ValueError("text map viewer data differs from points.json")
 
 
 @dataclass
@@ -96,6 +143,7 @@ def prepare_text_map(root: Path) -> Iterator[PreparedTextMap | None]:
             raise ValueError("site publication requires fresh full-corpus inputs")
         bundle = pipeline.current_bundle(source)
         manifest = pipeline.validate_bundle(bundle, input_path=inputs)
+        _check_viewer(bundle)
         if manifest["projection"]["implementation"] != "pacmap.PaCMAP":
             raise ValueError("site publication requires the actual PaCMAP implementation")
         profile = manifest["encoder"]

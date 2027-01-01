@@ -68,6 +68,12 @@ def enable_fixture(root, monkeypatch):
     source.mkdir(parents=True)
     (source / "current.json").write_text("{}")
     pipeline, calls, manifest = fake_pipeline()
+    generation = pipeline.current_bundle(source)
+    generation.mkdir()
+    (generation / "points.json").write_text('[{"page":"structures/example.html"}]')
+    (generation / "index.html").write_text(
+        '<script id="points" type="application/json">[{"page":"structures/example.html"}]</script>'
+    )
     monkeypatch.setattr(site, "load_pipeline", lambda _root: pipeline)
 
     def export(actual_root, output, **kwargs):
@@ -126,6 +132,62 @@ def test_enabled_map_uses_fresh_full_inputs_and_canonical_stage(tmp_path, monkey
         )
     assert not inputs.exists()
     assert calls[0][0] == "validate"
+
+
+def test_rehashed_viewer_link_is_rejected_before_publication(tmp_path, repo_root, monkeypatch):
+    """The active manifest and both artifact checksums can agree with a wrong inline link."""
+    pipeline = site.load_pipeline(repo_root)
+    original = pipeline.current_bundle(repo_root / "data/text_map")
+    points = json.loads((original / "points.json").read_text())
+    html = (original / "index.html").read_text()
+    changed = html.replace(points[0]["page"], points[1]["page"], 1)
+    assert changed != html
+    manifest = json.loads((original / "manifest.json").read_text())
+    manifest["files"]["index.html"] = hashlib.sha256(changed.encode()).hexdigest()
+    source = tmp_path / "data/text_map"
+    bundle = source / pipeline.manifest_identity(manifest)
+    pipeline.atomic_json(bundle / "manifest.json", manifest)
+    (bundle / "points.json").write_bytes((original / "points.json").read_bytes())
+    (bundle / "index.html").write_text(changed)
+    pipeline.atomic_json(
+        source / "current.json",
+        {"bundle": bundle.name, "manifest_sha256": pipeline.digest_file(bundle / "manifest.json")},
+    )
+    assert pipeline.current_bundle(source) == bundle
+    assert pipeline.validate_bundle(bundle) == manifest
+    configure(tmp_path, "true")
+    export = site.export_inputs
+    monkeypatch.setattr(site, "export_inputs", lambda root, output: export(repo_root, output))
+    monkeypatch.setattr(site, "load_pipeline", lambda root: pipeline)
+    with pytest.raises(ValueError, match="viewer"), site.prepare_text_map(tmp_path):
+        pass
+
+
+@pytest.mark.parametrize("damage", ["missing", "duplicate", "malformed", "unclosed", "wrong_type"])
+def test_viewer_requires_one_complete_json_payload(tmp_path, monkeypatch, damage):
+    pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
+    viewer = pipeline.current_bundle(tmp_path / "data/text_map") / "index.html"
+    html = viewer.read_text()
+    viewer.write_text({
+        "missing": html.replace('id="points"', 'id="other"'),
+        "duplicate": html * 2,
+        "malformed": html.replace("[", "broken"),
+        "unclosed": html.removesuffix("</script>"),
+        "wrong_type": html.replace("application/json", "text/plain"),
+    }[damage])
+    with pytest.raises(ValueError, match="viewer"), site.prepare_text_map(tmp_path):
+        pass
+
+
+def test_viewer_compares_decoded_json_including_escaped_text(tmp_path, monkeypatch):
+    pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
+    bundle = pipeline.current_bundle(tmp_path / "data/text_map")
+    (bundle / "points.json").write_text('[{"label":"A&B < C", "x":1}]')
+    (bundle / "index.html").write_text(
+        r'<script type="application/json" id="points">[{"x":1,"label":"A\u0026B \u003c C"}]</script>'
+    )
+    with site.prepare_text_map(tmp_path) as ready:
+        assert ready is not None
 
 
 def test_legacy_encoder_cannot_be_published_as_the_common_space(tmp_path, monkeypatch):
