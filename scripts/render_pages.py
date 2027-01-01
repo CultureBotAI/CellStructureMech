@@ -173,7 +173,8 @@ def render(out_dir: Path, *, replace: bool = False) -> None:
 
     error = _write_message(sys.stdout, message)
     if error is not None:
-        _write_message(sys.stderr, f"warning: site installed at {out_dir}, status output failed: {error}")
+        installed = f"site installed at {out_dir}, " if replace else ""
+        _write_message(sys.stderr, f"warning: {installed}status output failed: {error}")
 
 
 def _render(out_dir: Path, *, text_map_enabled: bool) -> None:
@@ -379,7 +380,7 @@ def main() -> int:
             print(f"pages/ is stale ({len(diffs)} file(s) differ), e.g. {diffs[:5]}; run `just render`",
                   file=sys.stderr)
             return 1
-        print("pages/ is current")
+        _write_message(sys.stdout, "pages/ is current")
         return 0
 
     render(args.out, replace=True)

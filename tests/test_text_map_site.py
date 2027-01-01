@@ -8,7 +8,7 @@ import json
 import os
 import subprocess
 import sys
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -313,21 +313,42 @@ def assert_new_site(published):
     assert (published / "new.css").read_text() == "new asset"
 
 
-def test_closed_output_pipe_after_swap_is_a_warning(existing_site, monkeypatch, capsys):
-    renderer, published = existing_site
-    monkeypatch.setattr(sys, "argv", ["render_pages.py", "--out", str(published)])
+@contextmanager
+def closed_output_pipe():
     reader, writer = os.pipe()
     os.close(reader)
     with (
         io.TextIOWrapper(os.fdopen(writer, "wb", buffering=0), write_through=True) as pipe,
         redirect_stdout(pipe),
     ):
+        yield
+
+
+def test_closed_output_pipe_after_swap_is_a_warning(existing_site, monkeypatch, capsys):
+    renderer, published = existing_site
+    monkeypatch.setattr(sys, "argv", ["render_pages.py", "--out", str(published)])
+    with closed_output_pipe():
         assert renderer.main() == 0
 
     assert_new_site(published)
     assert {p.name for p in published.parent.iterdir()} == {"conf", "pages"}
     warning = capsys.readouterr().err
     assert "warning" in warning.lower() and str(published) in warning
+
+
+@pytest.mark.parametrize("current", [True, False])
+def test_check_with_closed_stdout_never_claims_installation(existing_site, monkeypatch, capsys, current):
+    renderer, published = existing_site
+    target = published.parent / "comparison"
+    target.mkdir()
+    if current:
+        renderer._render(target, text_map_enabled=False)
+    monkeypatch.setattr(sys, "argv", ["render_pages.py", "--check", "--out", str(target)])
+    with closed_output_pipe():
+        assert renderer.main() == (0 if current else 1)
+    err = capsys.readouterr().err
+    assert "installed" not in err
+    assert ("pages/ is stale" in err) == (not current)
 
 
 def test_cleanup_failure_reports_the_leftover_folder_after_swap(existing_site, monkeypatch, capsys):
