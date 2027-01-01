@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import http.client
 import io
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
 
 from scripts import bioimage_archive as bia
+from tests.adapter_cli import run_cli
 
 ACCESSION = "S-BIAD2294"
 SOURCE_PATH = "Figure 3/Replicate 1/Series002_1.tif"
@@ -260,3 +263,74 @@ def test_source_organism_must_be_asserted_by_the_study():
             caption="HADA-labelled peptidoglycan.",
             retrieved_on="2026-09-01",
         )
+
+
+@pytest.mark.parametrize(("responses", "message"), [
+    ([[]], "BioImage Archive study response"),
+    ([http.client.IncompleteRead(b"partial")], "IncompleteRead"),
+    ([{**STUDY, "section": ["unexpected"]}], "Study section"),
+    ([{**STUDY, "section": {**STUDY["section"], "subsections": [5]}}], "Study subsections"),
+    ([{**STUDY, "attributes": [5]}], "attributes"),
+    ([STUDY, {"unexpected": "object"}], "file manifest"),
+    ([STUDY, ["unexpected"]], "file manifest"),
+    ([AttributeError("unexpected adapter bug")], None),
+])
+def test_cli_refuses_malformed_or_interrupted_answers(responses, message, monkeypatch, capsys, tmp_path):
+    record = tmp_path / "record.yaml"
+    original = b"canonical_examples:\n- taxon_id: NCBITaxon:562\n"
+    record.write_bytes(original)
+    monkeypatch.setattr(bia, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(bia, "get_json", Mock(side_effect=responses))
+    monkeypatch.setattr(bia, "get_bytes", Mock(side_effect=AssertionError("unexpected image fetch")))
+    writer = Mock()
+    monkeypatch.setattr(bia, "write_image_with_validated_record", writer)
+    args = [
+        "--accession", ACCESSION, "--source-file", SOURCE_PATH, "--channel", "3",
+        "--record", str(record), "--taxon", "NCBITaxon:562", "--taxon-label", "Escherichia coli",
+        "--source-organism", "Escherichia coli", "--modality", "FLUORESCENCE",
+        "--caption", "Example image", "--apply",
+    ]
+    if message is None:
+        with pytest.raises(AttributeError, match="unexpected adapter bug"):
+            run_cli(bia, capsys, *args)
+    else:
+        status, out, err = run_cli(bia, capsys, *args)
+        assert status == 2 and not out
+        assert "BioImage Archive import refused:" in err and message in err and "Traceback" not in err
+    writer.assert_not_called()
+    assert record.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [record]
+
+
+@pytest.mark.parametrize("value", [{}, False, 0, ""])
+@pytest.mark.parametrize(
+    "field,label",
+    [
+        ("attributes", "BioImage Archive attributes"),
+        ("subsections", "Study subsections"),
+        ("valqual", "License qualifiers"),
+    ],
+)
+def test_optional_study_arrays_refuse_falsey_non_lists(field, label, value):
+    with pytest.raises(ValueError, match=f"{label} must be a JSON array"):
+        if field == "attributes":
+            bia.attributes({field: value})
+        elif field == "subsections":
+            list(bia.walk_sections({field: value}))
+        else:
+            bia.licence({"attributes": [{"name": "License", field: value}]})
+
+
+@pytest.mark.parametrize("state", ["missing", "null", "empty"])
+def test_optional_study_arrays_accept_absent_or_empty(state):
+    def field(key):
+        if state == "missing":
+            return {}
+        return {key: None if state == "null" else []}
+
+    assert bia.attributes(field("attributes")) == []
+    section = field("subsections")
+    assert list(bia.walk_sections(section)) == [section]
+    # With no qualifiers the array is valid, but a licence still requires a URL.
+    with pytest.raises(ValueError, match="exactly one URL"):
+        bia.licence({"attributes": [{"name": "License", **field("valqual")}]})

@@ -13,6 +13,7 @@ write validated records.
 from __future__ import annotations
 
 import argparse
+import http.client
 import sys
 from dataclasses import dataclass
 
@@ -386,7 +387,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(apply=args.apply)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, http.client.HTTPException) as exc:
         print(f"RCSB PDB import refused: {exc}", file=sys.stderr)
         return 2
 

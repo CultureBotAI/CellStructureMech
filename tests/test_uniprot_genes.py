@@ -6,9 +6,14 @@ these tests are about declining.
 
 from __future__ import annotations
 
+import json
+from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 
 from scripts import uniprot_genes as G
+from tests.adapter_cli import run_cli
 
 
 def entry(acc, names, taxon, organism="Escherichia coli (strain K12)", locations=(), label="A protein"):
@@ -354,6 +359,45 @@ def _doc(components, taxa=(("NCBITaxon:562", "Escherichia coli"),)):
             "components": list(components)}
 
 
+@pytest.mark.parametrize("args", [(), ("--gaps",)])
+def test_cli_declines_unsupported_symbol_and_queries_the_following_dotted_symbol(
+    args, tmp_path, capsys, monkeypatch
+):
+    valid = "locus.2"
+    invalid = "bad:name"
+    doc = _doc([{"component_id": "part", "component_type": "PROTEIN", "gene_symbols": [invalid, valid]}])
+    doc["identifier"] = "test:structure"
+    path = tmp_path / "record.yaml"
+    monkeypatch.setattr(G, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(G, "load_records", lambda: [(path, doc)])
+    monkeypatch.setattr(G, "CACHE_PATH", tmp_path / "cache.json")
+    monkeypatch.setattr(G, "_CACHE", {})
+    monkeypatch.setattr(G, "_CACHE_DIRTY", False)
+    provider = Mock(return_value=json.dumps({"results": [entry("Q12345", [valid], 562)]}).encode())
+    monkeypatch.setattr(G, "_get", provider)
+    monkeypatch.setattr(G, "pubmed_citations", lambda _ids: {})
+    monkeypatch.setattr(G, "ncbi_taxon_names", lambda _ids: {"562": "test taxon"})
+
+    status, out, err = run_cli(G, capsys, *args)
+    assert status == 0 and not err
+    provider.assert_called_once()
+    query = parse_qs(urlsplit(provider.call_args.args[0]).query)["query"]
+    assert query == [f"(gene_exact:{valid}) AND (taxonomy_id:562) AND (reviewed:true)"]
+    assert invalid in out and "unsupported gene symbol" in out.lower()
+    if args:
+        assert "part\tUNSUPPORTED_GENE_SYMBOL\t" in out
+    assert "Q12345" in out
+
+
+def test_direct_lookup_declines_unsupported_symbol_before_using_cache_or_provider(monkeypatch):
+    provider = Mock(return_value=b'{"results": []}')
+    monkeypatch.setattr(G, "_get", provider)
+    monkeypatch.setattr(G, "_CACHE", {"bad:name@562": []})
+    with pytest.raises(ValueError, match="unsupported gene symbol"):
+        G.search_gene("bad:name", 562)
+    provider.assert_not_called()
+
+
 def test_a_component_with_no_gene_symbol_is_its_own_category():
     """No adapter can close this one: there is nothing to resolve. Counting it
     beside the ambiguous ones would suggest more querying might help."""
@@ -415,7 +459,9 @@ def test_one_ambiguous_symbol_makes_the_component_ambiguous(fake_search):
 def test_every_category_has_a_stated_meaning():
     """The report prints these; a category with no sentence is a category the
     reader has to guess at."""
-    assert set(G.GAP_MEANING) == {G.NO_TAXON, G.NO_SYMBOL, G.AMBIGUOUS, G.NO_EXACT, G.NO_ENTRY}
+    assert set(G.GAP_MEANING) == {
+        G.NO_TAXON, G.NO_SYMBOL, G.UNSUPPORTED_SYMBOL, G.AMBIGUOUS, G.NO_EXACT, G.NO_ENTRY
+    }
     assert all(v and not v.endswith(".") for v in G.GAP_MEANING.values())
 
 

@@ -86,6 +86,9 @@ FIELDS = ("accession,gene_primary,gene_names,protein_name,organism_name,organism
           "cc_subcellular_location,reviewed")
 MAX_EVIDENCE = 3
 RETRIES = 3
+# UniProt's unquoted gene_exact term accepts dots in locus tags.
+QUERY_SYMBOL = re.compile(r"[A-Za-z0-9_.-]+")
+NOTHING_LEFT = "nothing left to resolve"
 
 
 CACHE_PATH = REPO_ROOT / "build" / "uniprot_gene_cache.json"
@@ -142,6 +145,8 @@ def search_gene(symbol: str, taxon_id: int) -> list[dict]:
     below it (PAO1, 208964). The entry's own organism is what gets recorded.
     """
     global _CACHE_DIRTY
+    if not QUERY_SYMBOL.fullmatch(symbol):
+        raise ValueError(f"unsupported gene symbol: {symbol!r}")
     key = f"{symbol}@{taxon_id}"
     if _CACHE is not None and key in _CACHE:
         return _CACHE[key]
@@ -389,6 +394,8 @@ def resolve_symbol(symbol: str, taxa: list[tuple[int, str]]) -> tuple[dict | Non
     ranking decides; a symbol that is ambiguous in one organism does not
     disqualify the next.
     """
+    if not QUERY_SYMBOL.fullmatch(symbol):
+        return None, "unsupported gene symbol"
     reasons = []
     for taxon_id, taxon_label, hits, exact in per_taxon(symbol, taxa):
         # Several reviewed entries for one symbol are usually the same protein in
@@ -433,7 +440,7 @@ def resolve(component: dict, taxa: list[tuple[int, str]]) -> tuple[list[dict], s
             continue
         seen.add(acc)
         hits.append(hit)
-    return hits, "; ".join(reasons) if reasons else "nothing left to resolve"
+    return hits, "; ".join(reasons) if reasons else NOTHING_LEFT
 
 
 # ------------------------------------------------------------------- gaps
@@ -446,6 +453,7 @@ def resolve(component: dict, taxa: list[tuple[int, str]]) -> tuple[list[dict], s
 
 NO_TAXON = "NO_CANONICAL_TAXON"
 NO_SYMBOL = "NO_GENE_SYMBOL"
+UNSUPPORTED_SYMBOL = "UNSUPPORTED_GENE_SYMBOL"
 AMBIGUOUS = "AMBIGUOUS_SYMBOL"
 NO_EXACT = "NO_EXACT_GENE_MATCH"
 NO_ENTRY = "NO_REVIEWED_ENTRY"
@@ -453,6 +461,7 @@ NO_ENTRY = "NO_REVIEWED_ENTRY"
 GAP_MEANING = {
     NO_TAXON: "the record names no taxon, so nothing can be taxon-paired",
     NO_SYMBOL: "the component declares no gene symbol to resolve",
+    UNSUPPORTED_SYMBOL: "a declared gene symbol cannot be used in an exact UniProt query",
     AMBIGUOUS: "the symbol resolves to several reviewed entries; a curator must choose",
     NO_EXACT: "reviewed entries were found but none carries the symbol as a gene name",
     NO_ENTRY: "no reviewed entry for any declared symbol in any taxon the record names",
@@ -507,8 +516,11 @@ def gap_report(
         # inflate this report with the #266 synonym artefact.
         seen = {(e.get("uniprot_id") or "").split(":")[-1]
                 for e in component.get("protein_examples") or []}
-        ambiguous, inexact, unresolved = [], [], []
+        unsupported, ambiguous, inexact, unresolved = [], [], [], []
         for symbol in symbols:
+            if not QUERY_SYMBOL.fullmatch(symbol):
+                unsupported.append(repr(symbol))
+                continue
             resolved = None
             for taxon_id, _label, hits, exact in per_taxon(symbol, taxa):
                 at_node = [e for e in exact if (e.get("organism") or {}).get("taxonId") == taxon_id]
@@ -531,13 +543,15 @@ def gap_report(
                 # Seeding would have taken this; only reachable on a corpus that
                 # has not had --apply run over it.
                 unresolved.append(f"{symbol} (seedable: {resolved})")
-        if not (ambiguous or inexact or unresolved):
-            continue
-        if ambiguous:
+        if unsupported:
+            detail = "unsupported gene symbol: " + ", ".join(unsupported)
+            details = "; ".join([detail, *ambiguous, *inexact, *unresolved])
+            rows.append((cid, UNSUPPORTED_SYMBOL, prefix + details))
+        elif ambiguous:
             rows.append((cid, AMBIGUOUS, prefix + "; ".join(ambiguous)))
         elif inexact:
             rows.append((cid, NO_EXACT, prefix + "; ".join(inexact)))
-        else:
+        elif unresolved:
             rows.append((cid, NO_ENTRY, prefix + ", ".join(unresolved)))
     return rows
 
@@ -947,7 +961,7 @@ def seed_records(
             for example in examples:
                 print(f"  {component_id}\t{example['uniprot_id']}\t{example['taxon_label']}"
                       f"\t{len(example['evidence'])} evidence\t{example['protein_label']}")
-            if not examples:
+            if not examples or why != NOTHING_LEFT:
                 print(f"  {component_id}\t-\t{why}")
             if examples and apply:
                 component = next(c for c in doc["components"] if c["component_id"] == component_id)

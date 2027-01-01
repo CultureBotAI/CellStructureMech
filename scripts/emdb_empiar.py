@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import re
 import sys
 import urllib.parse
@@ -27,6 +28,8 @@ from cellstructuremech.curate.curation_event import record_curation_event
 from cellstructuremech.ingest import (
     get_bytes,
     get_json,
+    json_object,
+    json_object_list,
     require_record_taxon,
     sha256,
     upsert,
@@ -74,18 +77,24 @@ def emdb_taxa(payload: dict) -> dict[str, str]:
     taxa: dict[str, str] = {}
     for obj in walk_objects(payload):
         natural = obj.get("natural_source")
+        if natural is None:
+            continue
         values = natural if isinstance(natural, list) else [natural]
-        for source in values:
-            if not isinstance(source, dict):
+        for source in json_object_list(values, "EMDB natural_source"):
+            if source.get("organism") is None:
                 continue
-            organism = source.get("organism") or {}
+            organism = json_object(source["organism"], "EMDB organism")
             if organism.get("ncbi") is not None:
                 taxa[f"NCBITaxon:{organism['ncbi']}"] = organism.get("valueOf_") or "unknown"
     return taxa
 
 
 def empiar_xrefs(payload: dict) -> set[str]:
-    values = payload.get("cross_references") or []
+    values = payload.get("cross_references")
+    if values is None:
+        return set()
+    if not isinstance(values, list):
+        raise ValueError(f"EMPIAR cross_references must be a JSON array, got {type(values).__name__}")
     accessions = {
         value if isinstance(value, str) else value.get("name")
         for value in values
@@ -105,14 +114,16 @@ def emdb_resolution(payload: dict) -> str | None:
 
 
 def emdb_authors(payload: dict) -> list[str]:
-    values = payload.get("admin", {}).get("authors_list", {}).get("author", [])
+    admin = json_object(payload.get("admin", {}), "EMDB admin")
+    authors = json_object(admin.get("authors_list", {}), "EMDB authors_list")
+    values = authors.get("author", [])
     if isinstance(values, dict):
         values = [values]
-    return [item["valueOf_"] for item in values if item.get("valueOf_")]
+    return [item["valueOf_"] for item in json_object_list(values, "EMDB authors") if item.get("valueOf_")]
 
 
-def linked_entry(empiar: str, payload: dict) -> dict:
-    entry = payload.get(empiar)
+def linked_entry(empiar: str, payload: object) -> dict:
+    entry = json_object(payload, "EMPIAR entry response").get(empiar)
     if not isinstance(entry, dict):
         raise ValueError(f"EMPIAR API did not return {empiar}")
     if entry.get("status") != "REL":
@@ -136,15 +147,15 @@ def build_entries(
     taxa = emdb_taxa(emdb_entry)
     if taxon_id not in taxa:
         raise ValueError(f"{emdb} does not assert {taxon_id}; available taxa: {sorted(taxa)}")
-    title = emdb_entry.get("admin", {}).get("title") or empiar_entry.get("title") or emdb
+    admin = json_object(emdb_entry.get("admin", {}), "EMDB admin")
+    title = admin.get("title") or empiar_entry.get("title") or emdb
     authors = emdb_authors(emdb_entry)
-    citation = next((item for item in empiar_entry.get("citation") or [] if item.get("doi")), None)
+    citations = json_object_list(empiar_entry.get("citation"), "EMPIAR citations", optional=True)
+    citation = next((item for item in citations if item.get("doi")), None)
     reference = f"DOI:{citation['doi']}" if citation else f"DOI:{empiar_entry['entry_doi']}"
     resolution = emdb_resolution(emdb_entry)
-    raw_count = sum(
-        int(imageset.get("num_images_or_tilt_series") or 0)
-        for imageset in empiar_entry.get("imagesets") or []
-    )
+    imagesets = json_object_list(empiar_entry.get("imagesets"), "EMPIAR imagesets", optional=True)
+    raw_count = sum(int(imageset.get("num_images_or_tilt_series") or 0) for imageset in imagesets)
     dataset = {
         "accession": f"EMPIAR:{empiar.removeprefix('EMPIAR-')}",
         "title": empiar_entry.get("title") or empiar,
@@ -154,7 +165,7 @@ def build_entries(
         "repository": "OTHER",
         "sample_types": [
             item.get("category") or "electron microscopy images"
-            for item in empiar_entry.get("imagesets") or []
+            for item in imagesets
         ],
         "sample_count": raw_count,
         "url": f"https://www.ebi.ac.uk/empiar/{empiar}/",
@@ -195,8 +206,9 @@ def build_entries(
 
 def coverage(query: str, rows: int) -> int:
     url = f"{EMPIAR_SEARCH}/{urllib.parse.quote(query)}?rows={rows}"
-    results = get_json(url)
-    released = [entry for entry in results.values() if entry.get("status") == "REL"]
+    results = json_object(get_json(url), "EMPIAR search response")
+    entries = (json_object(entry, f"EMPIAR search entry {key}") for key, entry in results.items())
+    released = [entry for entry in entries if entry.get("status") == "REL"]
     linked = [entry for entry in released if empiar_xrefs(entry)]
     by_scale: dict[str, int] = {}
     for entry in released:
@@ -220,7 +232,7 @@ def ingest(args: argparse.Namespace) -> int:
     empiar_entry = linked_entry(args.empiar, empiar_payload)
     if args.emdb not in empiar_xrefs(empiar_entry):
         raise ValueError(f"{args.emdb} is not among {args.empiar} cross-references")
-    emdb_entry = get_json(f"{EMDB_API}/{args.emdb}")
+    emdb_entry = json_object(get_json(f"{EMDB_API}/{args.emdb}"), "EMDB entry response")
     if emdb_entry.get("emdb_id") != args.emdb:
         raise ValueError(f"EMDB endpoint did not return {args.emdb}")
     image_url = (
@@ -295,7 +307,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return coverage(args.query, args.rows) if args.command == "coverage" else ingest(args)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"EMDB/EMPIAR import refused: {exc}", file=sys.stderr)
         return 2
 

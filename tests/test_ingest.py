@@ -84,3 +84,8 @@ def test_json_post_uses_identity_content_type_and_verified_system_tls(monkeypatc
     assert json.loads(seen["request"].data) == {"query": "query { item }"}
     assert seen["timeout"] == 120
     assert seen["context"] is ingest.TLS_CONTEXT
+
+
+def test_required_object_list_still_rejects_null():
+    with pytest.raises(ValueError, match="manifest must be a JSON array"):
+        ingest.json_object_list(None, "manifest")

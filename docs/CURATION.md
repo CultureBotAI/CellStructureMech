@@ -304,7 +304,11 @@ Source-specific commands (all dry-run unless `--apply` is present):
   and v3 answered again on 2026-12-02 and agreed, and the owner kept PROXI,
   #3094) and accepts it only when PRIDE hosts it and the pinned title, NCBI
   taxon, PMID, project URI, first announcement date and exact dataset-summary
-  terms are unchanged. The deposit's taxon must be named by the record or be
+  terms are unchanged. Store the bare ProteomeXchange accession (for example,
+  `PXD004473`) in `datasets[].accession` and the PRIDE landing page in `url`.
+  The displayed `title` is a curator-written short title. The adapter checks the
+  deposit’s full title during import. Use `publication` for the dataset’s own
+  associated publication. The deposit's taxon must be named by the record or be
   the NCBI-verified direct child of a taxon the
   record names. PROXI was seen to return another deposit's `datasetHistory`
   rows about one request in ten, so a response whose history names any other

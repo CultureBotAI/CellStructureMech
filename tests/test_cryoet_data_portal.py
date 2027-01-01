@@ -1,10 +1,13 @@
 """Offline contracts for exact CryoET Data Portal dataset ingestion."""
 
+import http.client
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from scripts import cryoet_data_portal as cryoet
+from tests.adapter_cli import run_cli
 
 
 def responses(target: cryoet.Target) -> dict[str, dict]:
@@ -179,3 +182,69 @@ def test_graphql_errors_are_not_treated_as_empty_results(monkeypatch):
     )
     with pytest.raises(ValueError, match="GraphQL returned errors"):
         cryoet.graphql("query { datasets { id } }", {})
+
+
+def test_apply_records_the_planned_action_and_skips_an_unchanged_dataset(monkeypatch, tmp_path, capsys):
+    target = cryoet.TARGETS[0]
+    record = {
+        "identifier": target.record_id,
+        "canonical_examples": [{"taxon_id": f"NCBITaxon:{target.taxon_id}"}],
+    }
+    path = tmp_path / "record.yaml"
+    fetch = fetcher(responses(target))
+    plan = cryoet.plan
+    monkeypatch.setattr(cryoet, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(cryoet, "load_records", lambda: [(path, record)])
+    monkeypatch.setattr(cryoet, "plan", lambda records: plan(records, targets=(target,), fetch=fetch))
+    writer = Mock()
+    monkeypatch.setattr(cryoet, "write_validated_structure", writer)
+
+    for verb, action in (("added", "ADD_STRUCTURAL_DATASET"), ("updated", "UPDATE_STRUCTURAL_DATASET")):
+        if verb == "updated":
+            record["datasets"][0]["title"] = "Previous dataset title"
+        status, out, err = run_cli(cryoet, capsys, "--apply")
+        assert status == 0 and not err
+        assert f"\t{verb}\n" in out
+        event = record["curation_history"][-1]
+        assert event["action"] == action
+        description = f"{verb.capitalize()} CryoET Data Portal dataset {target.dataset_id} "
+        assert event["changes"].startswith(description)
+
+    status, out, err = run_cli(cryoet, capsys, "--apply")
+    assert status == 0 and not err and "nothing to write" in out
+    assert len(record["curation_history"]) == writer.call_count == 2
+
+
+@pytest.mark.parametrize(("payload", "message"), [
+    ([], "response is not an object"),
+    ({"data": []}, "no data object"),
+    (http.client.IncompleteRead(b"partial"), "IncompleteRead"),
+    (AttributeError("unexpected adapter bug"), None),
+])
+def test_cli_refuses_bad_responses_and_surfaces_coding_errors(payload, message, monkeypatch, capsys):
+    target = cryoet.TARGETS[0]
+    record = {
+        "identifier": target.record_id,
+        "canonical_examples": [{"taxon_id": f"NCBITaxon:{target.taxon_id}"}],
+    }
+    monkeypatch.setattr(cryoet, "load_records", lambda: [(Path("record.yaml"), record)])
+    provider = Mock(side_effect=payload) if isinstance(payload, Exception) else Mock(return_value=payload)
+    monkeypatch.setattr(cryoet, "post_json", provider)
+    writer = Mock()
+    monkeypatch.setattr(cryoet, "write_validated_structure", writer)
+
+    if message is None:
+        with pytest.raises(AttributeError, match="unexpected adapter bug"):
+            run_cli(cryoet, capsys, "--apply")
+    else:
+        status, out, err = run_cli(cryoet, capsys, "--apply")
+        assert status == 2 and not out
+        assert "CryoET Data Portal import refused:" in err and message in err
+        assert "Traceback" not in err
+    writer.assert_not_called()
+
+
+@pytest.mark.parametrize("aggregate", [["unexpected"], 3])
+def test_run_aggregate_must_be_an_object(aggregate):
+    with pytest.raises(ValueError, match="run aggregate"):
+        cryoet.run_count({"runsAggregate": aggregate})
