@@ -105,7 +105,11 @@ family; these are the specific entries behind it.</small></p>
 {% if r.related_records %}
 <h2>Related pathways</h2>
 <ul>{% for link in r.related_records %}<li>
-<a href="https://culturebotai.github.io/PathwayMech/pages/records/{{ link.identifier|replace(':', '_')|replace('/', '_')|urlencode }}.html">{{ link.label }}</a> ({{ link.identifier }})
+{% if link.identifier %}
+<a href="https://culturebotai.github.io/PathwayMech/pages/records/{{ link.identifier|replace(':', '_')|replace('/', '_')|urlencode }}.html">{{ link.label or link.identifier }}</a> ({{ link.identifier }})
+{% else %}
+{{ link.label or "Reference unavailable" }}
+{% endif %}
 — {{ link.relation }}; target taxon {{ curie(link.target_taxon_id) }}.
 <p>{{ link.scope_note | autolink }}</p><p>Basis: {{ link.basis | autolink }}. PathwayMech revision: <code>{{ link.source_version }}</code>.</p>
 {{ evid(link.evidence) }}</li>{% endfor %}</ul>

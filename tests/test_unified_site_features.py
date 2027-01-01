@@ -853,6 +853,7 @@ assert.equal(ids['seq-status'].textContent, `${expected} of ${data.proteins.leng
 
 @pytest.mark.parametrize("relative,prefix,noun", [
     ("pages/sequence-map.html", "seq", "proteins"),
+    ("pages/embedding-map.html", "map", "structures"),
 ])
 def test_sequence_map_offers_a_keyboard_reachable_data_table(relative, prefix, noun):
     """The ids the scripts fill exist, behind a native disclosure, in a named
@@ -861,7 +862,7 @@ def test_sequence_map_offers_a_keyboard_reachable_data_table(relative, prefix, n
     assert {f"{prefix}-table", f"{prefix}-table-body", f"{prefix}-table-caption"} <= set(Page(html).ids)
     assert re.search(
         rf'<details id="{prefix}-table" class="map-table" hidden>\s*<summary>View data as table</summary>\s*'
-        rf'<div class="table-scroll" role="region" tabindex="0" aria-label="Plotted {noun}">', html)
+        rf'<div class="table-scroll" role="region" tabindex="0" aria-label="Matching {noun}">', html)
     noscript = html[html.index("<noscript>"):html.index("</noscript>")]
     assert 'href="browse.html"' in noscript
 
@@ -980,7 +981,7 @@ def test_sequence_map_resolves_structure_ids_against_current_pages(monkeypatch, 
     assert all(r["page"] is None for r in rows if r["id"] != owner)
 
 
-@pytest.mark.parametrize("item", [None, {}, {"label": "Source label"}, {"url": "https://example.org/a"}])
+@pytest.mark.parametrize("item", [{}, {"label": "Source label"}, {"url": "https://example.org/a"}])
 def test_incomplete_reference_row_keeps_readable_identity(item):
     env = site.template_environment({"fixture:one": item})
     row = Page(env.from_string('{{ "fixture:one" | term_link }}').render())
@@ -1014,14 +1015,25 @@ def test_absent_map_method_has_a_neutral_name(method):
 def test_incomplete_map_rows_render_through_the_site(tmp_path, monkeypatch):
     fixture = tmp_path / "embeddings"
     fixture.mkdir()
-    owner = {"label": "Label only", "page": "wrong.html"}
-    seq = {"roles": [None, {"id": "unknown-role"}],
-           "proteins": [{"label": "Protein without accession", "records": [owner, None, {"id": "retired:1"}]},
-                        {"id": "UniProtKB:P12345"}]}
-    points = {"model": "test", "records": [{"label": "Text only", "page": "wrong.html"},
-                                          {"identifier": "retired:1"}]}
-    neighbors = {"records": [{"identifier": "retired:1",
-                              "neighbors": [{"label": "Unlinked neighbor"}, None]}]}
+    def artifact(name):
+        return json.loads((site.EMBEDDINGS_DIR / f"{name}.json").read_text())
+
+    seq = artifact("sequence_map")
+    protein = seq["proteins"][0]
+    owner = {**protein["records"][0], "label": "Label only", "page": "wrong.html", "id": ""}
+    seq["roles"] = [{"id": "unknown-role"}]
+    seq["proteins"] = [
+        {**protein, "label": "Protein without accession", "id": None,
+         "records": [owner, {**owner, "label": " "}, {**owner, "id": "retired:1", "label": ""}]},
+        {**protein, "id": "UniProtKB:P12345", "label": None, "x": " ", "y": 1e6, "records": []},
+    ]
+    points = artifact("structure_text_map")
+    point = points["records"][0]
+    points["records"] = [{**point, "identifier": None, "label": "Text only", "page": "wrong.html"},
+                         {**point, "identifier": "retired:1", "label": "", "x": None}]
+    neighbors = artifact("structure_text_neighbors")
+    neighbors["records"] = [{"identifier": "retired:1", "neighbors": [
+        {"label": "Unlinked neighbor", "cosine_similarity": 0.5}, {"cosine_similarity": 0.1}]}]
     for name, data in (("sequence_map", seq), ("structure_text_map", points),
                        ("structure_text_neighbors", neighbors)):
         (fixture / f"{name}.json").write_text(json.dumps(data))
@@ -1044,6 +1056,8 @@ def test_incomplete_map_rows_render_through_the_site(tmp_path, monkeypatch):
     assertions = """
 const all = rows(body);
 assert.equal(all.length, 2);
+assert.equal(ids['seq-status'].textContent, '1 of 1 proteins shown');
+assert.ok(all[1].cells[0].includes('no coordinates'));
 assert.equal(all[0].cells[0], 'Protein without accession');
 assert.equal(all[0].cells[1], 'Accession unavailable');
 assert.deepEqual(all[0].links, []);
@@ -1084,3 +1098,39 @@ def test_dataset_evidence_row_with_no_id_keeps_label_or_placeholder():
     assert "Saved citation" in evidence.plain_text()
     assert "Reference unavailable" in evidence.plain_text()
     assert not any(text == "Saved citation" for _, text in evidence.anchors)
+
+def test_unowned_pathway_does_not_make_a_link():
+    html = render_record({"related_records": [{"identifier": "", "label": "Unowned pathway"}]})
+    assert "Unowned pathway" in html
+    assert "/PathwayMech/pages/records/.html" not in html
+
+
+def test_text_map_bounds_exclude_incomplete_pairs_and_table_keeps_them():
+    probe = FAKE_DOM + r"""
+El.prototype.insertRow = function () { return this.appendChild(new El('tr')); };
+El.prototype.insertCell = function () { return this.appendChild(new El('td')); };
+const document = {getElementById: el, createElement: tag => new El(tag),
+                  createElementNS: (_, tag) => new El(tag)};
+const window = {location: {}, addEventListener() {}};
+const records = [[1, 1], [2, 2], [null, 1e6]].map(([x, y], i) =>
+  ({x, y, label: 'row' + i, identifier: '', category: 'OTHER'}));
+const fetch = async url => ({json: async () => ({records: url.includes('neighbors') ? [] : records})});
+vm.runInNewContext(script, {document, window, fetch, Option: El});
+setImmediate(() => {
+  const plot = el('embedding-map');
+  const circles = plot.all().filter(x => x.tagName === 'circle');
+  assert.deepStrictEqual(circles.map(c => c.attrs.cy), ['440', '70']);
+  assert.equal(el('map-count').textContent, '2 of 2 structures shown');
+  const table = el('map-table');
+  table.open = true;
+  table.fire('toggle');
+  const body = el('map-table-body');
+  assert.equal(rows(body).length, 3);
+  assert.equal(rows(body)[2].cells[3], 'No coordinates');
+  el('map-query').value = 'row2';
+  el('map-query').fire('input');
+  assert.equal(rows(body).length, 1);
+  assert.equal(el('map-count').textContent, '0 of 2 structures shown');
+});
+"""
+    subprocess.run([node_or_skip(), "-e", probe, str(PAGES / "embedding-map.html")], check=True)

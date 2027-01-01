@@ -30,6 +30,17 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   </aside>
   <div class="results-main">
     <div id="embedding-map" class="embedding-map" aria-label="Scatter plot of structure text embeddings"></div>
+    <noscript><p class="meta">The text map needs JavaScript. <a href="browse.html">Browse all records as a table</a>.</p></noscript>
+    <details id="map-table" class="map-table" hidden>
+      <summary>View data as table</summary>
+      <div class="table-scroll" role="region" tabindex="0" aria-label="Matching structures">
+        <table>
+          <caption id="map-table-caption">Matching structures, including those without coordinates</caption>
+          <thead><tr><th scope="col">Structure</th><th scope="col">Identifier</th><th scope="col">Category</th><th scope="col">Position</th></tr></thead>
+          <tbody id="map-table-body"></tbody>
+        </table>
+      </div>
+    </details>
     <div id="structure-tip" class="seq-tip" role="tooltip" hidden></div>
     <section id="map-details" class="map-details" aria-live="polite">
       <h2>Select a structure</h2>
@@ -93,7 +104,10 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   const legend = document.getElementById("map-legend");
   const count = document.getElementById("map-count");
   const readable = value => (value || "Unspecified").toLowerCase().replaceAll("_", " ");
-  let selected = "";
+  const table = document.getElementById("map-table");
+  const body = document.getElementById("map-table-body");
+  const hasPosition = r => r.x != null && r.y != null;
+  let selected = null;
   Promise.all([
     fetch("data/structure_text_map.json").then(r => r.json()),
     fetch("data/structure_text_neighbors.json").then(r => r.json())
@@ -113,13 +127,15 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       item.append(swatch, readable(category));
       legend.appendChild(item);
     });
-    const xs = map.records.map(r => r.x), ys = map.records.map(r => r.y);
+    const points = map.records.filter(hasPosition);
+    const xs = points.map(r => r.x), ys = points.map(r => r.y);
+    if (!points.length) { xs.push(0); ys.push(0); }
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const scale = (value, low, high, start, end) => high === low ? (start + end) / 2 :
       start + (value - low) * (end - start) / (high - low);
 
     function show(record) {
-      selected = record.identifier;
+      selected = record;
       const nearest = (record.identifier && neighborById[record.identifier]?.neighbors) || [];
       details.replaceChildren();
       const heading = document.createElement("h2");
@@ -142,12 +158,30 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
         const targetLink = document.createElement(target?.page ? "a" : "span");
         if (target?.page) targetLink.href = target.page;
         targetLink.textContent = item.label;
-        row.append(targetLink, ` (${item.cosine_similarity?.toFixed(3) ?? "unavailable"})`);
+        row.append(targetLink, ` (${item.cosine_similarity.toFixed(3)})`);
         list.appendChild(row);
       });
       details.appendChild(list);
       draw();
     }
+
+    let matches = [];
+    function renderTable() {
+      if (!table.open) return;
+      body.replaceChildren();
+      matches.forEach(record => {
+        const row = body.insertRow();
+        const name = document.createElement(record.page ? "a" : "span");
+        if (record.page) name.href = record.page;
+        name.textContent = record.label;
+        row.insertCell().append(name);
+        row.insertCell().textContent = record.identifier;
+        row.insertCell().textContent = readable(record.category);
+        row.insertCell().textContent = hasPosition(record) ? "Plotted" : "No coordinates";
+      });
+    }
+    table.hidden = false;
+    table.addEventListener("toggle", renderTable);
 
     function draw() {
       dismiss();
@@ -162,14 +196,17 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
         if (term) url.searchParams.set("q", query.value.trim()); else url.searchParams.delete("q");
         window.history.replaceState(null, "", url);
       }
-      const matches = map.records.filter(r => (!select.value || r.category === select.value) &&
+      matches = map.records.filter(r => (!select.value || r.category === select.value) &&
         (r.label + " " + r.identifier).toLowerCase().includes(term));
-      count.textContent = `${matches.length} of ${map.records.length} structures shown`;
+      renderTable();
+      const shown = matches.filter(hasPosition);
+      count.textContent = `${shown.length} of ${points.length} structures shown`;
       recordSelect.replaceChildren(new Option("Select a structure", ""));
-      matches.forEach(record => recordSelect.appendChild(new Option(record.label + " · " + record.identifier, record.identifier)));
-      recordSelect.value = matches.some(record => record.identifier === selected) ? selected : "";
+      matches.forEach((record, index) => recordSelect.appendChild(
+        new Option(record.label + (record.identifier ? " · " + record.identifier : ""), String(index))));
+      recordSelect.selectedIndex = matches.indexOf(selected) + 1;
       for (const item of legend.children) item.hidden = Boolean(select.value && item.dataset.category !== select.value);
-      matches.forEach(record => {
+      shown.forEach(record => {
         const x = scale(record.x, minX, maxX, 95, 805);
         const y = scale(record.y, minY, maxY, 440, 70);
         const group = document.createElementNS(ns, record.page ? "a" : "g");
@@ -180,7 +217,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
         circle.setAttribute("cx", x); circle.setAttribute("cy", y); circle.setAttribute("r", "9");
         circle.setAttribute("fill", colors[record.category] || colors.OTHER);
         group.appendChild(circle);
-        if (record.identifier === selected) {
+        if (record === selected) {
           const label = document.createElementNS(ns, "text");
           label.setAttribute("x", x); label.setAttribute("y", y - 15);
           label.setAttribute("text-anchor", x > 450 ? "end" : "start");
@@ -194,7 +231,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
     select.addEventListener("change", draw);
     query.addEventListener("input", draw);
     recordSelect.addEventListener("change", () => {
-      const record = map.records.find(item => item.identifier === recordSelect.value);
+      const record = matches[recordSelect.selectedIndex - 1];
       if (record) show(record);
     });
     if (window.location && window.location.search) {

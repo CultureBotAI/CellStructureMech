@@ -5,7 +5,7 @@
 {% set method = seq_map.method | projection_name %}
 <h1>Protein sequence map (pLM)</h1>
 <p class="definition">2D {% if method %}{{ method }} {% endif %}projection of <strong>{{ seq_map.n_proteins }} unique protein sequences</strong>
-across <strong>{{ seq_map.n_records }} microbial cell structures</strong> ({{ seq_map.n_mentions }} protein&ndash;structure mentions), embedded with
+across <strong>{{ seq_map.n_records }} microbial cell structures</strong>{% if seq_map.n_proteins == seq_map.proteins|length %} ({{ seq_map.n_mentions }} protein&ndash;structure mentions){% endif %}, embedded with
 <code>{{ seq_map.model }}</code> (revision <code>{{ seq_map.revision }}</code>, {{ seq_map.dim }}-d mean-pooled residue representations).</p>
 <p class="meta">Each point represents a curated UniProtKB protein from a cell structure component or
 assembly machinery entry. Positions depend only on amino-acid sequence; structure categories, component roles,
@@ -67,7 +67,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     <noscript><p class="meta">The sequence map needs JavaScript. <a href="browse.html">Browse all records as a table</a>.</p></noscript>
     <details id="seq-table" class="map-table" hidden>
       <summary>View data as table</summary>
-      <div class="table-scroll" role="region" tabindex="0" aria-label="Plotted proteins">
+      <div class="table-scroll" role="region" tabindex="0" aria-label="Matching proteins">
         <table>
           <caption id="seq-table-caption"></caption>
           <thead><tr><th scope="col">Protein</th><th scope="col">Accession</th><th scope="col">Organism</th><th scope="col">Length (aa)</th><th scope="col">{{ seq_map.group_label }}</th><th scope="col">Role</th><th scope="col">Structure records</th></tr></thead>
@@ -86,14 +86,18 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
 <script>
 (function () {
   var DATA = JSON.parse(document.getElementById('seq-data').textContent);
-  var pts = (DATA.proteins || []).map(function (p) {
-    var recText = (p.records || []).map(function (r) { return r.id + ' ' + r.label; }).join(' ');
+  var proteins = DATA.proteins;
+  proteins.forEach(function (p) {
+    var recText = p.records.map(function (r) { return r.id + ' ' + r.label; }).join(' ');
     p._search = [
       p.id, p.label, p.organism, p.taxon_id, p.primary_group, p.primary_role_label,
-      (p.groups || []).join(' '), (p.channels || []).join(' '), recText
+      p.groups.join(' '), p.channels.join(' '), recText
     ].filter(Boolean).join(' ').toLowerCase();
-    return p;
   });
+  // The table includes filtered proteins with no position. All geometry,
+  // selection indices, legend totals and hit testing use this subset.
+  function hasPosition(p) { return p.x != null && p.y != null; }
+  var pts = proteins.filter(hasPosition);
 
   var PALETTE = {
     APPENDAGE: '#CC6677', ENVELOPE: '#117733', MICROCOMPARTMENT: '#DDCC77',
@@ -142,10 +146,10 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
   function renderTable() {
     if (!tableBox.open) return;
     var rows = [];
-    pts.forEach(function (p, i) {
-      if (!matchMask[i]) return;
+    proteins.forEach(function (p) {
+      if (!p._matches) return;
       var row = document.createElement('tr');
-      cell(row, p.label || '');
+      cell(row, p.label + (hasPosition(p) ? '' : ' (no coordinates)'));
       var url = extUrl(p.id);
       if (url) {
         var entry = document.createElement('a');
@@ -156,11 +160,11 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
         cell(row, p.id || 'Accession unavailable');
       }
       cell(row, p.organism || '');
-      cell(row, String(p.length ?? 'Unknown'));
+      cell(row, String(p.length));
       cell(row, readable(p.primary_group));
-      cell(row, p.primary_role_label || p.primary_role || '');
+      cell(row, p.primary_role_label);
       var records = cell(row, '');
-      (p.records || []).forEach(function (r, k) {
+      p.records.forEach(function (r, k) {
         if (k) records.appendChild(document.createTextNode('; '));
         var link = document.createElement(r.page ? 'a' : 'span');
         if (r.page) link.href = r.page;
@@ -169,31 +173,31 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       });
       rows.push(row);
     });
-    tableCaption.textContent = rows.length + ' of ' + pts.length + ' proteins shown';
+    tableCaption.textContent = statusEl.textContent;
     tableBody.replaceChildren.apply(tableBody, rows);
   }
   tableBox.addEventListener('toggle', renderTable);
   tableBox.hidden = false;
 
-  (DATA.groups || []).forEach(function (g) {
+  DATA.groups.forEach(function (g) {
     var opt = document.createElement('option');
     opt.value = g;
     opt.textContent = readable(g);
     catSel.appendChild(opt);
   });
-  (DATA.roles || []).forEach(function (r) {
+  DATA.roles.forEach(function (r) {
     var opt = document.createElement('option');
     opt.value = r.id;
     opt.textContent = r.label;
     roleSel.appendChild(opt);
   });
-  (DATA.channels || []).forEach(function (c) {
+  DATA.channels.forEach(function (c) {
     var opt = document.createElement('option');
     opt.value = c;
     opt.textContent = c;
     chanSel.appendChild(opt);
   });
-  (DATA.length_bins || []).forEach(function (lb) {
+  DATA.length_bins.forEach(function (lb) {
     var opt = document.createElement('option');
     opt.value = lb;
     opt.textContent = lb;
@@ -251,7 +255,8 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
   var dpr = window.devicePixelRatio || 1;
   var W = 920, H = 580;
 
-  var xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+  var xMin = pts.length ? pts[0].x : 0, xMax = xMin;
+  var yMin = pts.length ? pts[0].y : 0, yMax = yMin;
   pts.forEach(function (p) {
     if (p.x < xMin) xMin = p.x;
     if (p.x > xMax) xMax = p.x;
@@ -267,7 +272,6 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     return [ (sx - W / 2) * zoom + W / 2 + panX, (sy - H / 2) * zoom + H / 2 + panY ];
   }
 
-  var matchMask = new Array(pts.length).fill(true);
   var hovered = -1, selected = -1;
 
   function resize() {
@@ -296,16 +300,16 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     }
 
     var shown = 0;
-    pts.forEach(function (p, i) {
+    proteins.forEach(function (p) {
       var ok = true;
       if (hiddenCats.has(categoryOf(p))) ok = false;
-      if (ok && cVal !== '' && (p.groups || []).indexOf(cVal) === -1) ok = false;
-      if (ok && rVal !== '' && (p.roles || []).indexOf(rVal) === -1) ok = false;
-      if (ok && chVal !== '' && (p.channels || []).indexOf(chVal) === -1) ok = false;
+      if (ok && cVal !== '' && p.groups.indexOf(cVal) === -1) ok = false;
+      if (ok && rVal !== '' && p.roles.indexOf(rVal) === -1) ok = false;
+      if (ok && chVal !== '' && p.channels.indexOf(chVal) === -1) ok = false;
       if (ok && lVal !== '' && p.length_bin !== lVal) ok = false;
       if (ok && q && p._search.indexOf(q) === -1) ok = false;
-      matchMask[i] = ok;
-      if (ok) shown++;
+      p._matches = ok;
+      if (ok && hasPosition(p)) shown++;
     });
     statusEl.textContent = shown + ' of ' + pts.length + ' proteins shown';
     rebuildLegend();
@@ -317,7 +321,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     ctx.clearRect(0, 0, W, H);
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i < pts.length; i++) {
-        var active = matchMask[i];
+        var active = pts[i]._matches;
         if ((pass === 0 && active) || (pass === 1 && !active)) continue;
         var p = pts[i];
         var xy = toScreen(p.x, p.y);
@@ -352,7 +356,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     selected = idx;
     var p = pts[idx];
     var url = extUrl(p.id);
-    var recHtml = (p.records || []).map(function (r) {
+    var recHtml = p.records.map(function (r) {
       var label = '<strong>' + esc(r.label) + '</strong>';
       if (r.page) label = '<a href="' + esc(r.page) + '">' + label + '</a>';
       return '<li>' + label +
@@ -363,11 +367,11 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       '<h2>' + (url ? '<a href="' + esc(url) + '">' + esc(p.id) + '</a>' : esc(p.id)) + ' — ' + esc(p.label) + '</h2>' +
       '<p class="meta">' +
         (p.organism ? 'Organism: <em>' + esc(p.organism) + '</em> · ' : '') +
-        'Length: ' + esc(p.length ?? 'Unknown') + ' aa (' + esc(p.length_bin) + ') · ' +
+        'Length: ' + esc(p.length) + ' aa (' + esc(p.length_bin) + ') · ' +
         'Primary category: <strong>' + esc(readable(p.primary_group)) + '</strong> · ' +
         'Role: ' + esc(p.primary_role_label || p.primary_role) +
       '</p>' +
-      '<h3>Cell structure records (' + (p.records || []).length + ')</h3>' +
+      '<h3>Cell structure records (' + p.records.length + ')</h3>' +
       '<ol>' + recHtml + '</ol>';
     draw();
   }
@@ -375,7 +379,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
   function hitTest(mx, my) {
     var best = -1, bestD = 144;
     for (var i = 0; i < pts.length; i++) {
-      if (!matchMask[i]) continue;
+      if (!pts[i]._matches) continue;
       var xy = toScreen(pts[i].x, pts[i].y);
       var dx = xy[0] - mx, dy = xy[1] - my;
       var d = dx * dx + dy * dy;

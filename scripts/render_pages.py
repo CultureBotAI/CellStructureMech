@@ -30,6 +30,7 @@ from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 
+import idna
 from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
 from markupsafe import Markup, escape
 
@@ -38,6 +39,7 @@ try:
 except ImportError:  # imported as scripts.render_pages, as the tests do
     from scripts.corpus import REPO_ROOT, SCHEMA_PATH, load_records
 
+from cellstructuremech import site_inputs
 from cellstructuremech.claw_facets.facets import verify
 from cellstructuremech.content_facets import record_vector, template_context
 
@@ -119,14 +121,8 @@ TOKEN_CHARS = r"[^\s<>\"'`\]\\]"
 BARE_DOI = re.compile(r"10\.[0-9]{4,9}/" + TOKEN_CHARS + "+")
 
 
-def display_row(value: object, key: str, fallback: str) -> dict:
-    """Keep an incomplete reference or map row readable without inventing an identifier."""
-    row = dict(value) if isinstance(value, Mapping) else {}
-    identifier = row.get(key)
-    row[key] = identifier.strip() if isinstance(identifier, str) else ""
-    label = row.get("label")
-    row["label"] = (label.strip() if isinstance(label, str) else "") or row[key] or fallback
-    return row
+def load_site_inputs() -> site_inputs.SiteInputs:
+    return site_inputs.load(EMBEDDINGS_DIR, REFERENCES, load_records)
 
 
 def safe_url(value: object) -> str | None:
@@ -154,13 +150,10 @@ def safe_url(value: object) -> str | None:
                 return None
             IPv6Address(host)
         else:
-            domain = host.removesuffix(".").encode("idna").decode("ascii")
+            # UTS #46 checks existing xn-- labels as well as Unicode input.
+            ascii_host = idna.encode(host, uts46=True, std3_rules=True).decode("ascii")
+            domain = ascii_host.removesuffix(".")
             labels = domain.split(".")
-            if len(domain) > 253 or not all(
-                re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
-                for label in labels
-            ):
-                return None
             if re.fullmatch(r"[0-9]+|0[xX][0-9A-Fa-f]*", labels[-1]):
                 IPv4Address(domain)
     except ValueError:
@@ -226,6 +219,7 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     ``label`` is the name the record gives the target; otherwise the pinned
     reference label, if any, is shown, so a name is printed once (#2295).
     """
+    label = (label or "").strip()
     if not isinstance(identifier, str) or not identifier.strip():
         return escape(label or ("Reference unavailable" if reference else ""))
     value = identifier.strip()
@@ -357,7 +351,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
     depend on a filter only the full build registers.
     """
     if references is None:
-        references = json.loads(REFERENCES.read_text(encoding="utf-8"))["references"]
+        references = site_inputs.load_references(REFERENCES)
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=select_autoescape(["html"]),
@@ -365,10 +359,9 @@ def template_environment(references: Mapping | None = None) -> Environment:
         lstrip_blocks=True,
     )
     env.globals.update(template_context())
-    sources = {key: display_row(item, "id", key) for key, item in references.items()}
-    env.globals["reference_labels"] = {key: item["label"] for key, item in sources.items()
-                                       if item["label"] != key}
-    reference_urls = {key: safe_url(item.get("url")) for key, item in sources.items()}
+    env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()
+                                       if item.get("label") and item["label"] != key}
+    reference_urls = {key: safe_url(item.get("url")) for key, item in references.items()}
     env.globals["reference_urls"] = reference_urls
     env.globals["gh_blob"] = GH_BLOB
     env.globals["status_meanings"] = status_meanings()
@@ -476,12 +469,12 @@ def page_name(path: Path, records_root: Path) -> str:
     return "/".join(rel.parts)
 
 
-def render(out_dir: Path, root_dir: Path | None = None) -> None:
+def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False) -> None:
     """Render pages/ into ``out_dir``; with ``root_dir``, also the files GitHub
     Pages needs at the published root (404.html)."""
-    env = template_environment()
-
-    records = load_records()
+    inputs = load_site_inputs()
+    env = template_environment(inputs.references)
+    records = inputs.records
     records_root = REPO_ROOT / "data" / "structures"
     by_category: dict[str, list[dict]] = defaultdict(list)
     index = []
@@ -528,10 +521,11 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
                      for name, meaning in meanings.items()],
         "llm_assisted_records": llm_assisted_records,
     }
-    seq_map_path = EMBEDDINGS_DIR / "sequence_map.json"
-    seq_method = (json.loads(seq_map_path.read_text(encoding="utf-8")).get("method")
-                  if seq_map_path.exists() else None)
+    seq_map = inputs.sequence
+    seq_method = seq_map and seq_map["method"]
 
+    if replace and out_dir.exists():
+        shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("")
     shutil.copy(TEMPLATES_DIR / "style.css", out_dir / "style.css")
@@ -601,40 +595,25 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
     )
     data_dir = out_dir / "data"
     data_dir.mkdir(exist_ok=True)
-    text_map_path = EMBEDDINGS_DIR / "structure_text_map.json"
-    if text_map_path.exists():
-        embedding_map = json.loads(text_map_path.read_text())
-        neighbors_path = EMBEDDINGS_DIR / "structure_text_neighbors.json"
-        neighbors = json.loads(neighbors_path.read_text()) if neighbors_path.exists() else {"records": []}
+    embedding_map = inputs.text
+    if embedding_map is not None:
+        for row in embedding_map["records"]:
+            entry = local_records.get(row["identifier"])
+            row["page"] = entry["page"] if entry else None
         for name, artifact in (("structure_text_map.json", embedding_map),
-                               ("structure_text_neighbors.json", neighbors)):
-            artifact["records"] = [display_row(r, "identifier", "Unnamed structure")
-                                   for r in artifact.get("records") or []]
-            for row in artifact["records"]:
-                if artifact is neighbors:
-                    row["neighbors"] = [display_row(r, "identifier", "Unnamed structure")
-                                        for r in row.get("neighbors") or []]
-                else:
-                    entry = local_records.get(row["identifier"])
-                    row["page"] = entry["page"] if entry else None
+                               ("structure_text_neighbors.json", inputs.neighbors)):
             (data_dir / name).write_text(json.dumps(artifact, indent=2, ensure_ascii=False) + "\n",
                                          encoding="utf-8")
         (out_dir / "embedding-map.html").write_text(
             env.get_template("embedding_map.html").render(
-                root="", model=embedding_map.get("model"),
-                projection=(embedding_map.get("projection") or {}).get("method"), preserve_layout=True
+                root="", model=embedding_map["model"],
+                projection=embedding_map["projection"]["method"], preserve_layout=True
             ),
             encoding="utf-8",
         )
-    if seq_map_path.exists():
-        seq_map = json.loads(seq_map_path.read_text(encoding="utf-8"))
-        shutil.copy(seq_map_path, data_dir / "sequence_map.json")
-        seq_map["roles"] = [display_row(r, "id", "Unspecified role") for r in seq_map.get("roles") or []]
-        seq_map["proteins"] = [display_row(p, "id", "Unidentified protein")
-                               for p in seq_map.get("proteins") or []]
+    if seq_map is not None:
+        (data_dir / "sequence_map.json").write_text(inputs.sequence_download, encoding="utf-8")
         for protein in seq_map["proteins"]:
-            protein["records"] = [display_row(r, "id", "Unnamed structure")
-                                  for r in protein.get("records") or []]
             for owner in protein["records"]:
                 entry = local_records.get(owner["id"])
                 owner["page"] = entry["page"] if entry else None
@@ -653,8 +632,8 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
         )
 
     for name, title, available in (
-        ("embedding-map.html", "Text embedding map", text_map_path.exists()),
-        ("sequence-map.html", "Protein sequence map", seq_map_path.exists()),
+        ("embedding-map.html", "Text embedding map", embedding_map is not None),
+        ("sequence-map.html", "Protein sequence map", seq_map is not None),
     ):
         if not available:
             (out_dir / name).write_text(env.get_template("map_unavailable.html").render(
@@ -751,9 +730,7 @@ def main() -> int:
         print("pages/ is current")
         return 0
 
-    if args.out.exists():
-        shutil.rmtree(args.out)
-    render(args.out, root_dir=REPO_ROOT if publishes_root else None)
+    render(args.out, root_dir=REPO_ROOT if publishes_root else None, replace=True)
     print(f"rendered site under {args.out}")
     return 0
 
