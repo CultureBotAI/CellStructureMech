@@ -205,6 +205,10 @@ def _mutate(payload: dict, mutation: str) -> None:
         ]
     elif mutation == "unidentified_history":
         del payload["datasetHistory"][0]["datasetIdentifier"]
+    elif mutation == "numeric_history_id":
+        payload["datasetHistory"][0]["datasetIdentifier"] = 4473
+    elif mutation == "null_history_id":
+        payload["datasetHistory"][0]["datasetIdentifier"] = None
     elif mutation == "no_history":
         payload["datasetHistory"] = None
     elif mutation == "peer_review":
@@ -240,6 +244,8 @@ def _mutate(payload: dict, mutation: str) -> None:
         ("announced", "contract changed"),
         ("foreign_history", "foreign dataset history"),
         ("unidentified_history", "row without datasetIdentifier"),
+        ("numeric_history_id", "datasetIdentifier must be a string"),
+        ("null_history_id", "datasetIdentifier must be a string"),
         ("no_history", "history is missing"),
         ("peer_review", "terms changed"),
         ("submission", "terms changed"),

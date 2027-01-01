@@ -210,8 +210,11 @@ def first_announcement(dataset: dict, accession: str) -> str:
     history = dataset.get("datasetHistory")
     if not isinstance(history, list) or not all(isinstance(item, dict) for item in history):
         raise ValueError(f"{accession} dataset history is missing or malformed")
-    if any(not isinstance(item.get("datasetIdentifier"), str) for item in history):
-        raise ValueError(f"{accession} dataset history has a row without datasetIdentifier")
+    for item in history:
+        if "datasetIdentifier" not in item:
+            raise ValueError(f"{accession} dataset history has a row without datasetIdentifier")
+        if not isinstance(item["datasetIdentifier"], str):
+            raise ValueError(f"{accession} dataset history row's datasetIdentifier must be a string")
     foreign = sorted({item["datasetIdentifier"] for item in history} - {accession})
     if foreign:
         raise ValueError(
