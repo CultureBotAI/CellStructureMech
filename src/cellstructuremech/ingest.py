@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import ssl
+import struct
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import truststore
+from PIL import Image, ImageSequence
 
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
@@ -232,6 +235,29 @@ def verify_md5(data: bytes, expected: str | None, label: str) -> None:
     actual = hashlib.md5(data).hexdigest()  # noqa: S324 — integrity, not cryptography
     if actual != expected:
         raise ValueError(f"{label} md5 mismatch: got {actual}, source says {expected}")
+
+
+def verify_image_format(data: bytes, suffix: str) -> None:
+    """Check the container, then decode every frame on a fresh stream."""
+    formats = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".gif": "GIF", ".webp": "WEBP"}
+    fmt = formats.get(suffix)
+    if not fmt:
+        raise ValueError(f"unsupported image suffix: {suffix}")
+    # Pixel decoding can succeed without the trailer. PNG verify checks chunk
+    # CRCs only up to IEND, so require the entire zero-length end chunk too.
+    trailers = {"PNG": b"\0\0\0\0IEND\xaeB\x60\x82", "JPEG": b"\xff\xd9", "GIF": b";"}
+    if (fmt in trailers and not data.endswith(trailers[fmt])) or (
+        fmt == "WEBP" and int.from_bytes(data[4:8], "little") + 8 != len(data)
+    ):
+        raise ValueError(f"image bytes do not match a complete {suffix} file")
+    try:
+        with Image.open(io.BytesIO(data), formats=[fmt]) as image:
+            image.verify()
+        with Image.open(io.BytesIO(data), formats=[fmt]) as image:
+            for frame in ImageSequence.Iterator(image):
+                frame.load()
+    except (OSError, SyntaxError, EOFError, struct.error, Image.DecompressionBombError) as exc:
+        raise ValueError(f"image bytes do not match a readable {suffix} file") from exc
 
 
 def image_destination(record_path: Path, filename: str, repo_root: Path) -> Path:

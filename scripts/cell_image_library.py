@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import datetime
 import http.client
-import io
 import json
 import re
 import sys
@@ -25,7 +24,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import yaml
-from PIL import Image
 
 from cellstructuremech.curate.curation_event import record_curation_event
 from cellstructuremech.ingest import (
@@ -35,6 +33,7 @@ from cellstructuremech.ingest import (
     require_record_taxon,
     sha256,
     upsert,
+    verify_image_format,
     write_image_with_validated_record,
 )
 from cellstructuremech.validation.write_validated import ValidationFailedError
@@ -199,19 +198,6 @@ def preview_url(metadata: dict, accession: str) -> tuple[str, str]:
     return url, suffix
 
 
-def verify_image_format(data: bytes, suffix: str) -> None:
-    """Refuse a 200 response containing an error page or unexpected file type."""
-    signatures = {
-        ".png": lambda value: value.startswith(b"\x89PNG\r\n\x1a\n"),
-        ".jpg": lambda value: value.startswith(b"\xff\xd8\xff"),
-        ".jpeg": lambda value: value.startswith(b"\xff\xd8\xff"),
-        ".gif": lambda value: value.startswith((b"GIF87a", b"GIF89a")),
-        ".webp": lambda value: len(value) >= 12 and value.startswith(b"RIFF") and value[8:12] == b"WEBP",
-    }
-    if not data or not signatures[suffix](data):
-        raise ValueError(f"CIL preview bytes do not match the {suffix} filename")
-
-
 def attribution(metadata: dict, accession: str) -> str:
     name = re.sub(r"\s+", " ", str(metadata.get("name", ""))).strip()
     match = re.match(rf"(.+?)\s+\([0-9]{{4}}\)\s+CIL:{re.escape(accession)}\b", name)
@@ -304,12 +290,6 @@ def ingest(args: argparse.Namespace) -> int:
     licence_from_url(metadata["license"])
     download_url, _ = preview_url(metadata, args.accession)
     image_bytes = get_bytes(download_url)
-    # A short response can retain its file signature. Decode before planning any write.
-    try:
-        with Image.open(io.BytesIO(image_bytes)) as preview:
-            preview.load()
-    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
-        raise ValueError("unreadable or incomplete CIL preview") from exc
     image = build_image(
         metadata,
         image_bytes,

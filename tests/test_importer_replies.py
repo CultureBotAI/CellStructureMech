@@ -197,6 +197,23 @@ def test_cell_image_library(run):
         run(cil, [images.HTML, response], args=args)
 
 
+@pytest.mark.parametrize("damage", ["missing-end", "bad-data-crc", "bad-end-crc"])
+def test_cell_image_library_refuses_broken_png_before_event(run, damage):
+    args = ["--accession", "39991", *IMAGE_ARGS]
+    html = images.HTML.replace(b".jpg", b".png")
+    png = images.raster_bytes("PNG")
+    run(cil, [html, png], args=args, ok=True)
+    # Pillow writes one IDAT immediately before the 12-byte IEND in this tiny image.
+    assert png[37:41] == b"IDAT" and png[-8:-4] == b"IEND"
+    if damage == "missing-end":
+        png = png[:-12]
+    else:
+        damaged = bytearray(png)
+        damaged[-13 if damage == "bad-data-crc" else -1] ^= 1
+        png = bytes(damaged)
+    run(cil, [html, png], args=args)
+
+
 def test_pmc_oa(run):
     args = ["image", "--pmcid", "PMC123", "--version", "2", "--figure", "F1", *IMAGE_ARGS]
     xml, image = articles.XML, articles.IMAGE
