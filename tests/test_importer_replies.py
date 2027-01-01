@@ -71,6 +71,8 @@ def run(monkeypatch, tmp_path, capsys):
         assert path.read_text() == original and list(tmp_path.iterdir()) == [path]
         if ok:
             assert list(replies) == []
+            if image:
+                assert writer.call_args.args[3] == responses[-1]
         else:
             assert "refused" in out.err and "Traceback" not in out.err
 
@@ -323,6 +325,47 @@ def pmc_replies(xml=articles.XML, image=articles.IMAGE, suffix="jpg"):
         "media_urls": [f"{base}/fig1.{suffix}?md5={hashlib.md5(image).hexdigest()}"],
     }
     return [data, xml, image]
+
+
+@pytest.mark.parametrize("module", [cil, pmc], ids=["cil", "pmc"])
+@pytest.mark.parametrize("case", ["empty-scan", "missing-block-end", "short-frame", "padded-jpeg"])
+def test_complete_raster_before_event(run, module, case):
+    """A valid last byte is not proof of a complete image, even with a matching MD5."""
+    suffix = "gif" if case in {"missing-block-end", "short-frame"} else "jpg"
+
+    def check(body, *, ok):
+        if module is cil:
+            page = images.HTML.replace(b".jpg", f".{suffix}".encode())
+            run(cil, [page, body], args=["--accession", "39991", *IMAGE_ARGS], ok=ok)
+        else:
+            run(pmc, pmc_replies(image=body, suffix=suffix), args=PMC_ARGS, ok=ok)
+
+    if case == "empty-scan":
+        jpeg = images.raster_bytes("JPEG")
+        start = jpeg.index(b"\xff\xda") + 2
+        scan = start + int.from_bytes(jpeg[start:start + 2], "big")
+        assert scan < len(jpeg) - 2
+        check(jpeg, ok=True)
+        check(jpeg[:scan] + b"\xff\xd9", ok=False)
+    elif case == "missing-block-end":
+        gif = images.raster_bytes("GIF")
+        assert gif.endswith(b"\x00;")
+        check(gif, ok=True)
+        check(gif[:-2] + b";", ok=False)
+    elif case == "short-frame":
+        # Truncate in the second frame's palette at a byte that looks like a GIF trailer.
+        stream = io.BytesIO()
+        first = Image.new("RGB", (12, 8), (80, 88, 21))
+        second = Image.new("RGB", first.size, (59, 222, 17))
+        first.save(stream, "GIF", save_all=True, append_images=[second], duration=50, loop=0)
+        gif = stream.getvalue()
+        check(gif, ok=True)
+        check(gif[:gif.index(bytes((59, 222, 17))) + 1], ok=False)
+    else:
+        jpeg = images.raster_bytes("JPEG")
+        check(jpeg + b"\n", ok=True)
+        check(jpeg[:-2] + b"\n", ok=False)
+        check(jpeg + b"garbage", ok=False)
 
 
 @pytest.mark.parametrize(

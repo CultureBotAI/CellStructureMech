@@ -237,6 +237,63 @@ def verify_md5(data: bytes, expected: str | None, label: str) -> None:
         raise ValueError(f"{label} md5 mismatch: got {actual}, source says {expected}")
 
 
+def _check_jpeg_scans(data: bytes) -> None:
+    """Pillow can synthesize pixels even when a scan contains no encoded data."""
+    # Skip length-delimited headers (including embedded thumbnails). In scans,
+    # stuffed FF bytes and restart markers do not begin a new segment.
+    marker = re.compile(rb"\xff[^\x00\xff\xd0-\xd7]")
+    offset = 2  # SOI
+    saw_scan = False
+    while match := marker.search(data, offset):
+        code = data[match.start() + 1]
+        offset = match.end()
+        if code == 0xD9:  # EOI
+            if saw_scan and not data[offset:].strip(b" \t\r\n"):
+                return
+            break
+        if code == 0x01:  # standalone TEM marker
+            continue
+        length = struct.unpack_from(">H", data, offset)[0]
+        if length < 2:
+            break
+        offset += length
+        if code == 0xDA:  # SOS
+            if data[offset:offset + 1] == b"\xff" and not data.startswith(b"\xff\x00", offset):
+                raise ValueError("empty JPEG scan")
+            saw_scan = True
+    raise ValueError("image bytes do not match a complete JPEG file")
+
+
+def _check_gif_blocks(data: bytes) -> None:
+    """Require a real trailer after terminated sub-blocks, not a semicolon in a palette."""
+    stream = io.BytesIO(data)
+
+    def read(size: int) -> bytes:
+        block = stream.read(size)
+        if len(block) != size:
+            raise ValueError("incomplete GIF block")
+        return block
+
+    def color_table(flags: int) -> None:
+        if flags & 0x80:
+            read(3 * (2 << (flags & 7)))
+
+    color_table(read(13)[10])  # header and logical screen descriptor
+    while True:
+        kind = read(1)
+        if kind == b";" and stream.tell() == len(data):
+            return
+        if kind == b",":
+            color_table(read(9)[8])  # image descriptor
+            read(1)  # LZW minimum code size
+        elif kind == b"!":
+            read(1)  # extension label
+        else:
+            raise ValueError("unexpected GIF block")
+        while size := read(1)[0]:
+            read(size)
+
+
 def verify_image_format(data: bytes, suffix: str) -> None:
     """Check the container, then decode every frame on a fresh stream."""
     formats = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".gif": "GIF", ".webp": "WEBP"}
@@ -245,18 +302,21 @@ def verify_image_format(data: bytes, suffix: str) -> None:
         raise ValueError(f"unsupported image suffix: {suffix}")
     # Pixel decoding can succeed without the trailer. PNG verify checks chunk
     # CRCs only up to IEND, so require the entire zero-length end chunk too.
-    trailers = {"PNG": b"\0\0\0\0IEND\xaeB\x60\x82", "JPEG": b"\xff\xd9", "GIF": b";"}
-    if (fmt in trailers and not data.endswith(trailers[fmt])) or (
+    if (fmt == "PNG" and not data.endswith(b"\0\0\0\0IEND\xaeB\x60\x82")) or (
         fmt == "WEBP" and int.from_bytes(data[4:8], "little") + 8 != len(data)
     ):
         raise ValueError(f"image bytes do not match a complete {suffix} file")
     try:
         with Image.open(io.BytesIO(data), formats=[fmt]) as image:
             image.verify()
+        if fmt == "JPEG":
+            _check_jpeg_scans(data)
+        elif fmt == "GIF":
+            _check_gif_blocks(data)
         with Image.open(io.BytesIO(data), formats=[fmt]) as image:
             for frame in ImageSequence.Iterator(image):
                 frame.load()
-    except (OSError, SyntaxError, EOFError, struct.error, Image.DecompressionBombError) as exc:
+    except (OSError, SyntaxError, EOFError, IndexError, struct.error, Image.DecompressionBombError) as exc:
         raise ValueError(f"image bytes do not match a readable {suffix} file") from exc
 
 
