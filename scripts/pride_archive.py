@@ -215,6 +215,8 @@ def first_announcement(dataset: dict, accession: str) -> str:
             raise ValueError(f"{accession} dataset history has a row without datasetIdentifier")
         if not isinstance(item["datasetIdentifier"], str):
             raise ValueError(f"{accession} dataset history row's datasetIdentifier must be a string")
+        if not item["datasetIdentifier"].strip():
+            raise ValueError(f"{accession} dataset history has a blank datasetIdentifier")
     foreign = sorted({item["datasetIdentifier"] for item in history} - {accession})
     if foreign:
         raise ValueError(

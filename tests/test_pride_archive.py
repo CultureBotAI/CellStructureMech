@@ -166,6 +166,18 @@ def test_plan_is_idempotent_by_landing_url():
     assert len(rec["datasets"]) == 1
 
 
+@pytest.mark.parametrize(
+    ("identifier", "reason"),
+    [("", "blank datasetIdentifier"), (" \t", "blank datasetIdentifier"),
+     ("PXD000001", "foreign dataset history")],
+)
+def test_blank_and_foreign_history_identifiers_are_distinguished(identifier, reason):
+    payload = proxi()
+    payload["datasetHistory"][0]["datasetIdentifier"] = identifier
+    with pytest.raises(ValueError, match=reason):
+        pride.first_announcement(payload, TARGET.accession)
+
+
 def test_an_update_is_recorded_as_an_update():
     assert pride.curation_changes(TARGET, "added")[0] == "ADD_PROTEOMICS_DATASET"
     action, text = pride.curation_changes(TARGET, "updated")
