@@ -29,6 +29,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:33Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2910 Added exact component identifiers for Dbf4 regulatory subunit (InterPro:IPR051590).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DDK
   synonym_type: EXACT_SYNONYM
@@ -83,16 +88,14 @@ components:
   gene_symbols:
   - DBF4
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dbf4 regulatory subunit is modeled as a named budding-yeast DDK
-    constituent; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family
-    CURIE was curated in this pass.
   role: Regulatory constituent of the Saccharomyces cerevisiae Dbf4-dependent protein
     kinase complex.
   evidence:
   - reference: GO:0031431
     notes: GO:0031431 defines budding-yeast DDK as comprising the catalytic Cdc7p
       subunit and the regulatory Dbf4p subunit.
+  - reference: InterPro:IPR051590
+    notes: InterPro family “DDK kinase regulatory subunit Dbf4” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P32325
     protein_label: DDK kinase regulatory subunit DBF4
@@ -110,6 +113,7 @@ components:
         for gene DBF4 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR051590
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -151,6 +155,8 @@ evidence:
 - reference: DOI:10.1146/annurev.biochem.71.110601.135425
   notes: DOI for Bell and Dutta 2002, verified through PubMed as the GO:0031431 definition-source
     review.
+- reference: InterPro:IPR051590
+  notes: InterPro family “DDK kinase regulatory subunit Dbf4” identifies this component.
 causal_graphs:
 - graph_id: ddk_dna_replication_initiation
   title: DDK supports replication-origin activation
@@ -170,6 +176,7 @@ causal_graphs:
     label: Dbf4 regulatory subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dbf4_regulatory_subunit
+    grounding: InterPro:IPR051590
   - node_id: ddk_complex
     label: Dbf4-dependent protein kinase complex
     node_type: STRUCTURE
@@ -208,13 +215,11 @@ causal_graphs:
       notes: GO:0006270 is the biological-process term for DNA replication initiation.
 discussions:
 - discussion_id: resolve_ddk_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the Cdc7 and Dbf4 constituents
-    of the Dbf4-dependent protein kinase complex.
+  prompt: Find an exact identifier for Cdc7 kinase subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#cdc7_kinase_subunit
-  - components#dbf4_regulatory_subunit
   rationale: GO:0031431 exactly identifies the Dbf4-dependent protein kinase complex
     and names the budding-yeast Cdc7p and Dbf4p constituents, but exact source-neutral
     InterPro, Pfam, NCBIfam or UniProtKB family CURIEs for the kinase and regulatory
@@ -223,5 +228,7 @@ discussions:
   - reference: GO:0031431
     notes: GO:0031431 defines the Saccharomyces DDK complex as comprising Cdc7p and
       Dbf4p.
+  - reference: InterPro:IPR051590
+    notes: InterPro family “DDK kinase regulatory subunit Dbf4” identifies this component.
   posed_by: codex
   posed_date: '2026-09-27'
