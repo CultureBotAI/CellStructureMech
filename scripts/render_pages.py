@@ -151,17 +151,22 @@ def curie_url(curie: object) -> str | None:
     dead end. The local prefix never falls back: its resolver is a record page,
     which term_link() supplies.
     """
-    if not isinstance(curie, str):
+    if not isinstance(curie, str) or any(ord(ch) < 32 or ord(ch) == 127 for ch in curie):
         return None
     value = curie.strip()
     if value.lower().startswith(("http://", "https://")):
         return safe_url(value)
-    if BARE_DOI.fullmatch(value):
-        # A dataset accession may be a DOI written without its prefix.
-        return "https://doi.org/" + quote(value, safe="/():;")
-    if ":" not in value:
+    # Whole DOI fields can contain SICI delimiters such as <49::AID-CM4>.
+    # Encode the suffix as URL data while keeping the identifier's visible text.
+    doi = value.removeprefix("DOI:")
+    if re.fullmatch(r"10\.[0-9]{4,9}/[^\s\\]+", doi):
+        return "https://doi.org/" + quote(doi, safe="/():;")
+    if not CURIE_SHAPE.fullmatch(value):
         return None
     prefix, local = value.split(":", 1)
+    if "://" in value or prefix.lower() in {"http", "https", "ftp", "file", "mailto", "data",
+                                            "javascript", "vbscript", "url"}:
+        return None
     if prefix == "MICRO" and re.fullmatch(r"[0-9]{7}", local):
         iri = "http://purl.obolibrary.org/obo/MICRO_" + local
         return "https://www.ebi.ac.uk/ols4/ontologies/micro/classes/" + quote(quote(iri, safe=""), safe="")
@@ -170,7 +175,7 @@ def curie_url(curie: object) -> str | None:
     base = PREFIX_URL.get(prefix)
     if base:
         return f"{base}{local}"
-    if prefix == LOCAL_PREFIX or not CURIE_SHAPE.fullmatch(value):
+    if prefix == LOCAL_PREFIX:
         return None
     return "https://bioregistry.io/" + quote(value, safe=":/")
 
@@ -334,11 +339,13 @@ def template_environment(references: Mapping | None = None) -> Environment:
     )
     env.globals.update(template_context())
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
-    env.globals["reference_urls"] = {key: item["url"] for key, item in references.items()}
+    reference_urls = {key: safe_url(item["url"]) for key, item in references.items()}
+    env.globals["reference_urls"] = reference_urls
     env.globals["gh_blob"] = GH_BLOB
     env.globals["status_meanings"] = status_meanings()
     env.filters["curie_url"] = lambda identifier: (
-        references[identifier]["url"] if identifier in references else curie_url(identifier))
+        reference_urls[identifier] if identifier in reference_urls else curie_url(identifier))
+    env.filters["safe_url"] = safe_url
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
     env.filters["projection_name"] = lambda method: PROJECTION_NAMES.get(

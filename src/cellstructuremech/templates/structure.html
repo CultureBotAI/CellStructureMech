@@ -4,10 +4,14 @@
 {% macro curie(c, label=none) %}{{ c | term_link(label) }}{% endmacro %}
 {% macro ref(c) %}{{ c | term_link(reference=true) }}{% endmacro %}
 {% macro related(c) %}{% set target = (local_records | default({})).get(c) %}{% if target %}<a href="{{ root }}{{ target.page }}">{{ target.label }}</a> ({{ ref(c) }}){% else %}{{ curie(c) }} <small>(no local record)</small>{% endif %}{% endmacro %}
+{% macro web_link(value) -%}
+{% set url = value | safe_url -%}
+{% if url %}<a href="{{ url }}">{{ caller() }}</a>{% else %}{{ caller() }}{% endif -%}
+{% endmacro %}
 {% macro figure(im, label, cls) %}<figure class="{{ cls }}">
-{% if im.file %}<a href="{{ im.source_url }}"><img src="{{ img_base }}{{ im.file }}" alt="{{ im.caption or label }}"></a>
-{% else %}<p class="linked-image">Image (not hosted — {{ im.licence }}): <a href="{{ im.source_url }}">{{ im.source_accession }}</a></p>{% endif %}
-<figcaption>{% if im.caption %}{{ im.caption | autolink }} {% endif %}<span class="modality">{{ im.modality }}</span> · <em>{{ im.taxon_label }}</em> ({{ curie(im.taxon_id) }}) · {{ im.attribution | autolink }} · {% if im.licence_url %}<a href="{{ im.licence_url }}">{{ im.licence }}</a>{% else %}{{ im.licence }}{% endif %} · source: <a href="{{ im.source_url }}">{{ im.source }} {{ im.source_accession }}</a> · {{ ref(im.reference) }}</figcaption>
+{% if im.file %}{% call web_link(im.source_url) %}<img src="{{ img_base }}{{ im.file }}" alt="{{ im.caption or label }}">{% endcall %}
+{% else %}<p class="linked-image">Image (not hosted — {{ im.licence }}): {% call web_link(im.source_url) %}{{ im.source_accession }}{% endcall %}</p>{% endif %}
+<figcaption>{% if im.caption %}{{ im.caption | autolink }} {% endif %}<span class="modality">{{ im.modality }}</span> · <em>{{ im.taxon_label }}</em> ({{ curie(im.taxon_id) }}) · {{ im.attribution | autolink }} · {% call web_link(im.licence_url) %}{{ im.licence }}{% endcall %} · source: {% call web_link(im.source_url) %}{{ im.source }} {{ im.source_accession }}{% endcall %} · {{ ref(im.reference) }}</figcaption>
 </figure>{% endmacro %}
 {% macro evid(items) %}{% if items %}<ul class="evidence">{% for e in items %}<li>{{ ref(e.reference) }}{% if e.snippet %} — <q>{{ e.snippet | autolink }}</q>{% endif %}{% if e.notes %} <small>{{ e.notes | autolink }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endmacro %}
 {% block content %}
@@ -67,7 +71,7 @@ family; these are the specific entries behind it.</small></p>
 {% if r.complex_compositions %}
 <h2>Source composition assertions</h2>
 {% for c in r.complex_compositions %}
-<h3 id="complex-compositions-{{ c.composition_id }}"><a href="{{ c.source_url }}">{{ c.complex_label }}</a> <small>({{ c.source_accession }})</small></h3>
+<h3 id="complex-compositions-{{ c.composition_id }}">{% call web_link(c.source_url) %}{{ c.complex_label }}{% endcall %} <small>({{ c.source_accession }})</small></h3>
 <p><em>{{ c.taxon_label }}</em> ({{ curie(c.taxon_id) }}){% if c.assembly %} · {{ c.assembly }}{% endif %}{% if c.evidence_code %} · {{ curie(c.evidence_code) }}{% endif %} · retrieved {{ c.retrieved_on }}</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Source composition: {{ c.complex_label }}">
 <table><thead><tr><th>Participant</th><th>Source type</th><th>Source name</th><th>Stoichiometry</th></tr></thead><tbody>
@@ -140,7 +144,7 @@ family; these are the specific entries behind it.</small></p>
 
 {%- if r.datasets %}
 <h2>Datasets</h2>
-<ul class="datasets">{% for d in r.datasets %}<li>{% if d.url %}<a href="{{ d.url }}"><strong>{{ d.title or d.accession }}</strong></a>{% else %}<strong>{{ d.title or d.accession }}</strong>{% endif %}{% if d.accession %} ({{ curie(d.accession) }}){% endif %}{% if d.repository %} · {{ d.repository }}{% endif %}{% if d.dataset_type %} · {{ d.dataset_type }}{% endif %}{% if d.publication %} · <em>Publication:</em> {{ ref(d.publication) }}{% endif %}{% if d.organism %}<br><em>Organism:</em> {{ d.organism }}{% endif %}{% if d.platform %} · <em>Platform:</em> {{ d.platform }}{% endif %}{% if d.sample_count is defined and d.sample_count is not none %} · {{ d.sample_count }} samples{% endif %}{% if d.findings %}<p>{{ d.findings | autolink }}</p>{% endif %}{% if d.notes %}<p><small>{{ d.notes | autolink }}</small></p>{% endif %}{{ evid(d.evidence) }}</li>{% endfor %}</ul>
+<ul class="datasets">{% for d in r.datasets %}<li>{% call web_link(d.url) %}<strong>{{ d.title or d.accession }}</strong>{% endcall %}{% if d.accession %} ({{ curie(d.accession) }}){% endif %}{% if d.repository %} · {{ d.repository }}{% endif %}{% if d.dataset_type %} · {{ d.dataset_type }}{% endif %}{% if d.publication %} · <em>Publication:</em> {{ ref(d.publication) }}{% endif %}{% if d.organism %}<br><em>Organism:</em> {{ d.organism }}{% endif %}{% if d.platform %} · <em>Platform:</em> {{ d.platform }}{% endif %}{% if d.sample_count is defined and d.sample_count is not none %} · {{ d.sample_count }} samples{% endif %}{% if d.findings %}<p>{{ d.findings | autolink }}</p>{% endif %}{% if d.notes %}<p><small>{{ d.notes | autolink }}</small></p>{% endif %}{{ evid(d.evidence) }}</li>{% endfor %}</ul>
 {% endif %}
 
 {% if r.evidence %}

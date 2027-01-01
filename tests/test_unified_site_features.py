@@ -376,6 +376,8 @@ def test_no_record_page_shows_an_unlinked_curie():
     ("NCBIfam:TIGR00351", "https://www.ncbi.nlm.nih.gov/genome/annotation_prok/evidence/TIGR00351"),
     ("RCSB_PDB:2NN6", "https://www.rcsb.org/structure/2NN6"),
     ("NCIT:C12345", "https://bioregistry.io/NCIT:C12345"),
+    ("DOI:10.1002/(SICI)1097-0169(1998)41:1<49::AID-CM4>3.0.CO;2-A",
+     "https://doi.org/10.1002/(SICI)1097-0169(1998)41:1%3C49::AID-CM4%3E3.0.CO;2-A"),
     ("WikiPathways:WP5060", "https://bioregistry.io/WikiPathways:WP5060"),
     ("GO:0005840", "http://purl.obolibrary.org/obo/GO_0005840"),
     ("MICRO:0000214", "https://www.ebi.ac.uk/ols4/ontologies/micro/classes/"
@@ -924,3 +926,25 @@ def test_every_sibling_url_uses_a_verified_route():
     assert not unverified, unverified[:10]
     assert any(href.startswith(SIBLING_PREFIXES[0]) for href in sibling)
     assert any(href.startswith(SIBLING_PREFIXES[1]) for href in sibling)
+
+
+@pytest.mark.parametrize("url,linked", [
+    ("ftp://example.org/file", False), ("https://bad host.example/file", False),
+    ("https://example.org:broken/file", False), ("https://example.org/file", True)])
+def test_record_supplied_addresses_use_one_web_policy(url, linked):
+    image = {"source_url": url, "source_accession": "IMG42", "licence_url": url,
+             "licence": "Example licence", "source": "Archive", "caption": "An image"}
+    record = {"images": [{**image, "file": "sample.png"}, image],
+              "datasets": [{"title": "Dataset title", "url": url}],
+              "complex_compositions": [{"complex_label": "Composition name", "source_url": url}]}
+    rendered = Page(render_record(record))
+    assert (url in rendered.hrefs()) is linked
+    assert (site.curie_url(url) == url) if linked else (site.curie_url(url) is None)
+    refs = site.template_environment({"fixture:1": {"url": url, "label": "Pinned label"}})
+    markup = refs.from_string('{{ "fixture:1" | term_link }}').render()
+    assert (url in Page(markup).hrefs()) is linked
+    for label in ("IMG42", "Example licence", "Dataset title", "Composition name"):
+        assert label in rendered.plain_text()
+    if linked:
+        assert rendered.hrefs().count(url) == 8
+    assert any(tag == "img" and attrs["alt"] == "An image" for tag, attrs in rendered.tags)
