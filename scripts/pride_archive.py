@@ -212,11 +212,14 @@ def first_announcement(dataset: dict, accession: str) -> str:
         raise ValueError(f"{accession} dataset history is missing or malformed")
     for item in history:
         if "datasetIdentifier" not in item:
-            raise ValueError(f"{accession} dataset history has a row without datasetIdentifier")
-        if not isinstance(item["datasetIdentifier"], str):
-            raise ValueError(f"{accession} dataset history row's datasetIdentifier must be a string")
-        if not item["datasetIdentifier"].strip():
-            raise ValueError(f"{accession} dataset history has a blank datasetIdentifier")
+            reason = "has a row without datasetIdentifier"
+        elif not isinstance(item["datasetIdentifier"], str):
+            reason = "row's datasetIdentifier must be a string"
+        elif not item["datasetIdentifier"].strip():
+            reason = "has a blank datasetIdentifier"
+        else:
+            continue
+        raise ValueError(f"{accession} dataset history {reason}; retry the request")
     foreign = sorted({item["datasetIdentifier"] for item in history} - {accession})
     if foreign:
         raise ValueError(

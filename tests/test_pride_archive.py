@@ -178,6 +178,15 @@ def test_blank_and_foreign_history_identifiers_are_distinguished(identifier, rea
         pride.first_announcement(payload, TARGET.accession)
 
 
+@pytest.mark.parametrize("foreign_first", [False, True])
+def test_mixed_unidentified_and_foreign_history_advises_retry(foreign_first):
+    rows = [{}, {"datasetIdentifier": "PXD000001"}]
+    if foreign_first:
+        rows.reverse()
+    with pytest.raises(ValueError, match="retry"):
+        pride.first_announcement({"datasetHistory": rows}, TARGET.accession)
+
+
 def test_an_update_is_recorded_as_an_update():
     assert pride.curation_changes(TARGET, "added")[0] == "ADD_PROTEOMICS_DATASET"
     action, text = pride.curation_changes(TARGET, "updated")
