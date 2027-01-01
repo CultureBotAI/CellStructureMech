@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
@@ -475,6 +477,75 @@ def test_a_trait_name_is_printed_once():
     assert "CONFERS METPO:1000704 — flagellated" in traits
     page = committed("pages/structures/envelope/s_layer.html")
     assert Page(section(page, "Associated traits")).plain_text().count("S-layer S-layer") == 0
+
+
+# ----------------------------------------------------------------- sorting --
+
+def test_sort_control_offers_a_true_label_order_and_names_the_default_honestly():
+    html = site.template_environment().get_template("browse.html").render(records=[], root="")
+    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>',
+                         re.search(r'<select id="record-sort".*?</select>', html, re.S).group(0))
+    assert ("label-asc", "Label (A–Z)") in options
+    assert ("category-asc", "Category") in options
+    default = dict(options)[""]
+    assert "Label" not in default and "Category" in default
+    assert 'id="content-filters"' in html
+
+
+NODE_SORT = r"""
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+function run(search) {
+  const events = {};
+  const ctl = v => ({value: v});
+  const query = ctl(''), category = ctl(''), kind = ctl(''), status = ctl(''), sort = ctl('');
+  const form = {hidden: true, addEventListener: (n, fn) => events[n] = fn};
+  const count = {textContent: ''}, empty = {hidden: true};
+  const tbody = {order: [], appendChild(row) {
+    this.order = this.order.filter(r => r !== row); this.order.push(row); }};
+  const row = (label, cat) => ({textContent: label, hidden: false, parentNode: tbody,
+    dataset: {label: label, id: label, category: cat, kind: '', status: '', synonyms: ''}});
+  const rows = [row('y-shaped link', 'APPENDAGE'), row('a axonemal microtubule', 'CYTOSKELETON'),
+                row('m filament', 'CYTOSKELETON')];
+  tbody.order = rows.slice();
+  const ids = {'record-filters': form, 'record-query': query, 'record-category': category,
+    'record-kind': kind, 'record-status': status, 'record-sort': sort, 'record-count': count,
+    'record-empty': empty};
+  const document = {getElementById: id => ids[id], querySelectorAll: () => rows};
+  const urls = [];
+  const window = {addEventListener: () => {},
+    location: {href: 'https://x/pages/browse.html' + search, search},
+    history: {replaceState: (s, t, u) => urls.push(String(u))}};
+  vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'),
+                     {document, window, URL, URLSearchParams, setTimeout: fn => fn()});
+  const labels = () => tbody.order.map(r => r.dataset.label);
+  return {events, sort, labels, urls};
+}
+let page = run('');
+assert.deepStrictEqual(page.labels(), ['y-shaped link', 'a axonemal microtubule', 'm filament']);
+page.sort.value = 'label-asc'; page.events.change();
+assert.deepStrictEqual(page.labels(), ['a axonemal microtubule', 'm filament', 'y-shaped link']);
+assert.match(page.urls[page.urls.length - 1], /[?&]sort=label-asc/);
+page.sort.value = 'label-desc'; page.events.change();
+assert.deepStrictEqual(page.labels(), ['y-shaped link', 'm filament', 'a axonemal microtubule']);
+page.sort.value = ''; page.events.change();
+assert.deepStrictEqual(page.labels(), ['y-shaped link', 'a axonemal microtubule', 'm filament']);
+assert.doesNotMatch(page.urls[page.urls.length - 1], /sort=/);
+// A cold load of a shared URL restores the order.
+page = run('?sort=label-asc');
+assert.deepStrictEqual(page.labels(), ['a axonemal microtubule', 'm filament', 'y-shaped link']);
+"""
+
+
+def node_or_skip() -> str:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for browser behaviour checks")
+    return node
+
+
+def test_label_sort_is_alphabetical_and_the_default_keeps_the_rendered_order():
+    script = ROOT / "src/cellstructuremech/templates/record-browser.js"
+    subprocess.run([node_or_skip(), "-e", NODE_SORT, str(script)], check=True)
 
 
 # ---------------------------------------------------------- feedback_route --
