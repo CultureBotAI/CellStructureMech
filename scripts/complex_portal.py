@@ -74,8 +74,10 @@ def participant_curie(participant: dict) -> str:
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]*:[A-Za-z0-9._-]+", curie):
         raise ValueError(f"invalid Complex Portal participant CURIE: {curie!r}")
     prefix, local = curie.split(":")
-    if prefix == "ComplexPortal" and not ACCESSION.fullmatch(local):
-        raise ValueError(f"invalid Complex Portal participant accession: {local!r}")
+    if prefix.casefold() == "complexportal":
+        if not ACCESSION.fullmatch(local):
+            raise ValueError(f"invalid Complex Portal participant accession: {local!r}")
+        return f"ComplexPortal:{local}"
     return curie
 
 

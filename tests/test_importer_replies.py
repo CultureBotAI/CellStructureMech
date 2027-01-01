@@ -547,3 +547,16 @@ def test_pmc_listing_fields_match_request_and_rows(monkeypatch, capsys, fields, 
     else:
         assert "refused" in out.err and not out.out
         assert get_json.call_count == 1
+
+
+@pytest.mark.parametrize("identifier", ["complexportal:CPX-", "COMPLEXPORTAL:CPX-P"])
+def test_complex_portal_prefix_case_cannot_bypass_accession_check(run, identifier):
+    entry = deepcopy(complexes.ENTRY)
+    entry["participants"][1].update(identifier=identifier, interactorType="protein complex")
+    args = ["--accession", "CPX-4022", "--taxon", "NCBITaxon:83333", "--scope-note", "example"]
+    run(cp, [entry], args=args)
+
+
+def test_complex_portal_prefix_case_only_normalizes_its_own_namespace():
+    assert cp.participant_curie({"identifier": "complexportal:CPX-132"}) == "ComplexPortal:CPX-132"
+    assert cp.participant_curie({"identifier": "Other_DB:CPX-a"}) == "Other_DB:CPX-a"
