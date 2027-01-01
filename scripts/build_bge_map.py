@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from cellstructuremech.text_map_inputs import REPO_ROOT, export_inputs
-from cellstructuremech.text_map_site import REVISION, load_pipeline, require_bge
+from cellstructuremech.text_map_site import MAP_TITLE, REVISION, load_pipeline, require_bge
 
 SNAPSHOT = {
     "model.safetensors": "45e1954914e29bd74080e6c1510165274ff5279421c89f76c418878732f64ae7",
@@ -62,7 +62,7 @@ def generate(pipeline, profile, encode, work: Path, *, canary: bool) -> None:
         seed=42,
         neighbors=15,
         maximum=64 if canary else 50000,
-        title="CellStructureMech · BGE-large / PaCMAP",
+        title=MAP_TITLE,
     )
     bundle = pipeline.current_bundle(output)
     pipeline.validate_bundle(bundle, input_path=inputs, cache_path=cache)

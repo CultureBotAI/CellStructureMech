@@ -16,8 +16,7 @@ import pytest
 from jinja2 import Environment, FileSystemLoader
 
 from cellstructuremech import text_map_site as site
-
-READER = """<script>const rows = JSON.parse(document.getElementById('points').textContent)</script>"""
+from scripts import embedding_pipeline
 
 
 def configure(root: Path, value="false"):
@@ -62,6 +61,7 @@ def fake_pipeline():
         MAX_SEQ_LENGTH=512,
         current_bundle=lambda output: output / ("a" * 64),
         validate_bundle=validate,
+        render_html=embedding_pipeline.render_html,
         stage_map=stage,
     )
     return pipeline, calls, manifest
@@ -75,11 +75,11 @@ def enable_fixture(root, monkeypatch):
     pipeline, calls, manifest = fake_pipeline()
     generation = pipeline.current_bundle(source)
     generation.mkdir()
-    (generation / "points.json").write_text('[{"page":"structures/example.html"}]')
-    (generation / "index.html").write_text(
-        '<script id="points" type="application/json">[{"page":"structures/example.html"}]</script>' + READER
-    )
-    monkeypatch.setattr(site, "load_pipeline", lambda _root: pipeline)
+    points = [{"page": "structures/example.html", "label": "A&B < C"}]
+    (generation / "points.json").write_bytes(embedding_pipeline.canonical(points))
+    html = pipeline.render_html("CellStructureMech · BGE-large / PaCMAP", points, 1)
+    (generation / "index.html").write_bytes(html.encode("utf-8"))
+    monkeypatch.setattr(site, "load_pipeline", lambda _root, **kwargs: pipeline)
 
     def export(actual_root, output, **kwargs):
         assert actual_root == root
@@ -139,33 +139,79 @@ def test_enabled_map_uses_fresh_full_inputs_and_canonical_stage(tmp_path, monkey
     assert calls[0][0] == "validate"
 
 
-@pytest.mark.parametrize("damage", ["wrong_link", "hidden_first_block", "late_block"])
-def test_rehashed_viewer_is_rejected_before_publication(tmp_path, repo_root, monkeypatch, damage):
-    """Recompute the checksums and pointer so only the viewer check can catch the error."""
+@pytest.fixture(scope="module")
+def full_inputs(repo_root, tmp_path_factory):
+    # Export once. Every damaged generation is checked against the same fresh records.
+    inputs = tmp_path_factory.mktemp("map") / "inputs.jsonl"
+    receipt = site.export_inputs(repo_root, inputs)
+
+    def export(_root, destination):
+        destination.write_bytes(inputs.read_bytes())
+        return receipt
+
+    return export
+
+
+@pytest.mark.parametrize("damage", [
+    "template", "noscript", "nomodule", "late_block", "repeated_attribute", "wrong_link",
+    "hidden_first_block", "missing", "duplicate", "missing_reader", "wrong_title", "crlf", "wrong_points",
+    "malformed", "unclosed", "wrong_type", "repeated_type",
+])
+def test_rehashed_viewer_is_rejected_before_publication(
+    tmp_path, repo_root, monkeypatch, full_inputs, damage,
+):
+    """Even a self-consistent manifest cannot authorize a different viewer or different records."""
     pipeline = site.load_pipeline(repo_root)
     original = pipeline.current_bundle(repo_root / "data/text_map")
-    points = json.loads((original / "points.json").read_text())
-    html = (original / "index.html").read_text()
+    points = json.loads((original / "points.json").read_bytes())
+    html = (original / "index.html").read_text(encoding="utf-8")
     start = html.index('<script id="points"')
     end = html.index("</script>", start) + len("</script>")
     block = html[start:end]
     wrong = block.replace(points[0]["page"], points[1]["page"], 1)
-    if damage == "hidden_first_block":
-        # Browsers keep the first id. Converting attributes to a dict keeps the last.
-        hidden = wrong.replace('id="points"', 'id="points" ID="ignored"')
-        changed = html[:start] + hidden + html[start:]
+    if damage in ("template", "noscript"):
+        changed = html.replace(block, f"<{damage}>{block}</{damage}>")
+    elif damage == "nomodule":
+        changed = html.replace("<script>", "<script nomodule>")
     elif damage == "late_block":
-        changed = (html[:start] + html[end:]).replace("</html>", block + "</html>")
+        changed = html.replace(block, "").replace("</html>", block + "</html>")
+    elif damage == "repeated_attribute":
+        changed = html.replace('id="points"', 'id="points" lang="en" LANG="de"')
+    elif damage == "wrong_link":
+        changed = html.replace(block, wrong)
+    elif damage == "hidden_first_block":
+        changed = html.replace(block, wrong.replace('id="points"', 'id="points" ID="ignored"') + block)
+    elif damage == "missing":
+        changed = html.replace(block, "")
+    elif damage == "duplicate":
+        changed = html.replace(block, block * 2)
+    elif damage == "malformed":
+        changed = html.replace(block, block.replace("[", "broken", 1))
+    elif damage == "unclosed":
+        changed = html.replace("</script>", "", 1)
+    elif damage == "wrong_type":
+        changed = html.replace("application/json", "text/plain", 1)
+    elif damage == "repeated_type":
+        changed = html.replace('id="points"', 'type="text/plain" id="points"')
+    elif damage == "missing_reader":
+        changed = html[:end] + "</html>"
+    elif damage == "wrong_title":
+        changed = pipeline.render_html("Different title", points, len(points))
+    elif damage == "crlf":
+        changed = html.replace("\n", "\r\n")
     else:
-        changed = html[:start] + wrong + html[end:]
+        assert damage == "wrong_points"
+        points[0]["label"] += " changed"
+        changed = pipeline.render_html("CellStructureMech · BGE-large / PaCMAP", points, len(points))
     assert changed != html
-    manifest = json.loads((original / "manifest.json").read_text())
-    manifest["files"]["index.html"] = hashlib.sha256(changed.encode()).hexdigest()
+    files = {"points.json": pipeline.canonical(points) + b"\n", "index.html": changed.encode("utf-8")}
+    manifest = json.loads((original / "manifest.json").read_bytes())
+    manifest["files"] = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     source = tmp_path / "data/text_map"
     bundle = source / pipeline.manifest_identity(manifest)
     pipeline.atomic_json(bundle / "manifest.json", manifest)
-    (bundle / "points.json").write_bytes((original / "points.json").read_bytes())
-    (bundle / "index.html").write_text(changed)
+    for name, data in files.items():
+        (bundle / name).write_bytes(data)
     pipeline.atomic_json(
         source / "current.json",
         {"bundle": bundle.name, "manifest_sha256": pipeline.digest_file(bundle / "manifest.json")},
@@ -173,45 +219,11 @@ def test_rehashed_viewer_is_rejected_before_publication(tmp_path, repo_root, mon
     assert pipeline.current_bundle(source) == bundle
     assert pipeline.validate_bundle(bundle) == manifest
     configure(tmp_path, "true")
-    export = site.export_inputs
-    monkeypatch.setattr(site, "export_inputs", lambda root, output: export(repo_root, output))
-    monkeypatch.setattr(site, "load_pipeline", lambda root: pipeline)
-    with pytest.raises(ValueError, match="viewer"), site.prepare_text_map(tmp_path):
+    monkeypatch.setattr(site, "export_inputs", full_inputs)
+    monkeypatch.setattr(site, "load_pipeline", lambda root, **kwargs: pipeline)
+    reason = "map records differ" if damage == "wrong_points" else "viewer"
+    with pytest.raises(ValueError, match=reason), site.prepare_text_map(tmp_path):
         pass
-
-
-@pytest.mark.parametrize("damage", [
-    "missing", "duplicate", "malformed", "unclosed", "wrong_type",
-    "repeated_type", "repeated_other_attribute", "missing_reader",
-])
-def test_viewer_requires_one_complete_json_payload(tmp_path, monkeypatch, damage):
-    pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
-    viewer = pipeline.current_bundle(tmp_path / "data/text_map") / "index.html"
-    html = viewer.read_text()
-    viewer.write_text({
-        "missing": html.replace('id="points"', 'id="other"'),
-        "duplicate": html * 2,
-        "malformed": html.replace("[", "broken"),
-        "unclosed": html.replace("</script>", "", 1),
-        "repeated_type": html.replace('id="points"', 'type="text/plain" id="points"'),
-        "repeated_other_attribute": html.replace('id="points"', 'id="points" lang="en" LANG="de"'),
-        "missing_reader": html.removesuffix(READER),
-        "wrong_type": html.replace("application/json", "text/plain"),
-    }[damage])
-    with pytest.raises(ValueError, match="viewer"), site.prepare_text_map(tmp_path):
-        pass
-
-
-def test_viewer_compares_decoded_json_including_escaped_text(tmp_path, monkeypatch):
-    pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
-    bundle = pipeline.current_bundle(tmp_path / "data/text_map")
-    (bundle / "points.json").write_text('[{"label":"A&B < C", "x":1}]')
-    (bundle / "index.html").write_text(
-        r'<script type="application/json" id="points">[{"x":1,"label":"A\u0026B \u003c C"}]</script>'
-        + READER
-    )
-    with site.prepare_text_map(tmp_path) as ready:
-        assert ready is not None
 
 
 def test_legacy_encoder_cannot_be_published_as_the_common_space(tmp_path, monkeypatch):
@@ -479,6 +491,14 @@ def test_size_check_counts_the_assembled_site_and_the_source_bundle_once_each(tm
         site.check_publication_size(tmp_path, pages, limit=9)
     with pytest.raises(ValueError, match="file limit"):
         site.check_publication_size(tmp_path, pages, file_limit=4)
+
+
+def test_publication_uses_the_pinned_pipeline_even_with_a_refresh_override(monkeypatch, repo_root, tmp_path):
+    other = tmp_path / "other.py"
+    other.write_text("raise AssertionError('publication loaded the refresh override')")
+    monkeypatch.setenv("CLAW_EMBEDDING_PIPELINE", str(other))
+    with site.prepare_text_map(repo_root) as ready:
+        assert ready is not None
 
 
 def test_checkout_validates_published_map_without_external_runtime(monkeypatch, repo_root):

@@ -9,8 +9,8 @@ Both text maps use the same description builder. To inspect the complete ordered
 The checkout includes [the CLAW pipeline](../scripts/embedding_pipeline.py).
 The renderer and CI use its standard-library validation and staging code.
 They need no model weights, inference libraries, external CLAW checkout or
-`CLAW_EMBEDDING_PIPELINE` setting. The optional override selects a different
-local pipeline explicitly.
+`CLAW_EMBEDDING_PIPELINE` setting. The optional override selects a local
+pipeline for refresh. Publication always uses the pinned copy in this checkout.
 
 | Validator provenance | Value |
 | --- | --- |
@@ -43,7 +43,13 @@ After the trial passes, repeat the same command with `--full`. The complete run 
 
 Set `enabled: true` in `conf/text_map.yaml` only with a checked full generation. Run `just text-map-check`, `just render` and `just render-check`. Rendering needs no inference libraries.
 
-It validates fresh full-corpus inputs, the approved encoder and projection, the active generation, each record destination and the branch-root publication budget before replacing the site. The viewer must have exactly one JSON script with `id="points"`, before the inline script that reads it. Repeated HTML attributes are rejected, including mixed-case duplicates. The renderer compares the decoded rows in order with `points.json`. It rejects a mismatch even if both file hashes and the generation pointer are current. Only the verified HTML, points and manifest enter the new route. Leave the switch off when a real generation is unavailable.
+Before publication, the pipeline compares the ordered points with fresh
+full-corpus inputs and checks the encoder, projection and active generation.
+The saved `index.html` must match the pinned renderer's UTF-8 output byte for
+byte, using `points.json`, the full record count and the fixed title
+`CellStructureMech · BGE-large / PaCMAP`. Recomputing checksums cannot authorize
+an edited viewer. Only the verified HTML, points and manifest enter the route.
+The build also checks every destination and the branch-root size budget.
 
 The renderer builds the entire site in a temporary directory beside the
 destination. It checks the finished tree and rechecks the generation pointer
