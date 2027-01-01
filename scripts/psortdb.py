@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import plistlib
 import sys
@@ -29,7 +30,7 @@ from pathlib import Path
 import yaml
 
 from cellstructuremech.curate.curation_event import record_curation_event
-from cellstructuremech.ingest import get_bytes, get_json, upsert
+from cellstructuremech.ingest import get_bytes, get_json, json_object, uniprot_names, upsert
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
     write_validated_structure,
@@ -200,45 +201,26 @@ def select_target(rows: list[dict], target: Target = TARGET) -> dict:
 
 
 def validate_uniprot(payload: dict, target: Target = TARGET) -> str:
-    if not isinstance(payload, dict):
-        raise ValueError("UniProt response is not an object")
+    payload = json_object(payload, "UniProt response")
     if payload.get("primaryAccession") != target.accession:
         raise ValueError("UniProt accession identity changed")
     if payload.get("entryType") != "UniProtKB reviewed (Swiss-Prot)":
         raise ValueError(f"UniProtKB:{target.accession} is not reviewed")
-    organism = payload.get("organism") or {}
-    if not isinstance(organism, dict) or organism.get("taxonId") != target.taxon_id:
+    organism = json_object(payload.get("organism"), "UniProt organism")
+    if organism.get("taxonId") != target.taxon_id:
         raise ValueError(f"UniProtKB:{target.accession} taxon changed")
-    genes = payload.get("genes") or []
-    primary_gene = (
-        ((genes[0].get("geneName") or {}).get("value"))
-        if isinstance(genes, list) and genes and isinstance(genes[0], dict)
-        else None
-    )
+    primary_gene, label = uniprot_names(payload)
     if primary_gene != target.gene_symbol:
         raise ValueError(f"UniProtKB:{target.accession} primary gene changed")
-    description = payload.get("proteinDescription") or {}
-    if not isinstance(description, dict):
-        raise ValueError(f"UniProtKB:{target.accession} protein description changed")
-    recommended_name = description.get("recommendedName") or {}
-    if not isinstance(recommended_name, dict):
-        raise ValueError(f"UniProtKB:{target.accession} recommended name changed")
-    recommended = recommended_name.get("fullName") or {}
-    if not isinstance(recommended, dict):
-        raise ValueError(f"UniProtKB:{target.accession} recommended name changed")
-    label = recommended.get("value")
     if label != "Spore coat morphogenetic protein CotE":
         raise ValueError(f"UniProtKB:{target.accession} recommended name changed")
     return label
 
 
 def validate_pubmed(payload: dict, target: Target = TARGET) -> None:
-    if not isinstance(payload, dict):
-        raise ValueError("PubMed response is not an object")
-    result = payload.get("result")
-    item = result.get(str(target.pmid)) if isinstance(result, dict) else None
-    if not isinstance(item, dict):
-        raise ValueError(f"PMID:{target.pmid} did not resolve")
+    payload = json_object(payload, "PubMed response")
+    result = json_object(payload.get("result"), "PubMed result")
+    item = json_object(result.get(str(target.pmid)), f"PubMed entry {target.pmid}")
     if item.get("uid") != str(target.pmid) or item.get("title") != target.pubmed_title:
         raise ValueError(f"PMID:{target.pmid} identity or title changed")
 
@@ -390,7 +372,14 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(args.record, apply=args.apply)
-    except (OSError, KeyError, TypeError, ValueError, plistlib.InvalidFileException) as exc:
+    except (
+        OSError,
+        http.client.HTTPException,
+        KeyError,
+        TypeError,
+        ValueError,
+        plistlib.InvalidFileException,
+    ) as exc:
         print(f"PSORTdb import refused: {exc}", file=sys.stderr)
         return 2
 

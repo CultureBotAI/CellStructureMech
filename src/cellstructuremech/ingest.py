@@ -54,6 +54,30 @@ def json_object_list(value: object, label: str, *, optional: bool = False) -> li
     return value
 
 
+def json_string_list(value: object, label: str, *, optional: bool = False) -> list[str]:
+    if optional and value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{label} must be a JSON array of strings")
+    return value
+
+
+def uniprot_names(payload: dict) -> tuple[str, str]:
+    """Read the primary gene and recommended protein name from a UniProt response."""
+    genes = json_object_list(payload.get("genes"), "UniProt genes")
+    if not genes:
+        raise ValueError("UniProt response has no primary gene")
+    primary = json_object(genes[0].get("geneName"), "UniProt geneName").get("value")
+    description = json_object(payload.get("proteinDescription"), "UniProt proteinDescription")
+    recommended = json_object(description.get("recommendedName"), "UniProt recommendedName")
+    label = json_object(recommended.get("fullName"), "UniProt fullName").get("value")
+    if not isinstance(primary, str) or not primary.strip():
+        raise ValueError("UniProt response has no primary gene name")
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError("UniProt response has no recommended protein name")
+    return primary, label
+
+
 def post_json(url: str, payload: dict) -> dict:
     """POST JSON to one public API with the repository's standard transport."""
     request = urllib.request.Request(

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import re
 import sys
 from pathlib import Path
@@ -26,7 +27,14 @@ from pathlib import Path
 import yaml
 
 from cellstructuremech.curate.curation_event import record_curation_event
-from cellstructuremech.ingest import get_json, require_record_taxon, upsert
+from cellstructuremech.ingest import (
+    get_json,
+    json_object,
+    json_object_list,
+    json_string_list,
+    require_record_taxon,
+    upsert,
+)
 from cellstructuremech.validation.write_validated import ValidationFailedError, write_validated_structure
 
 API = "https://www.ebi.ac.uk/intact/complex-ws/complex"
@@ -48,7 +56,7 @@ def normalize_stoichiometry(value: str | None) -> str | None:
 
 def participant_curie(participant: dict) -> str:
     identifier = participant.get("identifier")
-    if not identifier:
+    if not isinstance(identifier, str) or not identifier:
         raise ValueError("Complex Portal participant has no identifier")
     if ":" in identifier:
         return identifier
@@ -65,6 +73,9 @@ def participant_curie(participant: dict) -> str:
 
 
 def normalize_participant(participant: dict) -> dict:
+    for key in ("name", "description", "interactorType", "interactorAC"):
+        if participant.get(key) is not None and not isinstance(participant[key], str):
+            raise ValueError(f"Complex Portal participant {key} must be a string")
     entry = {
         "participant_id": participant_curie(participant),
         "label": participant.get("description") or participant.get("name") or participant["identifier"],
@@ -82,6 +93,7 @@ def normalize_participant(participant: dict) -> dict:
 
 
 def normalize_entry(payload: dict, *, retrieved_on: str, scope_note: str) -> dict:
+    payload = json_object(payload, "Complex Portal entry")
     accession = payload.get("complexAc")
     if not isinstance(accession, str) or not ACCESSION.fullmatch(accession):
         raise ValueError(f"source did not return a primary CPX accession: {accession!r}")
@@ -90,7 +102,8 @@ def normalize_entry(payload: dict, *, retrieved_on: str, scope_note: str) -> dic
     if not match:
         raise ValueError(f"unrecognized Complex Portal species: {species!r}")
     taxon_label, taxon_number = match.groups()
-    participants = [normalize_participant(item) for item in payload.get("participants") or []]
+    items = json_object_list(payload.get("participants"), "Complex Portal participants")
+    participants = [normalize_participant(item) for item in items]
     if not participants:
         raise ValueError(f"{accession} has no participants")
     ids = [item["participant_id"] for item in participants]
@@ -106,10 +119,17 @@ def normalize_entry(payload: dict, *, retrieved_on: str, scope_note: str) -> dic
         "taxon_id": f"NCBITaxon:{taxon_number}",
         "taxon_label": taxon_label.strip(),
     }
-    assemblies = payload.get("complexAssemblies") or []
+    assemblies = json_string_list(
+        payload.get("complexAssemblies"), "Complex Portal assemblies", optional=True
+    )
     if assemblies:
         entry["assembly"] = "; ".join(assemblies)
-    evidence = payload.get("evidenceType") or {}
+    evidence = payload.get("evidenceType")
+    evidence = {} if evidence is None else json_object(evidence, "Complex Portal evidenceType")
+    if payload.get("name") is not None and not isinstance(payload["name"], str):
+        raise ValueError("Complex Portal name must be a string")
+    if evidence.get("description") is not None and not isinstance(evidence["description"], str):
+        raise ValueError("Complex Portal evidence description must be a string")
     if re.fullmatch(r"ECO:[0-9]+", evidence.get("identifier", "")):
         entry["evidence_code"] = evidence["identifier"]
     entry["participants"] = participants
@@ -138,7 +158,7 @@ def main() -> int:
     if not ACCESSION.fullmatch(args.accession):
         parser.error("--accession must be an exact CPX-N identifier")
     try:
-        payload = get_json(f"{API}/{args.accession}")
+        payload = json_object(get_json(f"{API}/{args.accession}"), "Complex Portal response")
         if payload.get("complexAc") != args.accession:
             raise ValueError(
                 f"requested {args.accession}, accession endpoint returned {payload.get('complexAc')!r}"
@@ -150,7 +170,7 @@ def main() -> int:
             raise ValueError(f"expected {args.taxon}, source entry is {entry['taxon_id']}")
         record = yaml.safe_load(args.record.read_text(encoding="utf-8"))
         require_record_taxon(record, entry["taxon_id"])
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"Complex Portal import refused: {exc}", file=sys.stderr)
         return 2
 

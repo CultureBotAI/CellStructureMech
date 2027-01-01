@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
+import io
 import json
 import re
 import sys
@@ -23,10 +25,13 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import yaml
+from PIL import Image
 
 from cellstructuremech.curate.curation_event import record_curation_event
 from cellstructuremech.ingest import (
     get_bytes,
+    json_object,
+    json_object_list,
     require_record_taxon,
     sha256,
     upsert,
@@ -109,11 +114,18 @@ class JsonLdParser(HTMLParser):
 def json_ld_datasets(html: bytes) -> list[dict]:
     parser = JsonLdParser()
     parser.feed(html.decode("utf-8"))
+    parser.close()
+    if parser._in_json_ld:
+        raise ValueError("incomplete CIL JSON-LD script")
     datasets: list[dict] = []
     for block in parser.blocks:
         value = json.loads(block)
         values = value if isinstance(value, list) else [value]
-        datasets.extend(item for item in values if isinstance(item, dict) and item.get("@type") == "Dataset")
+        for item in json_object_list(values, "CIL JSON-LD"):
+            if item.get("@type") == "Dataset":
+                if not isinstance(item.get("name"), str):
+                    raise ValueError("CIL Dataset name must be a string")
+                datasets.append(item)
     if not datasets:
         raise ValueError("landing page contains no Dataset JSON-LD")
     return datasets
@@ -153,11 +165,18 @@ def item_metadata(html: bytes, accession: str) -> dict:
             f"CIL:{accession} DOI mismatch: expected {expected_doi!r}, got {metadata.get('identifier')!r}"
         )
 
-    image_urls = {
-        item["image"]["url"]
-        for item in matching
-        if isinstance(item.get("image"), dict) and item["image"].get("url")
-    }
+    if not isinstance(metadata.get("license"), str):
+        raise ValueError("CIL licence must be a URL string")
+    if not isinstance(metadata.get("description", ""), str):
+        raise ValueError("CIL description must be a string")
+    image_urls = set()
+    for item in matching:
+        if "image" in item:
+            image = json_object(item["image"], "CIL image")
+            url = image.get("url")
+            if not isinstance(url, str) or not url:
+                raise ValueError("CIL image URL must be a nonempty string")
+            image_urls.add(url)
     if len(image_urls) != 1:
         raise ValueError(f"expected one preview URL for CIL:{accession}; found {len(image_urls)}")
     metadata["preview_url"] = image_urls.pop()
@@ -285,6 +304,12 @@ def ingest(args: argparse.Namespace) -> int:
     licence_from_url(metadata["license"])
     download_url, _ = preview_url(metadata, args.accession)
     image_bytes = get_bytes(download_url)
+    # A short response can retain its file signature. Decode before planning any write.
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as preview:
+            preview.load()
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("unreadable or incomplete CIL preview") from exc
     image = build_image(
         metadata,
         image_bytes,
@@ -338,7 +363,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return ingest(args)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"Cell Image Library import refused: {exc}", file=sys.stderr)
         return 2
 
