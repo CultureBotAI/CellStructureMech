@@ -213,7 +213,7 @@ def article_xml(metadata: dict) -> tuple[ET.Element, str]:
         kind = node.get("pub-id-type", "").strip().lower()
         value = text_content(node)
         if kind in {"pmc", "pmcid", "pmc-uid"}:
-            if value.removeprefix("PMC") not in {pmcid[3:], accession[3:]}:
+            if value.upper().removeprefix("PMC") not in {pmcid[3:], accession[3:]}:
                 raise ValueError(f"JATS {kind} {value!r} disagrees with {accession}")
         elif (
             kind in {"pmid", "doi"}
@@ -260,7 +260,15 @@ def article_authors(root: ET.Element) -> str:
 
 
 def media_object(metadata: dict, href: str) -> tuple[str, str | None]:
-    target = Path(href).name
+    # A relative filename has no article identity. Check any explicit versioned
+    # directory before a same-named object in the requested article can match.
+    path = Path(urllib.parse.urlsplit(href).path)
+    accession = f"{metadata['pmcid']}.{metadata['version']}"
+    for directory in path.parts[:-1]:
+        name = urllib.parse.unquote(directory).upper()
+        if re.fullmatch(r"PMC[0-9]+\.[0-9]+", name) and name != accession:
+            raise ValueError(f"JATS graphic directory {name} disagrees with {accession}")
+    target = path.name
     matches = []
     for uri in json_string_list(metadata.get("media_urls"), "PMC media_urls"):
         url, expected_md5 = s3_https_url(uri)

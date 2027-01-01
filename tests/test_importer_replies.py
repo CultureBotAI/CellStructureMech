@@ -483,3 +483,24 @@ def test_pmc_ranked_sample_allows_unavailable_article(monkeypatch, capsys):
     assert pmc.main() == 0
     out = capsys.readouterr()
     assert "unavailable=1" in out.out and "ranked sample" in out.err
+
+
+@pytest.mark.parametrize("href,ok", [
+    ("fig1.jpg", True),
+    ("./fig1.jpg", True),
+    ("https://pmc-oa-opendata.s3.amazonaws.com/PMC123.2/fig1.jpg", True),
+    ("https://pmc-oa-opendata.s3.amazonaws.com/PMC999.1/fig1.jpg", False),
+    ("https://pmc-oa-opendata.s3.amazonaws.com/PMC123.1/fig1.jpg", False),
+    ("s3://pmc-oa-opendata/PMC999.2/fig1.jpg", False),
+])
+def test_pmc_graphic_address_matches_article(run, href, ok):
+    xml = articles.XML.replace(b"fig1.jpg", href.encode())
+    replies = pmc_replies(xml=xml)
+    run(pmc, replies, args=PMC_ARGS, ok=ok)
+
+
+@pytest.mark.parametrize("value,ok", [("pmc123", True), ("pmc123.2", True), ("pmc123.1", False)])
+def test_pmc_jats_prefix_case_preserves_version_check(run, value, ok):
+    node = f'<article-id pub-id-type="pmcid">{value}</article-id>'.encode()
+    xml = articles.XML.replace(b"<article-meta>", b"<article-meta>" + node)
+    run(pmc, pmc_replies(xml=xml), args=PMC_ARGS, ok=ok)
