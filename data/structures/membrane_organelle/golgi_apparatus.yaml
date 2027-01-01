@@ -42,6 +42,12 @@ curation_history:
   changes: Updated golgi_snare_trafficking_machinery component_type from PROTEIN to
     PROTEIN_COMPLEX for the Sed5-containing cis-Golgi SNARE complex (#2462).
   llm_assisted: true
+- timestamp: '2027-01-01T23:07:59Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2705 Separated Golgi SNARE transport functions from marker imaging and
+    models of resident protein recycling.'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -143,9 +149,15 @@ components:
   role: Membrane-fusion machinery that helps organize vesicular traffic to and from
     Golgi cisternae.
   evidence:
-  - reference: DOI:10.1016/j.ceb.2014.04.010
-    notes: Papanikou and Glick 2014 review Golgi identity as depending on vesicle
-      capture and fusion machinery, including SNARE pairing.
+  - reference: UniProtKB:Q01590
+    notes: Sed5 is a target SNARE involved in traffic between the endoplasmic reticulum
+      and the Golgi in budding yeast.
+  - reference: UniProtKB:Q08144
+    notes: Tlg2 acts as a target SNARE in transport from endosomes to the late Golgi.
+  - reference: UniProtKB:P22214
+    notes: Sec22 participates in vesicle targeting and fusion on routes between the
+      endoplasmic reticulum and the Golgi. These examples represent several trafficking
+      routes.
   gene_symbols:
   - SED5
   - TLG2
@@ -301,12 +313,16 @@ causal_graphs:
   - subject: golgi_snare_trafficking_machinery
     predicate: supports
     object: early_to_late_cisternal_maturation
-    description: Golgi identity and maturation depend on vesicle capture and fusion
-      machinery such as SNAREs.
+    description: Golgi SNAREs support vesicle traffic during cisternal maturation.
+      In budding yeast, Sed5 marks an early stage of this transition.
     evidence:
-    - reference: DOI:10.1016/j.ceb.2014.04.010
-      notes: Papanikou and Glick 2014 review SNARE cycling as part of the mechanism
-        that maintains Golgi compartment identity.
+    - reference: DOI:10.1038/nature04737
+      notes: Matsuura-Tokita et al. followed the change from the early SNARE marker
+        Sed5 to the late marker Sec7 in individual yeast cisternae. The imaging establishes
+        marker succession.
+    - reference: UniProtKB:Q01590
+      notes: The Sed5 function annotation supports its role in ER-to-Golgi traffic.
+        A requirement for maturation cannot be inferred from marker imaging alone.
   - subject: golgi_cisterna
     predicate: undergoes
     object: early_to_late_cisternal_maturation
@@ -338,7 +354,10 @@ discussions:
     cohorts.
   evidence:
   - reference: DOI:10.1016/j.ceb.2014.04.010
-    notes: Papanikou and Glick 2014 review Golgi resident enzyme and SNARE cycling
-      models.
+    notes: Papanikou and Glick review Golgi compartment identity and models for recycling
+      resident proteins.
+  - reference: DOI:10.1038/nature04717
+    notes: Losev et al. followed the Golgi SNARE Gos1 as a marker in living yeast
+      and discussed possible recycling routes for SNAREs.
   posed_by: codex
   posed_date: '2026-09-11'
