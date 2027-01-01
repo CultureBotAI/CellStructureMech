@@ -16,6 +16,7 @@ REQUIRED = {
     "index.html",
     "pages/browse.html",
     "pages/corpus.json",
+    "pages/data/sequence_map.json",
     "pages/data/structure_text_map.json",
     "pages/data/structure_text_neighbors.json",
     "pages/index.html",
@@ -52,6 +53,9 @@ class Links(HTMLParser):
         path = unquote(parsed.path)
         if not path:
             return
+        # A missing URL can be arbitrarily deep. Relative assets would resolve under it.
+        if self.name == "404.html" and not parsed.netloc and not path.startswith(MOUNT):
+            raise SystemExit(f"404.html needs a site-root path for {path}")
         if path.startswith("/"):
             if not path.startswith(MOUNT):
                 return
@@ -80,12 +84,12 @@ def stage(out: Path | None) -> None:
     selected = {
         name for name in tracked
         if name.startswith("pages/") and not any(p.startswith(".") for p in name.split("/"))
-        # The sequence viewer embeds the full payload. A new link must fail the check.
-        and name != "pages/data/sequence_map.json"
     }
     if missing := REQUIRED - tracked:
         raise SystemExit(f"missing tracked site files {sorted(missing)}")
     selected.update(REQUIRED)
+    if "404.html" in tracked:
+        selected.add("404.html")
     for name in sorted(selected):
         if name.endswith(".html"):
             parser = Links(name, selected, tracked)
