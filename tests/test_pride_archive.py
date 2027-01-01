@@ -9,12 +9,22 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import http.client
+from functools import partial
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
+import yaml
 
 from scripts import pride_archive as pride
+from tests.adapter_cli import run_cli
 
+TAXON_XML = (
+    b'<?xml version="1.0" ?><TaxaSet><Taxon><TaxId>135461</TaxId>'
+    b"<ScientificName>Bacillus subtilis subsp. subtilis</ScientificName>"
+    b"<ParentTaxId>1423</ParentTaxId><Rank>subspecies</Rank></Taxon></TaxaSet>"
+)
 TARGET = pride.TARGETS[0]
 SENTINELS = ("SENTINEL-CONTACT-NAME", "SENTINEL-REPOSITORY-DESCRIPTION", "SENTINEL-FILE-URI")
 PAGE = Path(__file__).resolve().parents[1] / "pages" / "structures" / "spore" / "endospore_coat.html"
@@ -305,15 +315,67 @@ def test_a_deposit_taxon_equal_to_the_record_taxon_needs_no_parent_link():
 
 
 def test_fetch_taxon_parses_ncbi_efetch(monkeypatch):
-    xml = (
-        b'<?xml version="1.0" ?><TaxaSet><Taxon><TaxId>135461</TaxId>'
-        b"<ScientificName>Bacillus subtilis subsp. subtilis</ScientificName>"
-        b"<ParentTaxId>1423</ParentTaxId><Rank>subspecies</Rank></Taxon></TaxaSet>"
-    )
-    monkeypatch.setattr(pride, "get_bytes", lambda _url: xml)
+    monkeypatch.setattr(pride, "get_bytes", lambda _url: TAXON_XML)
     assert pride.fetch_taxon(135461) == ("Bacillus subtilis subsp. subtilis", 1423)
     with pytest.raises(ValueError, match="exactly taxon"):
         pride.fetch_taxon(1423)
+
+
+@pytest.fixture
+def cli_record(tmp_path, monkeypatch):
+    path = tmp_path / "coat.yaml"
+    doc = dict(
+        record(), label="test coat", definition="Test structure.", definition_source=TARGET.record_id,
+        structure_category="SPORE", structure_kind="ENVELOPE_LAYER", mapping_status="PROPOSED",
+    )
+    doc["canonical_examples"][0].update(taxon_label="test taxon", reference=TARGET.record_id)
+    path.write_text(yaml.safe_dump(doc), encoding="utf-8")
+
+    monkeypatch.setattr(pride, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(pride, "load_records", partial(pride.load_records, tmp_path))
+    provider = Mock(return_value=proxi())
+    monkeypatch.setattr(pride, "get_json", provider)
+    monkeypatch.setattr(pride, "get_bytes", Mock(return_value=TAXON_XML))
+    return path, provider
+
+
+def test_cli_default_dry_run_then_apply(cli_record, capsys):
+    path, _provider = cli_record
+    original = path.read_bytes()
+    status, out, err = run_cli(pride, capsys)
+    assert status == 0 and not err
+    assert "dry run" in out and TARGET.accession in out
+    assert path.read_bytes() == original
+
+    status, out, err = run_cli(pride, capsys, "--apply")
+    assert status == 0 and not err
+    assert "wrote 1 dataset reference" in out
+    written = path.read_bytes()
+    assert written != original
+    doc = yaml.safe_load(written)
+    assert [ds["accession"] for ds in doc.pop("datasets")] == [TARGET.accession]
+    assert [event["action"] for event in doc.pop("curation_history")] == ["ADD_PROTEOMICS_DATASET"]
+    assert doc == yaml.safe_load(original)
+
+
+@pytest.mark.parametrize(("failure", "expected_status", "diagnostic"), [
+    ("provider", 2, "PRIDE Archive import refused"),
+    ("validation", 1, "validation failed"),
+])
+def test_cli_apply_refusals_leave_bytes_untouched(cli_record, capsys, failure, expected_status, diagnostic):
+    path, provider = cli_record
+    if failure == "provider":
+        provider.side_effect = http.client.IncompleteRead(b"")
+    else:
+        invalid = yaml.safe_load(path.read_bytes())
+        del invalid["definition"]
+        path.write_text(yaml.safe_dump(invalid), encoding="utf-8")
+    original = path.read_bytes()
+    status, out, err = run_cli(pride, capsys, "--apply")
+    assert status == expected_status
+    assert diagnostic in err and "Traceback" not in err
+    assert "wrote" not in out
+    assert path.read_bytes() == original
 
 
 def test_committed_page_shows_the_reference_and_its_boundaries():
