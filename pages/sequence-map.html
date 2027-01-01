@@ -172,10 +172,10 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
         entry.textContent = p.id;
         cell(row, entry);
       } else {
-        cell(row, p.id);
+        cell(row, p.id || 'Accession unavailable');
       }
       cell(row, p.organism || '');
-      cell(row, String(p.length));
+      cell(row, String(p.length ?? 'Unknown'));
       cell(row, readable(p.primary_group));
       cell(row, p.primary_role_label || p.primary_role || '');
       var records = cell(row, '');
@@ -361,7 +361,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
   }
 
   function extUrl(id) {
-    if (id.indexOf('UniProtKB:') === 0) {
+    if (typeof id === 'string' && /^UniProtKB:[A-Za-z0-9_-]+$/.test(id)) {
       return 'https://www.uniprot.org/uniprotkb/' + id.slice('UniProtKB:'.length) + '/entry';
     }
     return '';
@@ -382,7 +382,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       '<h2>' + (url ? '<a href="' + esc(url) + '">' + esc(p.id) + '</a>' : esc(p.id)) + ' — ' + esc(p.label) + '</h2>' +
       '<p class="meta">' +
         (p.organism ? 'Organism: <em>' + esc(p.organism) + '</em> · ' : '') +
-        'Length: ' + esc(p.length) + ' aa (' + esc(p.length_bin) + ') · ' +
+        'Length: ' + esc(p.length ?? 'Unknown') + ' aa (' + esc(p.length_bin) + ') · ' +
         'Primary category: <strong>' + esc(readable(p.primary_group)) + '</strong> · ' +
         'Role: ' + esc(p.primary_role_label || p.primary_role) +
       '</p>' +

@@ -24,7 +24,7 @@
 <h1>Text embedding map</h1>
 <p class="definition">An exploratory semantic view of the corpus. Each point embeds the record's
 definition, canonical components, functions, taxonomic scope, and physical-property context.</p>
-<p class="meta">The committed sentence-transformers/all-MiniLM-L6-v2 vectors are projected with PCA after unit normalization.
+<p class="meta">The committed sentence-transformers/all-MiniLM-L6-v2 vectors are projected into two dimensions (PCA of unit-normalized embeddings).
 Two-dimensional distance is lossy; use cosine neighbours for the full-vector comparison.</p>
 
 <div class="page-with-sidebar">
@@ -111,7 +111,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   const recordSelect = document.getElementById("map-record");
   const legend = document.getElementById("map-legend");
   const count = document.getElementById("map-count");
-  const readable = value => value.toLowerCase().replaceAll("_", " ");
+  const readable = value => (value || "Unspecified").toLowerCase().replaceAll("_", " ");
   let selected = "";
   Promise.all([
     fetch("data/structure_text_map.json").then(r => r.json()),
@@ -139,11 +139,11 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
 
     function show(record) {
       selected = record.identifier;
-      const nearest = neighborById[record.identifier].neighbors;
+      const nearest = (record.identifier && neighborById[record.identifier]?.neighbors) || [];
       details.replaceChildren();
       const heading = document.createElement("h2");
-      const link = document.createElement("a");
-      link.href = record.page;
+      const link = document.createElement(record.page ? "a" : "span");
+      if (record.page) link.href = record.page;
       link.textContent = record.label;
       heading.appendChild(link);
       details.appendChild(heading);
@@ -157,11 +157,11 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       const list = document.createElement("ol");
       nearest.forEach(item => {
         const row = document.createElement("li");
-        const target = map.records.find(r => r.identifier === item.identifier);
-        const targetLink = document.createElement("a");
-        targetLink.href = target.page;
+        const target = item.identifier && map.records.find(r => r.identifier === item.identifier);
+        const targetLink = document.createElement(target?.page ? "a" : "span");
+        if (target?.page) targetLink.href = target.page;
         targetLink.textContent = item.label;
-        row.append(targetLink, ` (${item.cosine_similarity.toFixed(3)})`);
+        row.append(targetLink, ` (${item.cosine_similarity?.toFixed(3) ?? "unavailable"})`);
         list.appendChild(row);
       });
       details.appendChild(list);
@@ -174,7 +174,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       const svg = document.createElementNS(ns, "svg");
       svg.setAttribute("viewBox", "0 0 900 520");
       svg.setAttribute("role", "group");
-      svg.setAttribute("aria-label", "PCA projection of structure text embeddings");
+      svg.setAttribute("aria-label", "PCA of unit-normalized embeddings \u00b7 Projection of structure text embeddings");
       const term = query.value.trim().toLowerCase();
       if (window.history && window.history.replaceState) {
         const url = new URL(window.location.href);
@@ -191,8 +191,8 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       matches.forEach(record => {
         const x = scale(record.x, minX, maxX, 95, 805);
         const y = scale(record.y, minY, maxY, 440, 70);
-        const group = document.createElementNS(ns, "a");
-        group.setAttribute("href", record.page);
+        const group = document.createElementNS(ns, record.page ? "a" : "g");
+        if (record.page) group.setAttribute("href", record.page);
         group.setAttribute("aria-label", record.label + " · " + record.identifier);
         group.addEventListener("click", event => { event.preventDefault(); show(record); });
         const circle = document.createElementNS(ns, "circle");
