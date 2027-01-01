@@ -43,6 +43,11 @@ curation_history:
   changes: 'Addressed #2419: Typed causal-graph node ap2_adaptor_complex (GO:0030122)
     as STRUCTURE in endocytic_clathrin_coat_topology.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2879 Added exact component identifiers for clathrin triskelion (GO:0071439).'
+  llm_assisted: true
 parent_structures:
 - GO:0030125
 part_of:
@@ -55,7 +60,7 @@ synonyms:
   source: GO:0030128
 components:
 - component_id: clathrin_triskelion_scaffold
-  label: clathrin triskelion scaffold
+  label: clathrin triskelion
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
@@ -67,10 +72,9 @@ components:
   - reference: GO:0030118
     notes: GO:0030118 defines clathrin coats as polymerized clathrin triskelions linked
       to membranes by adaptor complexes.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The clathrin triskelion is represented here at the source-neutral
-    protein-complex level; no exact Complex Portal, GO, InterPro, Pfam, or NCBIfam
-    CURIE was curated in this pass.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   gene_symbols:
   - CHC1
   - CLC1
@@ -107,6 +111,7 @@ components:
         for gene CLC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: GO:0071439
 - component_id: endocytic_clathrin_adaptors
   label: endocytic clathrin adaptor and cargo-selection factors
   component_type: PROTEIN
@@ -257,6 +262,9 @@ evidence:
 - reference: DOI:10.1016/j.cell.2005.09.024
   notes: Kaksonen, Toret and Drubin 2005, A Modular Design for the Clathrin- and Actin-Mediated
     Endocytosis Machinery, Cell.
+- reference: GO:0071439
+  notes: GO cellular component “clathrin complex” identifies this component. The triskelion
+    is one assembly unit of the clathrin coat.
 causal_graphs:
 - graph_id: endocytic_clathrin_coat_topology
   title: Endocytic clathrin coat is carried by an endocytic vesicle membrane
@@ -269,9 +277,10 @@ causal_graphs:
     cargo cohort, or the actin-driven scission mechanism.
   nodes:
   - node_id: clathrin_triskelion_scaffold
-    label: clathrin triskelion scaffold
-    node_type: GENE_OR_PROTEIN
+    label: clathrin triskelion
+    node_type: STRUCTURE
     component_ref: clathrin_triskelion_scaffold
+    grounding: GO:0071439
   - node_id: endocytic_clathrin_adaptors
     label: endocytic clathrin adaptor and cargo-selection factors
     node_type: GENE_OR_PROTEIN
@@ -373,12 +382,11 @@ causal_graphs:
         endocytic machinery.
 discussions:
 - discussion_id: resolve_endocytic_clathrin_coat_component_groundings
-  prompt: Resolve exact source-neutral groundings for endocytic-vesicle clathrin triskelions
-    and adaptor or cargo-selection factors.
+  prompt: Review the family boundaries of the endocytic clathrin adaptors and cargo-selection
+    factors.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#clathrin_triskelion_scaffold
   - components#endocytic_clathrin_adaptors
   rationale: GO:0030128 exactly grounds the endocytic-vesicle clathrin coat and GO:0030122
     captures its exact AP-2 adaptor-complex part, but this initial pass keeps the
@@ -389,6 +397,9 @@ discussions:
   - reference: GO:0030122
   - reference: GO:0030118
   - reference: DOI:10.1016/j.devcel.2005.04.014
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: keep_endocytic_clathrin_coat_distinct_from_broad

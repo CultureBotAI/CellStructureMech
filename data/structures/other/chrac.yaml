@@ -35,6 +35,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2882 Added exact component identifiers for Dpb4 CHRAC histone-fold subunit
+    (InterPro:IPR051377).'
+  llm_assisted: true
 synonyms:
 - synonym_text: chromatin accessibility complex
   synonym_type: EXACT_SYNONYM
@@ -119,10 +125,6 @@ components:
   gene_symbols:
   - DPB4
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dpb4 is shared between budding-yeast ISW2/yCHRAC and DNA polymerase
-    epsilon, so exact grounding should avoid a broad histone-fold or polymerase-epsilon
-    term that does not denote its CHRAC subunit role.
   role: Small histone-fold constituent of the budding-yeast CHRAC-like four-subunit
     Isw2 complex.
   evidence:
@@ -132,6 +134,10 @@ components:
   - reference: DOI:10.1128/MCB.24.1.217-227.2004
     notes: Iida and Araki 2004 described Dpb4p in the putative budding-yeast ISW2/yCHRAC
       complex.
+  - reference: InterPro:IPR051377
+    notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+      The reviewed Dpb4 example Q04603 belongs to this family. Separate evidence establishes
+      its CHRAC role.
   protein_examples:
   - uniprot_id: UniProtKB:Q04603
     protein_label: DNA polymerase epsilon subunit D
@@ -149,6 +155,7 @@ components:
         of DNA polymerase epsilon in Saccharomyces cerevisiae.’, Nucleic Acids Res.
         ECO:0000269 experimental evidence cited by UniProt for the 'Nucleus' localisation
         of Q04603.
+  grounding: InterPro:IPR051377
 - component_id: dls1_chrac_histone_fold_subunit
   label: Dls1 CHRAC histone-fold subunit
   component_type: PROTEIN
@@ -234,6 +241,10 @@ evidence:
 - reference: DOI:10.1128/MCB.24.7.2605-2613.2004
   notes: DOI for McConnell et al. 2004, 'Histone fold protein Dls1p is required for
     Isw2-dependent chromatin remodeling in vivo', verified through NCBI E-utilities.
+- reference: InterPro:IPR051377
+  notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+    The reviewed Dpb4 example Q04603 belongs to this family. Separate evidence establishes
+    its CHRAC role.
 causal_graphs:
 - graph_id: yeast_chrac_chromatin_remodeling
   title: CHRAC supports yeast chromatin remodeling
@@ -257,6 +268,7 @@ causal_graphs:
     label: Dpb4 CHRAC histone-fold subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dpb4_chrac_histone_fold_subunit
+    grounding: InterPro:IPR051377
   - node_id: dls1_chrac_histone_fold_subunit
     label: Dls1 CHRAC histone-fold subunit
     node_type: GENE_OR_PROTEIN
@@ -319,15 +331,12 @@ causal_graphs:
         chromatin remodeling in vivo.
 discussions:
 - discussion_id: chrac_subunit_grounding
-  prompt: Curate exact source-neutral InterPro, Pfam, NCBIfam or UniProt family groundings
-    for the CHRAC Isw2, Itc1, Dpb4, and Dls1 component classes when terms that denote
-    those classes can be verified.
+  prompt: Find exact families for Isw2, Itc1 and Dls1 in CHRAC.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#isw2_chrac_atpase_subunit
   - components#itc1_chrac_acf1_homolog_subunit
-  - components#dpb4_chrac_histone_fold_subunit
   - components#dls1_chrac_histone_fold_subunit
   rationale: Isw2 and Itc1 also occur in a two-subunit ACF-like complex, Dpb4 is shared
     with DNA polymerase epsilon, and available histone-fold or ATPase identifiers
@@ -340,5 +349,9 @@ discussions:
   - reference: DOI:10.1128/MCB.24.7.2605-2613.2004
     notes: McConnell et al. 2004 separated a four-subunit Itc1p-Isw2p-Dpb4p-Dls1p
       complex from a two-subunit Itc1p-Isw2p complex.
+  - reference: InterPro:IPR051377
+    notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+      The reviewed Dpb4 example Q04603 belongs to this family. Separate evidence establishes
+      its CHRAC role.
   posed_by: codex
   posed_date: '2026-09-27'

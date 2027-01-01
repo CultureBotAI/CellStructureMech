@@ -34,6 +34,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2881 Added exact component identifiers for clathrin heavy chain (InterPro:IPR016341),
+    clathrin light chain (InterPro:IPR000996).'
+  llm_assisted: true
 parent_structures:
 - GO:0030120
 part_of:
@@ -46,10 +52,6 @@ components:
   gene_symbols:
   - CHC1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from Saccharomyces cerevisiae CHC1 clathrin heavy chain
-    experiments; no exact source-neutral InterPro, Pfam, or NCBIfam identifier was
-    curated in this pass.
   role: Core clathrin subunit in yeast clathrin vesicle coats and clathrin-dependent
     endocytic sites.
   evidence:
@@ -59,6 +61,8 @@ components:
   - reference: DOI:10.1016/j.devcel.2005.04.014
     notes: Newpher et al. 2005 imaged clathrin dynamics and adaptor-dependent recruitment
       to the yeast actin-based endocytic machinery.
+  - reference: InterPro:IPR016341
+    notes: InterPro family “Clathrin, heavy chain” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P22137
     protein_label: Clathrin heavy chain
@@ -76,6 +80,7 @@ components:
         for gene CHC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016341
 - component_id: clathrin_light_chain
   label: clathrin light chain
   component_type: PROTEIN
@@ -83,10 +88,6 @@ components:
   gene_symbols:
   - CLC1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from Saccharomyces cerevisiae CLC1 clathrin light chain
-    experiments; no exact source-neutral InterPro, Pfam, or NCBIfam identifier was
-    curated in this pass.
   role: Clathrin light-chain subunit that supports yeast clathrin function and endocytic
     vesicle formation.
   evidence:
@@ -96,6 +97,8 @@ components:
   - reference: DOI:10.1016/j.devcel.2005.04.014
     notes: Newpher et al. 2005 followed adaptor-dependent yeast clathrin recruitment
       at endocytic sites.
+  - reference: InterPro:IPR000996
+    notes: InterPro family “Clathrin light chain” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P17891
     protein_label: Clathrin light chain
@@ -113,6 +116,7 @@ components:
         for gene CLC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR000996
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -160,6 +164,10 @@ evidence:
 - reference: DOI:10.1016/j.cell.2005.09.024
   notes: Kaksonen, Toret and Drubin 2005, A Modular Design for the Clathrin- and Actin-Mediated
     Endocytosis Machinery, Cell.
+- reference: InterPro:IPR016341
+  notes: InterPro family “Clathrin, heavy chain” identifies this component.
+- reference: InterPro:IPR000996
+  notes: InterPro family “Clathrin light chain” identifies this component.
 causal_graphs:
 - graph_id: yeast_clathrin_endocytic_coat_assembly
   title: Clathrin assembles at yeast endocytic sites
@@ -179,10 +187,12 @@ causal_graphs:
     label: clathrin heavy chain
     node_type: GENE_OR_PROTEIN
     component_ref: clathrin_heavy_chain
+    grounding: InterPro:IPR016341
   - node_id: clathrin_light_chain
     label: clathrin light chain
     node_type: GENE_OR_PROTEIN
     component_ref: clathrin_light_chain
+    grounding: InterPro:IPR000996
   - node_id: clathrin_vesicle_coat
     label: clathrin vesicle coat
     node_type: STRUCTURE
@@ -241,8 +251,8 @@ causal_graphs:
         yeast endocytic machinery.
 discussions:
 - discussion_id: resolve_clathrin_triskelion_and_adaptors
-  prompt: Resolve exact source-neutral groundings for clathrin heavy-chain and light-chain
-    families, the clathrin triskelion, and yeast adaptor modules.
+  prompt: Review the clathrin triskelion and yeast adaptor modules separately from
+    the two chain families.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -253,5 +263,9 @@ discussions:
     complex boundaries are reviewed.
   evidence:
   - reference: DOI:10.1016/j.devcel.2005.04.014
+  - reference: InterPro:IPR016341
+    notes: InterPro family “Clathrin, heavy chain” identifies this component.
+  - reference: InterPro:IPR000996
+    notes: InterPro family “Clathrin light chain” identifies this component.
   posed_by: codex
   posed_date: '2026-09-12'

@@ -33,6 +33,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2880 Added exact component identifiers for clathrin triskelion (GO:0071439).'
+  llm_assisted: true
 parent_structures:
 - GO:0030125
 part_of:
@@ -43,7 +48,7 @@ synonyms:
   source: GO:0030130
 components:
 - component_id: clathrin_triskelion_scaffold
-  label: clathrin triskelion scaffold
+  label: clathrin triskelion
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
@@ -55,10 +60,9 @@ components:
   - reference: GO:0030118
     notes: GO:0030118 defines clathrin coats as polymerized clathrin triskelions linked
       to membranes by adaptor complexes.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The clathrin triskelion is represented here at the source-neutral
-    protein-complex level; no exact Complex Portal, GO, InterPro, Pfam, or NCBIfam
-    CURIE was curated in this pass.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   gene_symbols:
   - CHC1
   - CLC1
@@ -95,6 +99,7 @@ components:
         for gene CLC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: GO:0071439
 - component_id: tgn_clathrin_adaptors
   label: TGN clathrin adaptor and cargo-selection factors
   component_type: PROTEIN
@@ -224,6 +229,9 @@ evidence:
   notes: Copic et al. 2007, 'Ent3p and Ent5p exhibit cargo-specific functions in trafficking
     proteins between the trans-Golgi network and the endosomes in yeast', Molecular
     Biology of the Cell.
+- reference: GO:0071439
+  notes: GO cellular component “clathrin complex” identifies this component. The triskelion
+    is one assembly unit of the clathrin coat.
 causal_graphs:
 - graph_id: tgn_clathrin_coat_topology
   title: TGN clathrin coat is carried by a TGN vesicle membrane
@@ -236,9 +244,10 @@ causal_graphs:
     mechanism or exact cargo cohort.
   nodes:
   - node_id: clathrin_triskelion_scaffold
-    label: clathrin triskelion scaffold
-    node_type: GENE_OR_PROTEIN
+    label: clathrin triskelion
+    node_type: STRUCTURE
     component_ref: clathrin_triskelion_scaffold
+    grounding: GO:0071439
   - node_id: tgn_clathrin_adaptors
     label: TGN clathrin adaptor and cargo-selection factors
     node_type: GENE_OR_PROTEIN
@@ -352,12 +361,11 @@ causal_graphs:
         the TGN and endosomes.
 discussions:
 - discussion_id: resolve_tgn_clathrin_coat_component_groundings
-  prompt: Resolve exact source-neutral groundings for TGN-vesicle clathrin triskelions
-    and adaptor/cargo-selection factors.
+  prompt: Review the family boundaries of the TGN clathrin adaptors and cargo-selection
+    factors.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#clathrin_triskelion_scaffold
   - components#tgn_clathrin_adaptors
   rationale: GO:0030130 exactly grounds the TGN-vesicle clathrin coat, but this initial
     pass keeps its triskelion scaffold and membrane/cargo adaptor classes reviewed-label-only
@@ -366,6 +374,9 @@ discussions:
   - reference: GO:0030130
   - reference: GO:0030118
   - reference: DOI:10.1091/MBC.E06-11-1000
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: keep_tgn_clathrin_coat_distinct_from_broad_clathrin_coat
