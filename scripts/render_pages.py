@@ -23,7 +23,9 @@ import shutil
 import sys
 import tempfile
 from collections import defaultdict
+from contextlib import suppress
 from pathlib import Path
+from typing import TextIO
 from urllib.parse import quote
 
 from corpus import REPO_ROOT, load_records
@@ -121,30 +123,57 @@ def _exchange_directories(staged: Path, published: Path) -> None:
         raise OSError(error, os.strerror(error), str(published))
 
 
+def _write_message(stream: TextIO, message: str) -> OSError | ValueError | None:
+    """A failed status write cannot undo publication or mask a build error."""
+    try:
+        print(message, file=stream, flush=True)
+    except (OSError, ValueError) as exc:
+        # Don't let Python retry a failed buffered flush at shutdown and exit 120.
+        if stream is sys.__stdout__ or stream is sys.__stderr__:
+            with suppress(OSError, ValueError):
+                stream.close()
+        return exc
+    return None
+
+
 def render(out_dir: Path, *, replace: bool = False) -> None:
     if out_dir.is_symlink() or REPO_ROOT.resolve().is_relative_to(out_dir.resolve()):
         raise ValueError("unsafe site output directory")
     if out_dir.exists() and not out_dir.is_dir():
         raise ValueError("site output must be a directory")
     out_dir.parent.mkdir(parents=True, exist_ok=True)
-    with prepare_text_map(REPO_ROOT) as ready, tempfile.TemporaryDirectory(
-        prefix=f".{out_dir.name}-build-", dir=out_dir.parent
-    ) as tmp:
-        # A private sibling keeps the build on the destination filesystem.
-        # After an exchange the temporary directory holds only the old site.
-        staged = Path(tmp) / "site"
+    # Keep the build on the destination filesystem. Own its cleanup explicitly
+    # so a failed removal can be reported with the exact directory left behind.
+    build = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}-build-", dir=out_dir.parent))
+    try:
+        staged = build / "site"
         staged.mkdir()
-        _render(staged, text_map_enabled=ready is not None)
-        if ready is not None:
-            ready.stage(staged)
+        with prepare_text_map(REPO_ROOT) as ready:
+            _render(staged, text_map_enabled=ready is not None)
+            if ready is not None:
+                ready.stage(staged)
+
         size = check_publication_size(REPO_ROOT, staged)
+        message = f"Publication size including tracked root files: {size:,} bytes"
+        if replace:
+            message += f"\nrendered site under {out_dir}"
         if ready is not None and ready.pipeline.current_bundle(ready.source).name != ready.expected_bundle:
             raise ValueError("text map generation changed during rendering")
+
+        # The rename or exchange commits the finished site. No checks follow it.
         if replace and out_dir.exists():
             _exchange_directories(staged, out_dir)
         else:
             staged.rename(out_dir)
-        print(f"Publication size including tracked root files: {size:,} bytes")
+    finally:
+        try:
+            shutil.rmtree(build)
+        except OSError as exc:
+            _write_message(sys.stderr, f"warning: could not remove build directory {build}: {exc}")
+
+    error = _write_message(sys.stdout, message)
+    if error is not None:
+        _write_message(sys.stderr, f"warning: site installed at {out_dir}, status output failed: {error}")
 
 
 def _render(out_dir: Path, *, text_map_enabled: bool) -> None:
@@ -354,7 +383,6 @@ def main() -> int:
         return 0
 
     render(args.out, replace=True)
-    print(f"rendered site under {args.out}")
     return 0
 
 

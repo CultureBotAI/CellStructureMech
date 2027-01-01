@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
+import os
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -292,6 +295,49 @@ def assert_old_site(published):
     assert {entry.name for entry in published.parent.iterdir()} == {"conf", "pages"}
 
 
+def assert_new_site(published):
+    assert {entry.name for entry in published.iterdir()} == {"index.html", "new.css"}
+    assert (published / "index.html").read_text() == "new index"
+    assert (published / "new.css").read_text() == "new asset"
+
+
+def test_closed_output_pipe_after_swap_is_a_warning(existing_site, monkeypatch, capsys):
+    renderer, published = existing_site
+    monkeypatch.setattr(sys, "argv", ["render_pages.py", "--out", str(published)])
+    reader, writer = os.pipe()
+    os.close(reader)
+    with (
+        io.TextIOWrapper(os.fdopen(writer, "wb", buffering=0), write_through=True) as pipe,
+        redirect_stdout(pipe),
+    ):
+        assert renderer.main() == 0
+
+    assert_new_site(published)
+    assert {p.name for p in published.parent.iterdir()} == {"conf", "pages"}
+    warning = capsys.readouterr().err
+    assert "warning" in warning.lower() and str(published) in warning
+
+
+def test_cleanup_failure_reports_the_leftover_folder_after_swap(existing_site, monkeypatch, capsys):
+    renderer, published = existing_site
+    monkeypatch.setattr(sys, "argv", ["render_pages.py", "--out", str(published)])
+    remove = renderer.shutil.rmtree
+
+    def fail_cleanup(path, *args, **kwargs):
+        if Path(path).name.startswith(".pages-build-"):
+            assert_new_site(published)
+            raise PermissionError("cleanup denied")
+        return remove(path, *args, **kwargs)
+
+    monkeypatch.setattr(renderer.shutil, "rmtree", fail_cleanup)
+    assert renderer.main() == 0
+    assert_new_site(published)
+    leftover, = published.parent.glob(".pages-build-*")
+    assert (leftover / "site" / "index.html").read_text() == "old index"
+    warning = capsys.readouterr().err
+    assert "warning" in warning.lower() and str(leftover) in warning and "cleanup denied" in warning
+
+
 def test_partial_copy_never_reaches_live_site(existing_site, monkeypatch):
     renderer, published = existing_site
     original = published.stat().st_ino
@@ -308,9 +354,7 @@ def test_partial_copy_never_reaches_live_site(existing_site, monkeypatch):
         assert_old_site(published)
         raise
     assert published.stat().st_ino != original
-    assert {entry.name for entry in published.iterdir()} == {"index.html", "new.css"}
-    assert (published / "index.html").read_text() == "new index"
-    assert (published / "new.css").read_text() == "new asset"
+    assert_new_site(published)
     assert {entry.name for entry in published.parent.iterdir()} == {"conf", "pages"}
 
 
@@ -512,7 +556,6 @@ def test_newer_runtime_cannot_silently_switch_the_reviewed_model(tmp_path, monke
 
 
 def test_published_maps_share_navigation_and_stage_the_current_generation(repo_root):
-    import os
     from urllib.parse import unquote
 
     import yaml

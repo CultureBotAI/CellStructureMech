@@ -52,3 +52,8 @@ filesystem operation (`renamex_np` on macOS or `renameat2` on Linux). A failed
 asset copy or exchange leaves the previous site in place. If the host lacks
 atomic exchange, use a fresh `--out` directory. Both a new destination and
 `--check` work without exchange support.
+
+A successful rename or exchange commits the new site. If status output or
+cleanup fails afterward, the renderer warns on stderr and exits successfully.
+A cleanup warning names the remaining build directory. After an exchange,
+that directory may still contain files from the previous site.
