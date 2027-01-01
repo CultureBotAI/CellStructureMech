@@ -168,7 +168,7 @@ def test_record_footer_is_local_and_collection_stamp_tracks_edits(tmp_path, monk
     monkeypatch.setattr(site, "EMBEDDINGS_DIR", tmp_path)
 
     def render():
-        site.render(tmp_path)
+        site._render(tmp_path, text_map_enabled=False)
         first = (tmp_path / "structures/other/first.html").read_text().split("<footer>")[1]
         second = (tmp_path / "structures/other/second.html").read_bytes()
         index = (tmp_path / "index.html").read_text().split("<footer>")[1]
