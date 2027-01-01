@@ -29,6 +29,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from cellstructuremech.claw_facets.facets import verify
 from cellstructuremech.content_facets import record_vector, template_context
+from cellstructuremech.text_map_site import check_publication_size, prepare_text_map
 
 FACET_ASSETS = REPO_ROOT / "src/cellstructuremech/claw_facets"
 
@@ -99,7 +100,23 @@ def page_name(path: Path, records_root: Path) -> str:
     return "/".join(rel.parts)
 
 
-def render(out_dir: Path) -> None:
+def render(out_dir: Path, *, replace: bool = False) -> None:
+    # Build away from existing pages until the full input, pointer, links and size pass.
+    with prepare_text_map(REPO_ROOT) as ready, tempfile.TemporaryDirectory() as tmp:
+        staged = Path(tmp)
+        _render(staged, text_map_enabled=ready is not None)
+        if ready is not None:
+            ready.stage(staged)
+        size = check_publication_size(REPO_ROOT, staged)
+        if ready is not None and ready.pipeline.current_bundle(ready.source).name != ready.expected_bundle:
+            raise ValueError("text map generation changed during rendering")
+        if replace and out_dir.exists():
+            shutil.rmtree(out_dir)
+        shutil.copytree(staged, out_dir, dirs_exist_ok=True)
+        print(f"Publication size including tracked root files: {size:,} bytes")
+
+
+def _render(out_dir: Path, *, text_map_enabled: bool) -> None:
     env = Environment(
         loader=FileSystemLoader(str(TEMPLATES_DIR)),
         autoescape=select_autoescape(["html"]),
@@ -107,7 +124,7 @@ def render(out_dir: Path) -> None:
         lstrip_blocks=True,
     )
     env.filters["curie_url"] = curie_url
-    env.globals.update(template_context())
+    env.globals.update(template_context(), text_map_enabled=text_map_enabled)
     references = json.loads(REFERENCES.read_text(encoding="utf-8"))["references"]
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
     env.filters["curie_url"] = lambda identifier: (
@@ -304,12 +321,14 @@ def main() -> int:
         print("pages/ is current")
         return 0
 
-    if args.out.exists():
-        shutil.rmtree(args.out)
-    render(args.out)
+    render(args.out, replace=True)
     print(f"rendered site under {args.out}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as exc:
+        print(f"site build refused: {exc}", file=sys.stderr)
+        sys.exit(1)
