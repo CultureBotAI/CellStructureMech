@@ -13,9 +13,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import filecmp
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -100,10 +102,38 @@ def page_name(path: Path, records_root: Path) -> str:
     return "/".join(rel.parts)
 
 
+def _exchange_directories(staged: Path, published: Path) -> None:
+    """Atomically exchange two nonempty directories, leaving both intact on error."""
+    # os.replace cannot replace a nonempty directory. Use the host's exchange
+    # operation so a reader never sees a missing or partly copied site.
+    libc = ctypes.CDLL(None, use_errno=True)
+    old, new = os.fsencode(staged), os.fsencode(published)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        rename_swap = 0x00000002
+        result = libc.renamex_np(old, new, rename_swap)
+    elif sys.platform == "linux" and hasattr(libc, "renameat2"):
+        at_fdcwd, rename_exchange = -100, 2
+        result = libc.renameat2(at_fdcwd, old, at_fdcwd, new, rename_exchange)
+    else:
+        raise OSError("atomic directory exchange unavailable; render to a new --out directory")
+    if result != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(published))
+
+
 def render(out_dir: Path, *, replace: bool = False) -> None:
-    # Build away from existing pages until the full input, pointer, links and size pass.
-    with prepare_text_map(REPO_ROOT) as ready, tempfile.TemporaryDirectory() as tmp:
-        staged = Path(tmp)
+    if out_dir.is_symlink() or REPO_ROOT.resolve().is_relative_to(out_dir.resolve()):
+        raise ValueError("unsafe site output directory")
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValueError("site output must be a directory")
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    with prepare_text_map(REPO_ROOT) as ready, tempfile.TemporaryDirectory(
+        prefix=f".{out_dir.name}-build-", dir=out_dir.parent
+    ) as tmp:
+        # A private sibling keeps the build on the destination filesystem.
+        # After an exchange the temporary directory holds only the old site.
+        staged = Path(tmp) / "site"
+        staged.mkdir()
         _render(staged, text_map_enabled=ready is not None)
         if ready is not None:
             ready.stage(staged)
@@ -111,8 +141,9 @@ def render(out_dir: Path, *, replace: bool = False) -> None:
         if ready is not None and ready.pipeline.current_bundle(ready.source).name != ready.expected_bundle:
             raise ValueError("text map generation changed during rendering")
         if replace and out_dir.exists():
-            shutil.rmtree(out_dir)
-        shutil.copytree(staged, out_dir, dirs_exist_ok=True)
+            _exchange_directories(staged, out_dir)
+        else:
+            staged.rename(out_dir)
         print(f"Publication size including tracked root files: {size:,} bytes")
 
 
@@ -309,11 +340,12 @@ def main() -> int:
 
     if args.check:
         with tempfile.TemporaryDirectory() as tmp:
-            render(Path(tmp))
+            expected = Path(tmp) / "site"
+            render(expected)
             if not args.out.exists():
                 print(f"{args.out} does not exist; run `just render`", file=sys.stderr)
                 return 1
-            diffs = _tree_differs(Path(tmp), args.out)
+            diffs = _tree_differs(expected, args.out)
         if diffs:
             print(f"pages/ is stale ({len(diffs)} file(s) differ), e.g. {diffs[:5]}; run `just render`",
                   file=sys.stderr)

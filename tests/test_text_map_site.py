@@ -235,6 +235,95 @@ def test_invalid_map_preflight_preserves_existing_published_pages(tmp_path, monk
     assert old.read_text() == "existing published site"
 
 
+@pytest.fixture
+def existing_site(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from scripts import render_pages
+
+    configure(tmp_path)
+    monkeypatch.setattr(render_pages, "REPO_ROOT", tmp_path)
+    published = tmp_path / "pages"
+    published.mkdir()
+    (published / "index.html").write_text("old index")
+    (published / "old.css").write_text("old asset")
+
+    def build(staged, *, text_map_enabled):
+        assert not text_map_enabled
+        (staged / "index.html").write_text("new index")
+        (staged / "new.css").write_text("new asset")
+
+    def check_size(root, staged):
+        assert root == tmp_path
+        assert (published / "index.html").read_text() == "old index"
+        assert (published / "old.css").read_text() == "old asset"
+        assert (staged / "new.css").read_text() == "new asset"
+        return 18
+
+    monkeypatch.setattr(render_pages, "_render", build)
+    monkeypatch.setattr(render_pages, "check_publication_size", check_size)
+    return render_pages, published
+
+
+def assert_old_site(published):
+    assert (published / "index.html").read_text() == "old index"
+    assert (published / "old.css").read_text() == "old asset"
+    assert {entry.name for entry in published.iterdir()} == {"index.html", "old.css"}
+    assert {entry.name for entry in published.parent.iterdir()} == {"conf", "pages"}
+
+
+def test_partial_copy_never_reaches_live_site(existing_site, monkeypatch):
+    renderer, published = existing_site
+    original = published.stat().st_ino
+
+    def partial_copy(source, target, **kwargs):
+        Path(target).mkdir(exist_ok=True)
+        (Path(target) / "index.html").write_text("incomplete")
+        raise OSError("disk full during final copy")
+
+    monkeypatch.setattr(renderer.shutil, "copytree", partial_copy)
+    try:
+        renderer.render(published, replace=True)
+    except OSError:
+        assert_old_site(published)
+        raise
+    assert published.stat().st_ino != original
+    assert {entry.name for entry in published.iterdir()} == {"index.html", "new.css"}
+    assert (published / "index.html").read_text() == "new index"
+    assert (published / "new.css").read_text() == "new asset"
+    assert {entry.name for entry in published.parent.iterdir()} == {"conf", "pages"}
+
+
+def test_failed_asset_copy_in_sibling_build_preserves_live_site(existing_site, monkeypatch):
+    renderer, published = existing_site
+    builds = []
+
+    def interrupted(staged, *, text_map_enabled):
+        builds.append(staged)
+        (staged / "index.html").write_text("partial asset")
+        raise OSError("disk full during asset copy")
+
+    monkeypatch.setattr(renderer, "_render", interrupted)
+    with pytest.raises(OSError, match="asset copy"):
+        renderer.render(published, replace=True)
+    assert_old_site(published)
+    assert builds[0].is_relative_to(published.parent)
+    assert not builds[0].is_relative_to(published)
+
+
+def test_failed_directory_swap_preserves_live_site(existing_site, monkeypatch):
+    renderer, published = existing_site
+
+    def refuse(staged, destination):
+        assert (staged / "index.html").read_text() == "new index"
+        assert (destination / "old.css").read_text() == "old asset"
+        raise OSError("swap denied")
+
+    monkeypatch.setattr(renderer, "_exchange_directories", refuse)
+    with pytest.raises(OSError, match="swap denied"):
+        renderer.render(published, replace=True)
+    assert_old_site(published)
+
+
 def test_pointer_change_does_not_replace_the_preflight_generation(tmp_path, monkeypatch):
     pipeline, _, _ = enable_fixture(tmp_path, monkeypatch)
     published = tmp_path / "published" / "text-map"

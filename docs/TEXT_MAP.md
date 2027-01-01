@@ -41,4 +41,14 @@ After the trial passes, repeat the same command with `--full`. The complete run 
 
 ## Publication
 
-Set `enabled: true` in `conf/text_map.yaml` only with a checked full generation. Run `just text-map-check`, `just render` and `just render-check`. Rendering needs no inference libraries. It validates fresh full-corpus inputs, the approved encoder and projection, the active generation, each record destination and the branch-root publication budget before replacing the site. The renderer decodes the viewer’s single JSON script with `id="points"` and compares every field in order with `points.json`. It rejects a mismatch even if both file hashes and the generation pointer are current. Only the verified HTML, points and manifest enter the new route. Leave the switch off when a real generation is unavailable.
+Set `enabled: true` in `conf/text_map.yaml` only with a checked full generation. Run `just text-map-check`, `just render` and `just render-check`. Rendering needs no inference libraries.
+
+It validates fresh full-corpus inputs, the approved encoder and projection, the active generation, each record destination and the branch-root publication budget before replacing the site. The renderer decodes the viewer’s single JSON script with `id="points"` and compares every field in order with `points.json`. It rejects a mismatch even if both file hashes and the generation pointer are current. Only the verified HTML, points and manifest enter the new route. Leave the switch off when a real generation is unavailable.
+
+The renderer builds the entire site in a temporary directory beside the
+destination. It checks the finished tree and rechecks the generation pointer
+before publication. For an existing site it exchanges the directories in one
+filesystem operation (`renamex_np` on macOS or `renameat2` on Linux). A failed
+asset copy or exchange leaves the previous site in place. If the host lacks
+atomic exchange, use a fresh `--out` directory. Both a new destination and
+`--check` work without exchange support.
