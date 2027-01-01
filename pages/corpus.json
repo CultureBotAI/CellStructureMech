@@ -1,8 +1,8 @@
 {
  "corpus": "CellStructureMech",
  "record_count": 1022,
- "corpus_updated": "2027-01-01 15:02:38 UTC",
- "corpus_digest": "9399b2461204",
+ "corpus_updated": "2027-01-01 15:45:52 UTC",
+ "corpus_digest": "49cc856caf6d",
  "schema": "https://github.com/CultureBotAI/CellStructureMech/blob/main/src/cellstructuremech/schema/cellstructuremech.yaml",
  "records": [
   {
@@ -124688,6 +124688,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Addressed #883 by removing the ad hoc ER-adjacent Golgi entry function and support edge so the causal graph only makes GO-backed cis-Golgi topology, membrane-boundary, and ER-adjacency claims.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:42:20Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2663 Removed the lipid component reference from the cis-Golgi network node (GO:0005801). Kept the membrane (GO:0033106) as a separate structural part.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -124784,8 +124791,7 @@
        "node_id": "cis_golgi_network",
        "label": "cis-Golgi network",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005801",
-       "component_ref": "cis_golgi_network_lipid_bilayer"
+       "grounding": "GO:0005801"
       },
       {
        "node_id": "cis_golgi_network_membrane",
@@ -140559,16 +140565,22 @@
      "action": "ADDRESSED_PR_REVIEW",
      "changes": "Addressed PR #362 review issues #363 and #364 by removing the ambiguous FP synonym and retargeting the ciliary pocket collar graph edge to the flagellar pocket neck.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:42:21Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2697 Separated the membrane lipids from the structural parts of the flagellar pocket (GO:0020018). Removed the lipid references from the structure nodes. Added GO:0020018 to has_part to match the existing boundary in the graph.",
+     "llm_assisted": true
     }
    ],
    "components": [
     {
      "component_id": "ciliary_pocket_membrane",
-     "label": "ciliary pocket membrane",
+     "label": "ciliary pocket membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0020018",
-     "role": "Specialized plasma-membrane domain lining the flagellar pocket invagination.",
+     "role": "Lipid constituent of the specialized plasma membrane lining the flagellar pocket.",
      "evidence": [
       {
        "reference": "DOI:10.1038/nrmicro2221",
@@ -140578,7 +140590,9 @@
        "reference": "DOI:10.1073/pnas.0909289106",
        "notes": "Gadelha et al. 2009 showed that T. brucei flagellar pocket membrane boundaries are influenced by cytoskeletal features."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0020018 identifies the whole ciliary pocket membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "ciliary_pocket_collar",
@@ -140674,8 +140688,7 @@
        "node_id": "ciliary_pocket_membrane",
        "label": "ciliary pocket membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0020018",
-       "component_ref": "ciliary_pocket_membrane"
+       "grounding": "GO:0020018"
       },
       {
        "node_id": "ciliary_pocket_collar",
@@ -140759,6 +140772,9 @@
      "posed_by": "claude",
      "posed_date": "2026-09-10"
     }
+   ],
+   "has_part": [
+    "GO:0020018"
    ]
   },
   {
@@ -142031,6 +142047,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "#2698 Corrected the PEX14 paper’s first author to Moyersoen (2003).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:42:21Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2700 Separated the membrane lipids from the structural parts of the glycosome (GO:0046860). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -142043,12 +142066,11 @@
    "components": [
     {
      "component_id": "glycosome_membrane",
-     "label": "glycosome membrane",
+     "label": "glycosome membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0046860",
      "essentiality": "ESSENTIAL",
-     "role": "Peroxisome-related bounding membrane that encloses the glycosomal matrix.",
+     "role": "Lipid constituent of the peroxisome-related membrane enclosing the glycosomal matrix.",
      "evidence": [
       {
        "reference": "DOI:10.1016/0014-5793(77)80476-6",
@@ -142058,7 +142080,9 @@
        "reference": "DOI:10.1016/j.bbamcr.2015.09.015",
        "notes": "Haanstra et al. 2016 review glycosomes as specialized peroxisomes of trypanosomatid parasites."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0046860 identifies the whole glycosome membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "glycolytic_enzymes",
@@ -142359,8 +142383,7 @@
        "node_id": "glycosome_membrane",
        "label": "glycosome membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0046860",
-       "component_ref": "glycosome_membrane"
+       "grounding": "GO:0046860"
       },
       {
        "node_id": "glycolytic_enzymes",
@@ -143450,6 +143473,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Addressed PR #670 review issues #671 and #672 by removing the unused van der Klei and Veenhuis review reference and normalizing the de Zoysa and Connerton canonical-example reference to DOI:10.1007/BF00309930.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2708 Separated the membrane lipids from the structural parts of the glyoxysome (GO:0046861). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -143465,12 +143495,11 @@
    "components": [
     {
      "component_id": "glyoxysomal_membrane",
-     "label": "glyoxysomal membrane",
+     "label": "glyoxysomal membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0046861",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid bilayer that surrounds the glyoxysome and bounds the glyoxysomal lumen.",
+     "role": "Lipid constituent of the membrane enclosing the glyoxysomal lumen.",
      "evidence": [
       {
        "reference": "GO:0046861",
@@ -143480,7 +143509,9 @@
        "reference": "uniprot.location:SL-0130",
        "notes": "UniProt Subcellular Location entry SL-0130 maps Glyoxysome membrane to GO:0046861."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0046861 identifies the whole glyoxysomal membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -143571,8 +143602,7 @@
        "node_id": "glyoxysomal_membrane",
        "label": "glyoxysomal membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0046861",
-       "component_ref": "glyoxysomal_membrane"
+       "grounding": "GO:0046861"
       },
       {
        "node_id": "glyoxysomal_lumen",
@@ -144110,6 +144140,13 @@
      "action": "ADDRESSED_PR_REVIEW",
      "changes": "Resolved PR #1067 review issue #1068 by adding the GO:0005798 Golgi vesicle related synonym and documenting why the overbroad vesicular component related synonym stays excluded.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2706 Separated the membrane lipids from the structural parts of the Golgi-associated vesicle (GO:0030660). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -144128,12 +144165,11 @@
    "components": [
     {
      "component_id": "golgi_associated_vesicle_membrane",
-     "label": "Golgi-associated vesicle membrane",
+     "label": "Golgi-associated vesicle membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0030660",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid-bilayer membrane bounding Golgi-associated vesicles as they bud from or traffic near Golgi compartments.",
+     "role": "Lipid constituent of the membrane surrounding a Golgi-associated vesicle.",
      "evidence": [
       {
        "reference": "GO:0030660",
@@ -144143,7 +144179,9 @@
        "reference": "GO:0005798",
        "notes": "GO:0005798 identifies the whole Golgi-associated vesicle bounded by this membrane."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0030660 identifies the whole Golgi-associated vesicle membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -144249,8 +144287,7 @@
        "node_id": "golgi_associated_vesicle_membrane",
        "label": "Golgi-associated vesicle membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0030660",
-       "component_ref": "golgi_associated_vesicle_membrane"
+       "grounding": "GO:0030660"
       },
       {
        "node_id": "golgi_associated_vesicle",
@@ -144707,6 +144744,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Resolved #875 by grounding the Golgi cisterna boundary graph node to GO:0032580 Golgi cisterna membrane instead of the generic GO:0000139 Golgi membrane.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:50Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2704 Removed the lipid component reference from the Golgi cisterna node (GO:0031985). Kept the membrane (GO:0032580) as a separate structural part.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -144813,8 +144857,7 @@
        "node_id": "golgi_cisterna",
        "label": "Golgi cisterna",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0031985",
-       "component_ref": "golgi_cisternal_lipid_bilayer"
+       "grounding": "GO:0031985"
       },
       {
        "node_id": "golgi_cisterna_membrane",
@@ -145820,6 +145863,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "#2711 Corrected the title and credited all three authors of the 2022 review by Tachezy, Makki and Hrdý.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2710 Separated the membrane lipids from the structural parts of the hydrogenosome (GO:0046859). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -145835,12 +145885,11 @@
    "components": [
     {
      "component_id": "hydrogenosomal_membrane",
-     "label": "hydrogenosomal membrane",
+     "label": "hydrogenosomal membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0046859",
      "essentiality": "ESSENTIAL",
-     "role": "Double bounding membrane that encloses the hydrogenosome matrix and separates ATP- and hydrogen-producing enzymes from the cytosol.",
+     "role": "Lipid constituent of the double membrane enclosing the hydrogenosome matrix.",
      "evidence": [
       {
        "reference": "PMID:4750424",
@@ -145850,7 +145899,9 @@
        "reference": "DOI:10.1111/jeu.12922",
        "notes": "Tachezy et al. 2022 review hydrogenosomes as mitochondrion-related organelles of anaerobic eukaryotes."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0046859 identifies the whole hydrogenosomal membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "pyruvate_metabolism_enzymes",
@@ -146010,8 +146061,7 @@
        "node_id": "hydrogenosomal_membrane",
        "label": "hydrogenosomal membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0046859",
-       "component_ref": "hydrogenosomal_membrane"
+       "grounding": "GO:0046859"
       },
       {
        "node_id": "hydrogenosome",
@@ -150409,6 +150459,13 @@
      "action": "EDIT",
      "changes": "Cycle 2 Stage 3 protein_examples curation: added 1 verified UniProtKB protein_example(s).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2724 Separated the membrane lipids from the structural parts of the microneme (GO:0033163). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -150431,18 +150488,19 @@
    "components": [
     {
      "component_id": "microneme_membrane",
-     "label": "microneme membrane",
+     "label": "microneme membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0033163",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid bilayer that bounds the microneme and encloses its secretory lumen.",
+     "role": "Lipid constituent of the membrane enclosing the microneme lumen.",
      "evidence": [
       {
        "reference": "DOI:10.1111/cmi.13018",
        "notes": "Dubois and Soldati-Favre 2019 review Toxoplasma microneme biogenesis and exocytosis."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0033163 identifies the whole microneme membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "microneme_adhesins",
@@ -150688,8 +150746,7 @@
        "node_id": "microneme_membrane",
        "label": "microneme membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0033163",
-       "component_ref": "microneme_membrane"
+       "grounding": "GO:0033163"
       },
       {
        "node_id": "microneme_lumen",
@@ -153068,6 +153125,13 @@
      "action": "ADDRESSED_REVIEW",
      "changes": "Retyped the TOM complex graph node from GENE_OR_PROTEIN to STRUCTURE.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2734 Separated the membrane lipids from the structural parts of the mitochondrial envelope (GO:0005741, GO:0005743). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -153085,33 +153149,35 @@
    "components": [
     {
      "component_id": "mitochondrial_outer_membrane",
-     "label": "mitochondrial outer membrane",
+     "label": "mitochondrial outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005741",
      "essentiality": "UNKNOWN",
-     "role": "Cytoplasm-facing lipid bilayer of the mitochondrial envelope.",
+     "role": "Lipid constituent of the cytoplasm-facing membrane of the mitochondrial envelope.",
      "evidence": [
       {
        "reference": "GO:0005741",
        "notes": "GO:0005741 defines the mitochondrial outer membrane as the cytoplasm-facing lipid bilayer of the mitochondrial envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005741 identifies the whole mitochondrial outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "mitochondrial_inner_membrane",
-     "label": "mitochondrial inner membrane",
+     "label": "mitochondrial inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005743",
      "essentiality": "UNKNOWN",
-     "role": "Lumen-facing lipid bilayer of the envelope that folds into cristae.",
+     "role": "Lipid constituent of the inner mitochondrial membrane that folds into cristae.",
      "evidence": [
       {
        "reference": "GO:0005743",
        "notes": "GO:0005743 defines the mitochondrial inner membrane as the folded lumen-facing lipid bilayer of the mitochondrial envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005743 identifies the whole mitochondrial inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "tom_complex",
@@ -153262,15 +153328,13 @@
        "node_id": "mitochondrial_outer_membrane",
        "label": "mitochondrial outer membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005741",
-       "component_ref": "mitochondrial_outer_membrane"
+       "grounding": "GO:0005741"
       },
       {
        "node_id": "mitochondrial_inner_membrane",
        "label": "mitochondrial inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005743",
-       "component_ref": "mitochondrial_inner_membrane"
+       "grounding": "GO:0005743"
       },
       {
        "node_id": "mitochondrial_intermembrane_space",
@@ -154881,6 +154945,13 @@
      "action": "ADDRESSED_REVIEW",
      "changes": "Retyped the TOM complex graph node from GENE_OR_PROTEIN to STRUCTURE.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2733 Separated the membrane lipids from the structural parts of the mitochondrion (GO:0005741, GO:0005743). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -154903,33 +154974,35 @@
    "components": [
     {
      "component_id": "mitochondrial_outer_membrane",
-     "label": "mitochondrial outer membrane",
+     "label": "mitochondrial outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005741",
      "essentiality": "UNKNOWN",
-     "role": "Cytoplasm-facing lipid bilayer of the mitochondrial envelope and outer-membrane platform for the TOM import complex.",
+     "role": "Lipid constituent of the cytoplasm-facing membrane of the mitochondrial envelope.",
      "evidence": [
       {
        "reference": "GO:0005741",
        "notes": "GO:0005741 defines the mitochondrial outer membrane as the cytoplasm-facing lipid bilayer of the envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005741 identifies the whole mitochondrial outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "mitochondrial_inner_membrane",
-     "label": "mitochondrial inner membrane",
+     "label": "mitochondrial inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005743",
      "essentiality": "UNKNOWN",
-     "role": "Lumen-facing lipid bilayer of the mitochondrial envelope that folds into cristae and separates the matrix from the intermembrane space.",
+     "role": "Lipid constituent of the inner mitochondrial membrane that folds into cristae.",
      "evidence": [
       {
        "reference": "GO:0005743",
        "notes": "GO:0005743 defines the mitochondrial inner membrane as the lumen-facing folded bilayer of the envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005743 identifies the whole mitochondrial inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "tom_complex",
@@ -155080,15 +155153,13 @@
        "node_id": "mitochondrial_outer_membrane",
        "label": "mitochondrial outer membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005741",
-       "component_ref": "mitochondrial_outer_membrane"
+       "grounding": "GO:0005741"
       },
       {
        "node_id": "mitochondrial_inner_membrane",
        "label": "mitochondrial inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005743",
-       "component_ref": "mitochondrial_inner_membrane"
+       "grounding": "GO:0005743"
       },
       {
        "node_id": "mitochondrial_matrix",
@@ -155575,6 +155646,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "#2739 Corrected the title and credited all three authors of the 2022 review by Tachezy, Makki and Hrdý.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2738 Separated the membrane lipids from the structural parts of the mitosome envelope (cellstructuremech:mitosome_outer_membrane, cellstructuremech:mitosome_inner_membrane). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "synonyms": [
@@ -155596,33 +155674,35 @@
    "components": [
     {
      "component_id": "mitosome_outer_membrane",
-     "label": "mitosome outer membrane",
+     "label": "mitosome outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "cellstructuremech:mitosome_outer_membrane",
      "essentiality": "UNKNOWN",
-     "role": "Cytoplasm-facing lipid bilayer of the mitosome envelope.",
+     "role": "Lipid constituent of the cytoplasm-facing membrane of the mitosome envelope.",
      "evidence": [
       {
        "reference": "uniprot.location:SL-0443",
        "notes": "UniProt SL-0443 identifies the mitosome outer membrane as the mitosomal membrane facing the cytoplasm."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "cellstructuremech:mitosome_outer_membrane identifies the whole mitosome outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "mitosome_inner_membrane",
-     "label": "mitosome inner membrane",
+     "label": "mitosome inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "cellstructuremech:mitosome_inner_membrane",
      "essentiality": "UNKNOWN",
-     "role": "Matrix-facing lipid bilayer that separates the mitosomal matrix from the intermembrane space.",
+     "role": "Lipid constituent of the membrane separating the mitosomal matrix from the intermembrane space.",
      "evidence": [
       {
        "reference": "uniprot.location:SL-0439",
        "notes": "UniProt Subcellular Location SL-0439 identifies the mitosome inner membrane as separating the mitosomal matrix from the intermembrane space."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "cellstructuremech:mitosome_inner_membrane identifies the whole mitosome inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -155748,15 +155828,13 @@
        "node_id": "mitosome_outer_membrane",
        "label": "mitosome outer membrane",
        "node_type": "STRUCTURE",
-       "component_ref": "mitosome_outer_membrane",
        "grounding": "cellstructuremech:mitosome_outer_membrane"
       },
       {
        "node_id": "mitosome_inner_membrane",
        "label": "mitosome inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "cellstructuremech:mitosome_inner_membrane",
-       "component_ref": "mitosome_inner_membrane"
+       "grounding": "cellstructuremech:mitosome_inner_membrane"
       },
       {
        "node_id": "mitosome_intermembrane_space",
@@ -158899,6 +158977,13 @@
      "action": "REVIEW_FIXES",
      "changes": "Resolved review issues #591 and #592 by adding the GO:0005641 nuclear envelope lumen as a core part and adding direct Aitchison/Rout NPC evidence to the nucleocytoplasmic transport function and graph edge.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2752 Separated the membrane lipids from the structural parts of the nuclear envelope (GO:0005637, GO:0005640). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -158916,33 +159001,35 @@
    "components": [
     {
      "component_id": "nuclear_inner_membrane",
-     "label": "nuclear inner membrane",
+     "label": "nuclear inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005637",
      "essentiality": "ESSENTIAL",
-     "role": "Lumen-facing lipid bilayer of the nuclear envelope.",
+     "role": "Lipid constituent of the inner membrane of the nuclear envelope.",
      "evidence": [
       {
        "reference": "GO:0005637",
        "notes": "GO:0005637 defines the nuclear inner membrane as the lumen-facing lipid bilayer of the nuclear envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005637 identifies the whole nuclear inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "nuclear_outer_membrane",
-     "label": "nuclear outer membrane",
+     "label": "nuclear outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005640",
      "essentiality": "ESSENTIAL",
-     "role": "Cytoplasm-facing lipid bilayer of the nuclear envelope, continuous with the endoplasmic reticulum.",
+     "role": "Lipid constituent of the outer nuclear membrane, which is continuous with the endoplasmic reticulum.",
      "evidence": [
       {
        "reference": "GO:0005640",
        "notes": "GO:0005640 defines the nuclear outer membrane as the cytoplasm-facing lipid bilayer of the nuclear envelope."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005640 identifies the whole nuclear outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "nuclear_pore",
@@ -159091,15 +159178,13 @@
        "node_id": "nuclear_inner_membrane",
        "label": "nuclear inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005637",
-       "component_ref": "nuclear_inner_membrane"
+       "grounding": "GO:0005637"
       },
       {
        "node_id": "nuclear_outer_membrane",
        "label": "nuclear outer membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005640",
-       "component_ref": "nuclear_outer_membrane"
+       "grounding": "GO:0005640"
       },
       {
        "node_id": "nuclear_envelope_lumen",
@@ -161352,6 +161437,13 @@
      "action": "CURATED_CAUSAL_GRAPHS",
      "changes": "Connected organellar_chromatophore_thylakoid_membrane to organellar_chromatophore.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2753 Separated the membrane lipids from the structural parts of the organellar chromatophore (GO:0070114, GO:0070113, GO:0070118). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -161371,48 +161463,51 @@
    "components": [
     {
      "component_id": "organellar_chromatophore_outer_membrane",
-     "label": "organellar chromatophore outer membrane",
+     "label": "organellar chromatophore outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0070114",
      "essentiality": "UNKNOWN",
-     "role": "Cytoplasm-facing membrane of the Paulinella organellar chromatophore envelope.",
+     "role": "Lipid constituent of the membrane facing the host cytoplasm in the Paulinella chromatophore envelope.",
      "evidence": [
       {
        "reference": "GO:0070114",
        "notes": "GO:0070114 defines the organellar chromatophore outer membrane as the membrane facing the host cytoplasm."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0070114 identifies the whole organellar chromatophore outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "organellar_chromatophore_inner_membrane",
-     "label": "organellar chromatophore inner membrane",
+     "label": "organellar chromatophore inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0070113",
      "essentiality": "UNKNOWN",
-     "role": "Stroma-facing membrane that separates the chromatophore stroma from the intermembrane space.",
+     "role": "Lipid constituent of the membrane separating the chromatophore stroma from the intermembrane space.",
      "evidence": [
       {
        "reference": "GO:0070113",
        "notes": "GO:0070113 defines the inner membrane of the organellar chromatophore."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0070113 identifies the whole organellar chromatophore inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "organellar_chromatophore_thylakoid_membrane",
-     "label": "organellar chromatophore thylakoid membrane",
+     "label": "organellar chromatophore thylakoid membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0070118",
      "essentiality": "UNKNOWN",
-     "role": "Internal photosynthetic membrane system that houses the complexes carrying out the light reactions of photosynthesis.",
+     "role": "Lipid constituent of the internal photosynthetic membrane of the Paulinella chromatophore thylakoid.",
      "evidence": [
       {
        "reference": "GO:0070118",
        "notes": "GO:0070118 defines the organellar chromatophore thylakoid membrane as the internal photosynthetic membrane system."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0070118 identifies the whole organellar chromatophore thylakoid membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "residual_peptidoglycan_wall",
@@ -161554,15 +161649,13 @@
        "node_id": "organellar_chromatophore_outer_membrane",
        "label": "organellar chromatophore outer membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0070114",
-       "component_ref": "organellar_chromatophore_outer_membrane"
+       "grounding": "GO:0070114"
       },
       {
        "node_id": "organellar_chromatophore_inner_membrane",
        "label": "organellar chromatophore inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0070113",
-       "component_ref": "organellar_chromatophore_inner_membrane"
+       "grounding": "GO:0070113"
       },
       {
        "node_id": "residual_peptidoglycan_wall",
@@ -161574,8 +161667,7 @@
        "node_id": "organellar_chromatophore_thylakoid_membrane",
        "label": "organellar chromatophore thylakoid membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0070118",
-       "component_ref": "organellar_chromatophore_thylakoid_membrane"
+       "grounding": "GO:0070118"
       },
       {
        "node_id": "photosynthesis",
@@ -162513,6 +162605,13 @@
      "action": "UPDATED_CAUSAL_GRAPHS",
      "changes": "Connected isolated causal node(s) with 1 source-backed edge(s).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2756 Separated the membrane lipids from the structural parts of the organellar chromatophore thylakoid (GO:0070118). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -162531,18 +162630,19 @@
    "components": [
     {
      "component_id": "organellar_chromatophore_thylakoid_membrane",
-     "label": "organellar chromatophore thylakoid membrane",
+     "label": "organellar chromatophore thylakoid membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0070118",
      "essentiality": "UNKNOWN",
-     "role": "Internal membrane of the Paulinella chromatophore thylakoid that houses the complexes for the light reactions of photosynthesis.",
+     "role": "Lipid constituent of the internal photosynthetic membrane of the Paulinella chromatophore thylakoid.",
      "evidence": [
       {
        "reference": "GO:0070118",
        "notes": "GO:0070118 defines the organellar chromatophore thylakoid membrane as the internal membrane system carrying light-reaction complexes."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0070118 identifies the whole organellar chromatophore thylakoid membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -162625,8 +162725,7 @@
        "node_id": "organellar_chromatophore_thylakoid_membrane",
        "label": "organellar chromatophore thylakoid membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0070118",
-       "component_ref": "organellar_chromatophore_thylakoid_membrane"
+       "grounding": "GO:0070118"
       },
       {
        "node_id": "organellar_chromatophore_thylakoid_lumen",
@@ -164667,6 +164766,13 @@
      "action": "ADD_PATHWAY_LINK",
      "changes": "Added an evidence-backed, organism-scoped PathwayMech link with a full source commit and explicit relation limits.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:51Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2763 Separated the membrane lipids from the structural parts of the peroxisome (GO:0005778). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "has_part": [
@@ -164676,12 +164782,11 @@
    "components": [
     {
      "component_id": "peroxisomal_membrane",
-     "label": "peroxisomal membrane",
+     "label": "peroxisomal membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0005778",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid bilayer that bounds the peroxisome and encloses its matrix.",
+     "role": "Lipid constituent of the membrane enclosing the peroxisomal matrix.",
      "evidence": [
       {
        "reference": "GO:0005778",
@@ -164691,7 +164796,9 @@
        "reference": "DOI:10.1038/nrm3700",
        "notes": "Smith and Aitchison 2013 review peroxisomes as single-membrane organelles with regulated membrane growth and division."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0005778 identifies the whole peroxisomal membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -164769,8 +164876,7 @@
        "node_id": "peroxisomal_membrane",
        "label": "peroxisomal membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005778",
-       "component_ref": "peroxisomal_membrane"
+       "grounding": "GO:0005778"
       },
       {
        "node_id": "peroxisomal_matrix",
@@ -168424,6 +168530,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Resolved #834 by narrowing GO:0042170 plastid membrane role and topology wording to surrounding or envelope-bounding plastid membranes.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2775 Separated the membrane lipids from the structural parts of the plastid (GO:0042170). Removed the lipid references from the structure nodes. Added GO:0042170 to has_part to match the existing boundary in the graph.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -168438,12 +168551,11 @@
    "components": [
     {
      "component_id": "plastid_membranes",
-     "label": "plastid membrane",
+     "label": "plastid membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0042170",
      "essentiality": "UNKNOWN",
-     "role": "Lipid bilayers that surround plastids or form plastid envelope boundaries.",
+     "role": "Lipid constituent of membranes surrounding the plastid or forming part of its envelope.",
      "evidence": [
       {
        "reference": "GO:0042170",
@@ -168453,7 +168565,9 @@
        "reference": "uniprot.location:SL-0209",
        "notes": "UniProt SL-0209 describes plastids as membrane-bounded organelles."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0042170 identifies the whole plastid membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -168540,7 +168654,6 @@
        "node_id": "plastid_membranes",
        "label": "plastid membrane",
        "node_type": "STRUCTURE",
-       "component_ref": "plastid_membranes",
        "grounding": "GO:0042170"
       },
       {
@@ -168624,6 +168737,9 @@
      "posed_by": "codex",
      "posed_date": "2026-09-13"
     }
+   ],
+   "has_part": [
+    "GO:0042170"
    ]
   },
   {
@@ -168655,6 +168771,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Resolved #836 by adding the UniProt SL-0210 exact synonym; resolved #837 by removing the unused cytoplasm node from the plastid envelope topology graph.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2776 Separated the membrane lipids from the structural parts of the plastid envelope (GO:0009527, GO:0009528). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -168674,12 +168797,11 @@
    "components": [
     {
      "component_id": "plastid_outer_membrane",
-     "label": "plastid outer membrane",
+     "label": "plastid outer membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0009527",
      "essentiality": "UNKNOWN",
-     "role": "Cytoplasm-facing lipid bilayer of the double plastid envelope.",
+     "role": "Lipid constituent of the cytoplasm-facing membrane of the plastid envelope.",
      "evidence": [
       {
        "reference": "GO:0009527",
@@ -168689,16 +168811,17 @@
        "reference": "uniprot.location:SL-0214",
        "notes": "UniProt SL-0214 identifies plastid outer membrane as the plastid membrane facing the cytoplasm."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0009527 identifies the whole plastid outer membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "plastid_inner_membrane",
-     "label": "plastid inner membrane",
+     "label": "plastid inner membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0009528",
      "essentiality": "UNKNOWN",
-     "role": "Stroma-facing lipid bilayer that separates the plastid stroma from the plastid intermembrane space.",
+     "role": "Lipid constituent of the membrane separating the plastid stroma from the intermembrane space.",
      "evidence": [
       {
        "reference": "GO:0009528",
@@ -168708,7 +168831,9 @@
        "reference": "uniprot.location:SL-0211",
        "notes": "UniProt SL-0211 identifies plastid inner membrane as separating the plastid stroma from the intermembrane space."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0009528 identifies the whole plastid inner membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -168831,15 +168956,13 @@
        "node_id": "plastid_outer_membrane",
        "label": "plastid outer membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0009527",
-       "component_ref": "plastid_outer_membrane"
+       "grounding": "GO:0009527"
       },
       {
        "node_id": "plastid_inner_membrane",
        "label": "plastid inner membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0009528",
-       "component_ref": "plastid_inner_membrane"
+       "grounding": "GO:0009528"
       },
       {
        "node_id": "plastid_intermembrane_space",
@@ -170055,6 +170178,13 @@
      "action": "UPDATED_CAUSAL_GRAPHS",
      "changes": "Connected isolated causal node(s) with 1 source-backed edge(s).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2788 Separated the membrane lipids from the structural parts of the plastid thylakoid (GO:0055035). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -170073,12 +170203,11 @@
    "components": [
     {
      "component_id": "plastid_thylakoid_membrane",
-     "label": "plastid thylakoid membrane",
+     "label": "plastid thylakoid membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0055035",
      "essentiality": "ESSENTIAL",
-     "role": "Pigmented lipid bilayer of plastid thylakoids that bounds the lumen and carries photosynthetic light-reaction complexes.",
+     "role": "Lipid constituent of the pigmented membrane enclosing the plastid thylakoid lumen.",
      "evidence": [
       {
        "reference": "GO:0055035",
@@ -170088,7 +170217,9 @@
        "reference": "DOI:10.1146/annurev-cellbio-120823-022747",
        "notes": "Perez-Boerema et al. 2024 review plastid thylakoid structural diversity among algae and plants."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0055035 identifies the whole plastid thylakoid membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -170190,8 +170321,7 @@
        "node_id": "plastid_thylakoid_membrane",
        "label": "plastid thylakoid membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0055035",
-       "component_ref": "plastid_thylakoid_membrane"
+       "grounding": "GO:0055035"
       },
       {
        "node_id": "plastid_thylakoid_lumen",
@@ -171441,6 +171571,13 @@
      "action": "EDIT",
      "changes": "added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2789 Separated the membrane lipids from the structural parts of the recycling endosome (GO:0055038). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -171473,12 +171610,11 @@
    "components": [
     {
      "component_id": "recycling_endosome_membrane",
-     "label": "recycling endosome membrane",
+     "label": "recycling endosome membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0055038",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid-bilayer boundary that surrounds the recycling endosome and carries cargo and trafficking machinery during plasma-membrane recycling.",
+     "role": "Lipid constituent of the membrane surrounding the recycling endosome.",
      "evidence": [
       {
        "reference": "GO:0055038",
@@ -171488,7 +171624,9 @@
        "reference": "GO:0055037",
        "notes": "GO:0055037 defines the recycling endosome as an organelle that targets molecules back to the plasma membrane."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0055038 identifies the whole recycling endosome membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -171588,8 +171726,7 @@
        "node_id": "recycling_endosome_membrane",
        "label": "recycling endosome membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0055038",
-       "component_ref": "recycling_endosome_membrane"
+       "grounding": "GO:0055038"
       },
       {
        "node_id": "recycling_endosome_lumen",
@@ -172241,15 +172378,22 @@
      "action": "CURATED_CAUSAL_GRAPH",
      "changes": "Linked reservosome_membrane component into endocytic_storage_and_proteolysis causal graph.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2800 Separated the membrane lipids from the structural parts of the reservosome (GO:0106126). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "components": [
     {
      "component_id": "reservosome_membrane",
-     "label": "reservosome membrane",
+     "label": "reservosome membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "role": "Membrane boundary of the posterior acidic compartment that separates reservosome contents from the T. cruzi cytosol.",
+     "role": "Lipid constituent of the membrane separating the reservosome contents from the T. cruzi cytosol.",
      "evidence": [
       {
        "reference": "DOI:10.1017/S0031182004005797",
@@ -172260,7 +172404,8 @@
        "notes": "GO cellular-component term for the reservosome membrane."
       }
      ],
-     "grounding": "GO:0106126"
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0106126 identifies the whole reservosome membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "endocytosed_cargo",
@@ -172417,8 +172562,7 @@
        "node_id": "reservosome_membrane",
        "label": "reservosome membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0106126",
-       "component_ref": "reservosome_membrane"
+       "grounding": "GO:0106126"
       }
      ],
      "edges": [
@@ -173227,6 +173371,13 @@
      "action": "EDIT",
      "changes": "added 5 verified UniProtKB protein_example(s).",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2794 Separated the membrane lipids from the structural parts of the rhoptry (GO:0033016). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -173242,18 +173393,19 @@
    "components": [
     {
      "component_id": "rhoptry_membrane",
-     "label": "rhoptry membrane",
+     "label": "rhoptry membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0033016",
      "essentiality": "ESSENTIAL",
-     "role": "Lipid bilayer that bounds the rhoptry and encloses the secretory lumen.",
+     "role": "Lipid constituent of the membrane enclosing the rhoptry lumen.",
      "evidence": [
       {
        "reference": "DOI:10.1038/nrmicro1800",
        "notes": "Boothroyd and Dubremetz 2008 review Toxoplasma rhoptries as club-shaped secretory organelles with neck and bulb compartments."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0033016 identifies the whole rhoptry membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     },
     {
      "component_id": "rhoptry_neck_proteins",
@@ -173542,8 +173694,7 @@
        "node_id": "rhoptry_membrane",
        "label": "rhoptry membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0033016",
-       "component_ref": "rhoptry_membrane"
+       "grounding": "GO:0033016"
       },
       {
        "node_id": "rhoptry_neck",
@@ -175193,6 +175344,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "#2812 Attribute the thylakoid microscopy example to Synechococcus elongatus PCC 7942.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2811 Separated the membrane lipids from the structural parts of the thylakoid (GO:0042651). Removed the lipid references from the structure nodes.",
+     "llm_assisted": true
     }
    ],
    "has_part": [
@@ -175204,12 +175362,11 @@
    "components": [
     {
      "component_id": "thylakoid_membrane",
-     "label": "thylakoid membrane",
+     "label": "thylakoid membrane lipids",
      "component_type": "LIPID",
      "component_role": "CONSTITUENT",
-     "grounding": "GO:0042651",
      "essentiality": "ESSENTIAL",
-     "role": "Pigmented photosynthetic membrane that forms the thylakoid surface and houses photosynthetic electron-transport complexes.",
+     "role": "Lipid constituent of the pigmented photosynthetic membrane of the thylakoid.",
      "evidence": [
       {
        "reference": "GO:0042651",
@@ -175219,7 +175376,9 @@
        "reference": "DOI:10.1146/annurev-cellbio-120823-022747",
        "notes": "Perez-Boerema et al. 2024 review thylakoids as specialized photosynthetic membrane systems across cyanobacteria, algae, and plants."
       }
-     ]
+     ],
+     "grounding_status": "REVIEWED_LABEL_ONLY",
+     "grounding_notes": "GO:0042651 identifies the whole thylakoid membrane. The lipid constituent is described collectively, without evidence for an exact chemical identity."
     }
    ],
    "taxonomic_distribution": [
@@ -175309,8 +175468,7 @@
        "node_id": "thylakoid_membrane",
        "label": "thylakoid membrane",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0042651",
-       "component_ref": "thylakoid_membrane"
+       "grounding": "GO:0042651"
       },
       {
        "node_id": "photosynthesis_light_reaction",
@@ -176225,6 +176383,13 @@
      "action": "ADDRESS_REVIEW",
      "changes": "Addressed #878 by narrowing the Saccharomyces taxonomic-scope and canonical-example notes so each stays within the single Holthuis or Copic reference attached to the row.",
      "llm_assisted": true
+    },
+    {
+     "timestamp": "2027-01-01T15:45:52Z",
+     "curator": "codex",
+     "action": "ADDRESS_REVIEW",
+     "changes": "#2803 Removed the lipid component reference from the trans-Golgi network node (GO:0005802). Kept the membrane (GO:0032588) as a separate structural part.",
+     "llm_assisted": true
     }
    ],
    "parent_structures": [
@@ -176343,8 +176508,7 @@
        "node_id": "trans_golgi_network",
        "label": "trans-Golgi network",
        "node_type": "STRUCTURE",
-       "grounding": "GO:0005802",
-       "component_ref": "trans_golgi_network_lipid_bilayer"
+       "grounding": "GO:0005802"
       },
       {
        "node_id": "trans_golgi_network_membrane",
