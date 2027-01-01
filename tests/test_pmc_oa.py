@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 
 import pytest
+from PIL import Image
 
 from scripts import pmc_oa as pmc
 
@@ -22,7 +24,9 @@ XML = b"""<article xmlns:xlink="http://www.w3.org/1999/xlink">
   <fig id="F2"><label>Figure 2</label><caption><p>(A) Cells. (B) Detail.</p></caption>
     <graphic xlink:href="fig2.jpg"/></fig>
 </body></article>"""
-IMAGE = b"test-image"
+_jpeg = io.BytesIO()
+Image.new("RGB", (1, 1)).save(_jpeg, format="JPEG")
+IMAGE = _jpeg.getvalue()
 METADATA = {
     "pmcid": "PMC123",
     "version": 2,

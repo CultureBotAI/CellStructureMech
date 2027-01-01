@@ -34,6 +34,7 @@ from cellstructuremech.ingest import (
     s3_https_url,
     sha256,
     upsert,
+    verify_image_format,
     verify_md5,
     write_image_with_validated_record,
 )
@@ -89,20 +90,34 @@ class UnavailableArticle(ValueError):
     """A valid response for an article outside the hostable collection."""
 
 
+def parse_xml(data: bytes) -> ET.Element:
+    try:
+        return ET.fromstring(data)
+    except LookupError as exc:
+        raise ValueError(f"unsupported PMC XML encoding: {exc}") from exc
+
+
 def latest_version(pmcid: str) -> int:
     query = urllib.parse.urlencode(
         {"list-type": "2", "prefix": f"metadata/{pmcid}.", "max-keys": "100"}
     )
-    root = ET.fromstring(get_bytes(f"{BUCKET}/?{query}"))
+    root = parse_xml(get_bytes(f"{BUCKET}/?{query}"))
     if root.tag.split("}")[-1] != "ListBucketResult":
         raise ValueError("unexpected PMC metadata listing")
-    if root.findtext("{*}IsTruncated") == "true":
+    if root.findtext("{*}IsTruncated", "false") != "false":
         raise ValueError("incomplete PMC metadata listing")
+    rows = root.findall("{*}Contents")
+    if root.findtext("{*}KeyCount", str(len(rows))) != str(len(rows)):
+        raise ValueError("inconsistent PMC metadata listing count")
     versions = []
-    for key in root.findall("{*}Contents/{*}Key"):
-        match = re.fullmatch(rf"metadata/{re.escape(pmcid)}\.([0-9]+)\.json", key.text or "")
-        if match:
-            versions.append(int(match.group(1)))
+    for row in rows:
+        keys = row.findall("{*}Key")
+        if len(keys) != 1 or len(keys[0]):
+            raise ValueError("expected one PMC metadata key per listing row")
+        match = re.fullmatch(rf"metadata/{re.escape(pmcid)}\.([0-9]+)\.json", keys[0].text or "")
+        if not match:
+            raise ValueError(f"invalid metadata key for {pmcid}")
+        versions.append(int(match.group(1)))
     if not versions:
         raise UnavailableArticle(f"{pmcid} has no metadata object in the current PMC OA S3 dataset")
     return max(versions)
@@ -129,8 +144,14 @@ def article_metadata(pmcid: str, version: int | None = None) -> dict:
         raise ValueError("invalid PMC DOI")
     if metadata.get("pmid") is not None and not str(metadata["pmid"]).isdigit():
         raise ValueError("invalid PMC PMID")
+    accession = f"{pmcid}.{version}"
+    if urllib.parse.urlsplit(metadata["xml_url"]).path != f"/{accession}/{accession}.xml":
+        raise ValueError(f"PMC XML object does not match {accession}")
     if "media_urls" in metadata:
-        json_string_list(metadata["media_urls"], "PMC media_urls")
+        for uri in json_string_list(metadata["media_urls"], "PMC media_urls"):
+            path = urllib.parse.urlsplit(uri).path
+            if not re.fullmatch(rf"/{re.escape(accession)}/[^/]+", path) or path.endswith(("/.", "/..")):
+                raise ValueError(f"PMC media object does not match {accession}")
     return metadata
 
 
@@ -182,9 +203,24 @@ def article_xml(metadata: dict) -> tuple[ET.Element, str]:
     xml_url, expected_md5 = s3_https_url(metadata["xml_url"])
     xml_bytes = get_bytes(xml_url)
     verify_md5(xml_bytes, expected_md5, f"{metadata['pmcid']} JATS XML")
-    root = ET.fromstring(xml_bytes)
+    root = parse_xml(xml_bytes)
     if root.tag.split("}")[-1] != "article":
         raise ValueError("expected a PMC JATS article")
+    # Compare only this article's identifiers, never references or sub-articles.
+    pmcid = metadata["pmcid"]
+    accession = f"{pmcid}.{metadata['version']}"
+    for node in root.findall("./{*}front/{*}article-meta/{*}article-id"):
+        kind = node.get("pub-id-type", "").strip().lower()
+        value = text_content(node)
+        if kind in {"pmc", "pmcid", "pmc-uid"}:
+            if value.removeprefix("PMC") not in {pmcid[3:], accession[3:]}:
+                raise ValueError(f"JATS {kind} {value!r} disagrees with {accession}")
+        elif (
+            kind in {"pmid", "doi"}
+            and metadata.get(kind)
+            and value.casefold() != str(metadata[kind]).casefold()
+        ):
+            raise ValueError(f"JATS {kind} disagrees with metadata for {accession}")
     return root, xml_url
 
 
@@ -273,8 +309,11 @@ def build_image(
     image_bytes = get_bytes(download_url)
     verify_md5(image_bytes, expected_md5, f"{metadata['pmcid']} {figure_id}")
     suffix = Path(urllib.parse.urlsplit(download_url).path).suffix.lower()
-    if suffix not in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}:
-        raise ValueError(f"unsupported PMC figure suffix: {suffix}")
+    if suffix == ".svg":
+        if parse_xml(image_bytes).tag not in {"svg", "{http://www.w3.org/2000/svg}svg"}:
+            raise ValueError("expected an SVG figure")
+    else:
+        verify_image_format(image_bytes, suffix)
     pmcid = metadata["pmcid"]
     version = metadata["version"]
     licence, licence_url = article_license(root, metadata["license_code"])
@@ -320,8 +359,12 @@ def coverage(term: str, limit: int) -> int:
     payload = json_object(get_json(url), "PMC search response")
     result = json_object(payload.get("esearchresult"), "PMC esearchresult")
     values = json_string_list(result.get("idlist"), "PMC idlist")
-    if not str(result.get("count")).isdigit() or not all(value.isdigit() for value in values):
+    if not re.fullmatch("[0-9]+", str(result.get("count"))) or not all(
+        re.fullmatch("[0-9]+", value) for value in values
+    ):
         raise ValueError("invalid PMC search count or identifier")
+    if len(values) != min(int(result["count"]), limit) or len(set(values)) != len(values):
+        raise ValueError("inconsistent PMC search count or ID list")
     ids = [f"PMC{value}" for value in values]
     scanned = unavailable = candidates = articles_with_candidates = 0
     candidate_ids: list[str] = []
