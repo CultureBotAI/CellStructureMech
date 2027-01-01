@@ -327,3 +327,33 @@ def test_newer_runtime_cannot_silently_switch_the_reviewed_model(tmp_path, monke
     manifest["encoder"]["revision"] = pipeline.MODEL_REVISION
     with pytest.raises(ValueError, match="pinned"), site.prepare_text_map(tmp_path):
         pass
+
+
+def test_published_maps_share_navigation_and_stage_the_current_generation(repo_root):
+    import os
+    from urllib.parse import unquote
+
+    import yaml
+
+    pages = repo_root / "pages"
+    source = repo_root / "data" / "text_map"
+    assert yaml.safe_load((repo_root / "conf/text_map.yaml").read_text()) == {"enabled": True}
+    pointer = json.loads((source / "current.json").read_text())
+    generation = source / pointer["bundle"]
+    for filename in ("manifest.json", "points.json", "index.html"):
+        assert (pages / "text-map" / filename).read_bytes() == (generation / filename).read_bytes()
+    points = json.loads((generation / "points.json").read_text())
+    manifest = json.loads((generation / "manifest.json").read_text())
+    assert manifest["coverage"]["displayed"] == len(points) > 0
+    assert manifest["coverage"]["omitted"] == 0
+    assert {point["source_path"] for point in points} == {
+        path.relative_to(repo_root).as_posix() for path in (repo_root / "data/structures").rglob("*.yaml")
+    }
+    home = (pages / "index.html").read_text()
+    for route in ("embedding-map.html", "text-map/", "sequence-map.html"):
+        assert home.count(f'href="{route}"') >= 2
+        assert (pages / route).exists()
+    for point in points:
+        destination = pages / unquote(point["page"])
+        link = Path(os.path.relpath(pages / "text-map", destination.parent)).as_posix()
+        assert f'href="{link}/"' in destination.read_text()
