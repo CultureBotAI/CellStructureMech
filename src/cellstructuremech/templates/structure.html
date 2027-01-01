@@ -137,7 +137,7 @@ family; these are the specific entries behind it.</small></p>
 
 {%- if r.datasets %}
 <h2>Datasets</h2>
-<ul class="datasets">{% for d in r.datasets %}<li>{% if d.url %}<a href="{{ d.url }}"><strong>{{ d.title or d.accession }}</strong></a>{% else %}<strong>{{ d.title or d.accession }}</strong>{% endif %}{% if d.accession %} ({{ curie(d.accession) }}){% endif %}{% if d.repository %} · {{ d.repository }}{% endif %}{% if d.dataset_type %} · {{ d.dataset_type }}{% endif %}{% if d.organism %}<br><em>Organism:</em> {{ d.organism }}{% endif %}{% if d.platform %} · <em>Platform:</em> {{ d.platform }}{% endif %}{% if d.sample_count is defined and d.sample_count is not none %} · {{ d.sample_count }} samples{% endif %}{% if d.findings %}<p>{{ d.findings }}</p>{% endif %}{% if d.notes %}<p><small>{{ d.notes }}</small></p>{% endif %}{{ evid(d.evidence) }}</li>{% endfor %}</ul>
+<ul class="datasets">{% for d in r.datasets %}<li>{% if d.url %}<a href="{{ d.url }}"><strong>{{ d.title or d.accession }}</strong></a>{% else %}<strong>{{ d.title or d.accession }}</strong>{% endif %}{% if d.accession %} ({{ curie(d.accession) }}){% endif %}{% if d.repository %} · {{ d.repository }}{% endif %}{% if d.dataset_type %} · {{ d.dataset_type }}{% endif %}{% if d.publication %} · <em>Publication:</em> {{ curie(d.publication) }}{% endif %}{% if d.organism %}<br><em>Organism:</em> {{ d.organism }}{% endif %}{% if d.platform %} · <em>Platform:</em> {{ d.platform }}{% endif %}{% if d.sample_count is defined and d.sample_count is not none %} · {{ d.sample_count }} samples{% endif %}{% if d.findings %}<p>{{ d.findings }}</p>{% endif %}{% if d.notes %}<p><small>{{ d.notes }}</small></p>{% endif %}{{ evid(d.evidence) }}</li>{% endfor %}</ul>
 {% endif %}
 
 {% if r.evidence %}
