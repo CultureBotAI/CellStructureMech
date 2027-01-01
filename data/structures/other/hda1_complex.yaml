@@ -28,6 +28,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3015 Added exact component identifiers for Hda1 HDA1 catalytic subunit
+    (InterPro:IPR017321), Hda3 HDA1 subunit (InterPro:IPR026216).'
+  llm_assisted: true
 parent_structures:
 - GO:0000118
 part_of:
@@ -41,10 +47,6 @@ components:
   - HDA1
   stoichiometry: '2'
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: GO:0070823 follows Saccharomyces cerevisiae Hda1p naming; no exact
-    source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for the HDA1
-    catalytic subunit class was curated in this pass.
   role: Class II histone deacetylase catalytic constituent present as two Hda1p copies
     in the budding-yeast HDA1 complex.
   evidence:
@@ -57,6 +59,9 @@ components:
   - reference: DOI:10.1074/jbc.271.26.15837
     notes: Carmen et al. 1996 identified HDA1 as a subunit of the 350-kDa yeast HDA
       histone deacetylase complex.
+  - reference: InterPro:IPR017321
+    notes: InterPro family “Histone deacetylase class II, yeast” identifies this component.
+      The mapping covers the yeast Hda1 class.
   protein_examples:
   - uniprot_id: UniProtKB:P53973
     protein_label: Histone deacetylase HDA1
@@ -74,6 +79,7 @@ components:
         for gene HDA1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR017321
 - component_id: hda2_hda1_complex_subunit
   label: Hda2 HDA1 subunit
   component_type: PROTEIN
@@ -118,10 +124,6 @@ components:
   - HDA3
   stoichiometry: '1'
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: GO:0070823 follows Saccharomyces cerevisiae Hda3p naming; no exact
-    source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for this HDA1
-    complex subunit class was curated in this pass.
   role: Hda3p constituent of the HDA1 complex Hda2-Hda3 subcomplex that associates
     with Hda1p and is required for histone deacetylase activity.
   evidence:
@@ -133,6 +135,8 @@ components:
   - reference: DOI:10.1074/jbc.271.26.15837
     notes: Carmen et al. 1996 identified HDA3 as a subunit of the 350-kDa yeast HDA
       histone deacetylase complex.
+  - reference: InterPro:IPR026216
+    notes: InterPro family “HDA1 complex subunit 3” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q06623
     protein_label: HDA1 complex subunit 3
@@ -149,6 +153,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Nucleus' localisation of Q06623.
+  grounding: InterPro:IPR026216
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -202,6 +207,11 @@ evidence:
 - reference: DOI:10.1074/jbc.271.26.15837
   notes: DOI for Carmen et al. 1996, 'HDA1 and HDA3 are components of a yeast histone
     deacetylase (HDA) complex', verified through NCBI E-utilities.
+- reference: InterPro:IPR017321
+  notes: InterPro family “Histone deacetylase class II, yeast” identifies this component.
+    The mapping covers the yeast Hda1 class.
+- reference: InterPro:IPR026216
+  notes: InterPro family “HDA1 complex subunit 3” identifies this component.
 causal_graphs:
 - graph_id: yeast_hda1_histone_deacetylase_activity
   title: HDA1 complex carries yeast histone deacetylase activity
@@ -217,6 +227,7 @@ causal_graphs:
     label: Hda1 HDA1 catalytic subunit
     node_type: GENE_OR_PROTEIN
     component_ref: hda1_hda1_complex_subunit
+    grounding: InterPro:IPR017321
   - node_id: hda2_hda1_complex_subunit
     label: Hda2 HDA1 subunit
     node_type: GENE_OR_PROTEIN
@@ -225,6 +236,7 @@ causal_graphs:
     label: Hda3 HDA1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: hda3_hda1_complex_subunit
+    grounding: InterPro:IPR026216
   - node_id: hda1_complex
     label: HDA1 complex
     node_type: STRUCTURE
@@ -283,14 +295,11 @@ causal_graphs:
         catalytic activity.
 discussions:
 - discussion_id: resolve_hda1_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the Hda1, Hda2 and Hda3
-    constituents of the HDA1 complex.
+  prompt: Find an exact family for Hda2.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#hda1_hda1_complex_subunit
   - components#hda2_hda1_complex_subunit
-  - components#hda3_hda1_complex_subunit
   rationale: GO:0070823 defines budding-yeast Hda1p, Hda2p and Hda3p as the HDA1 complex
     constituents. Exact cross-eukaryotic InterPro, Pfam, NCBIfam or UniProt family
     boundaries for these HDA subunit classes need narrower curation before the component
@@ -298,5 +307,10 @@ discussions:
   evidence:
   - reference: GO:0070823
     notes: GO:0070823 defines the budding-yeast HDA1 complex subunits.
+  - reference: InterPro:IPR017321
+    notes: InterPro family “Histone deacetylase class II, yeast” identifies this component.
+      The mapping covers the yeast Hda1 class.
+  - reference: InterPro:IPR026216
+    notes: InterPro family “HDA1 complex subunit 3” identifies this component.
   posed_by: codex
   posed_date: '2026-09-26'

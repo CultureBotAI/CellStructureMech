@@ -54,6 +54,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2992 Added exact component identifiers for Iml1 GATOR1 subunit (InterPro:IPR027244),
+    Npr2 GATOR1 subunit (InterPro:IPR009348), Npr3 GATOR1 subunit (InterPro:IPR005365).'
+  llm_assisted: true
 parent_structures:
 - GO:0032991
 part_of:
@@ -73,10 +79,6 @@ components:
   gene_symbols:
   - IML1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Iml1/SEACIT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR1/SEACIT subunit that functions with Npr2 and Npr3 in the Gtr1-directed
     GAP complex upstream of TORC1.
   evidence:
@@ -87,6 +89,9 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 identified Iml1 in complex with
       Npr2 and Npr3 as a yeast GAP for the Rag-family GTPase Gtr1 during amino acid
       deprivation.
+  - reference: InterPro:IPR027244
+    notes: InterPro family “Vacuolar membrane-associated protein Iml1” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P47170
     protein_label: Vacuolar membrane-associated protein IML1
@@ -108,6 +113,7 @@ components:
         Sec13 and Seh1 dynamically associates with the vacuole in Saccharomyces cerevisiae.’,
         Mol Cell Proteomics. ECO:0000269 experimental evidence cited by UniProt for
         the 'Vacuole membrane' localisation of P47170.
+  grounding: InterPro:IPR027244
 - component_id: npr2_gator1_subunit
   label: Npr2 GATOR1 subunit
   component_type: PROTEIN
@@ -115,10 +121,6 @@ components:
   gene_symbols:
   - NPR2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Npr2/SEACIT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR1/SEACIT subunit that joins Iml1 and Npr3 in the amino-acid-sensitive
     yeast Gtr1 GAP complex.
   evidence:
@@ -129,6 +131,8 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 identified Iml1 in complex with
       Npr2 and Npr3 as a yeast GAP for the Rag-family GTPase Gtr1 during amino acid
       deprivation.
+  - reference: InterPro:IPR009348
+    notes: InterPro family “Nitrogen permease regulator 2-like” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P39923
     protein_label: Nitrogen permease regulator 2
@@ -146,6 +150,7 @@ components:
         Sec13 and Seh1 dynamically associates with the vacuole in Saccharomyces cerevisiae.’,
         Mol Cell Proteomics. ECO:0000269 experimental evidence cited by UniProt for
         the 'Vacuole membrane' localisation of P39923.
+  grounding: InterPro:IPR009348
 - component_id: npr3_gator1_subunit
   label: Npr3 GATOR1 subunit
   component_type: PROTEIN
@@ -153,10 +158,6 @@ components:
   gene_symbols:
   - NPR3
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Npr3/SEACIT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR1/SEACIT subunit that joins Iml1 and Npr2 in the amino-acid-sensitive
     yeast Gtr1 GAP complex.
   evidence:
@@ -167,6 +168,8 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 identified Iml1 in complex with
       Npr2 and Npr3 as a yeast GAP for the Rag-family GTPase Gtr1 during amino acid
       deprivation.
+  - reference: InterPro:IPR005365
+    notes: InterPro family “Nitrogen permease regulator 3” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P38742
     protein_label: Nitrogen permease regulator 3
@@ -184,6 +187,7 @@ components:
         Sec13 and Seh1 dynamically associates with the vacuole in Saccharomyces cerevisiae.’,
         Mol Cell Proteomics. ECO:0000269 experimental evidence cited by UniProt for
         the 'Vacuole membrane' localisation of P38742.
+  grounding: InterPro:IPR005365
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -231,6 +235,13 @@ evidence:
 - reference: DOI:10.1126/science.1232044
   notes: Bar-Peled et al. 2013 named GATOR1 as the GAP subcomplex that negatively
     regulates amino-acid-sensitive mTORC1 signaling through Rag GTPases.
+- reference: InterPro:IPR027244
+  notes: InterPro family “Vacuolar membrane-associated protein Iml1” identifies this
+    component.
+- reference: InterPro:IPR009348
+  notes: InterPro family “Nitrogen permease regulator 2-like” identifies this component.
+- reference: InterPro:IPR005365
+  notes: InterPro family “Nitrogen permease regulator 3” identifies this component.
 causal_graphs:
 - graph_id: yeast_gator1_torc1_regulation
   title: GATOR1/SEACIT inhibits yeast TORC1 signaling
@@ -247,14 +258,17 @@ causal_graphs:
     label: Iml1 GATOR1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: iml1_gator1_subunit
+    grounding: InterPro:IPR027244
   - node_id: npr2_gator1_subunit
     label: Npr2 GATOR1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: npr2_gator1_subunit
+    grounding: InterPro:IPR009348
   - node_id: npr3_gator1_subunit
     label: Npr3 GATOR1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: npr3_gator1_subunit
+    grounding: InterPro:IPR005365
   - node_id: gator1_complex
     label: GATOR1 complex
     node_type: STRUCTURE
@@ -343,10 +357,10 @@ causal_graphs:
         GTPase Gtr1.
 discussions:
 - discussion_id: resolve_gator1_subunit_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or NCBIfam groundings for the
-    three yeast GATOR1/SEACIT subunit classes.
+  prompt: Verified the exact identifiers for Iml1 GATOR1 subunit, Npr2 GATOR1 subunit,
+    Npr3 GATOR1 subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#iml1_gator1_subunit
   - components#npr2_gator1_subunit
@@ -362,8 +376,18 @@ discussions:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 identified Iml1 in complex with
       Npr2 and Npr3 as a yeast GAP for the Rag-family GTPase Gtr1 during amino acid
       deprivation.
+  - reference: InterPro:IPR027244
+    notes: InterPro family “Vacuolar membrane-associated protein Iml1” identifies
+      this component.
+  - reference: InterPro:IPR009348
+    notes: InterPro family “Nitrogen permease regulator 2-like” identifies this component.
+  - reference: InterPro:IPR005365
+    notes: InterPro family “Nitrogen permease regulator 3” identifies this component.
   posed_by: codex
   posed_date: '2026-09-18'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR027244, InterPro:IPR009348,
+    InterPro:IPR005365.
 - discussion_id: gtr1_gtr2_not_gator1_components
   prompt: Do not model the Gtr1/Gtr2 Rag-family GTPases as constituent GATOR1/SEACIT
     subunits.

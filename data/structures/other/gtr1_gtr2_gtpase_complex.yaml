@@ -38,6 +38,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3011 Added exact component identifiers for Gtr1 Rag-family GTPase (InterPro:IPR039397),
+    Gtr2 Rag-family GTPase (InterPro:IPR039400).'
+  llm_assisted: true
 parent_structures:
 - GO:0032991
 synonyms:
@@ -55,10 +61,6 @@ components:
   gene_symbols:
   - GTR1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Gtr1p constituent
-    of the Gtr1-Gtr2 GTPase complex; no exact source-neutral InterPro, Pfam or NCBIfam
-    family identifier for this Rag-family subunit class was curated in this pass.
   role: Rag-family small GTPase subunit that heterodimerizes with Gtr2 in the yeast
     Gtr1-Gtr2 GTPase complex.
   evidence:
@@ -70,6 +72,8 @@ components:
   - reference: DOI:10.1016/j.bbrc.2005.08.108
     notes: Wang et al. 2005 characterized the Saccharomyces cerevisiae Gtr1p-Gtr2p
       GTPase complex during cell-proliferation regulation.
+  - reference: InterPro:IPR039397
+    notes: InterPro family “RagA/B” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q00582
     protein_label: GTP-binding protein GTR1
@@ -86,6 +90,7 @@ components:
       notes: Varlakhanova NV et al. 2017, ‘Pib2 and the EGO complex are both required
         for activation of TORC1.’, J Cell Sci. ECO:0000269 experimental evidence cited
         by UniProt for the 'Vacuole membrane' localisation of Q00582.
+  grounding: InterPro:IPR039397
 - component_id: gtr2_gtpase
   label: Gtr2 Rag-family GTPase
   component_type: PROTEIN
@@ -93,10 +98,6 @@ components:
   gene_symbols:
   - GTR2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Gtr2p constituent
-    of the Gtr1-Gtr2 GTPase complex; no exact source-neutral InterPro, Pfam or NCBIfam
-    family identifier for this Rag-family subunit class was curated in this pass.
   role: Rag-family small GTPase subunit that heterodimerizes with Gtr1 in the yeast
     Gtr1-Gtr2 GTPase complex.
   evidence:
@@ -108,6 +109,8 @@ components:
   - reference: DOI:10.1016/j.bbrc.2005.08.108
     notes: Wang et al. 2005 characterized the Saccharomyces cerevisiae Gtr1p-Gtr2p
       GTPase complex during cell-proliferation regulation.
+  - reference: InterPro:IPR039400
+    notes: InterPro family “RagC/D” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P53290
     protein_label: GTP-binding protein GTR2
@@ -132,6 +135,7 @@ components:
       notes: Varlakhanova NV et al. 2017, ‘Pib2 and the EGO complex are both required
         for activation of TORC1.’, J Cell Sci. ECO:0000269 experimental evidence cited
         by UniProt for the 'Vacuole membrane' localisation of P53290.
+  grounding: InterPro:IPR039400
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -187,6 +191,10 @@ evidence:
 - reference: DOI:10.1038/s41594-026-01746-2
   notes: Tafur et al. 2026 determined the yeast SEAC-EGOC supercomplex and separated
     the Gtr1/Gtr2 heterodimer from the Ego1/Ego2/Ego3 anchor within EGOC.
+- reference: InterPro:IPR039397
+  notes: InterPro family “RagA/B” identifies this component.
+- reference: InterPro:IPR039400
+  notes: InterPro family “RagC/D” identifies this component.
 causal_graphs:
 - graph_id: yeast_gtr1_gtr2_torc1_regulation
   title: Gtr1-Gtr2 supports yeast TORC1 signaling
@@ -203,10 +211,12 @@ causal_graphs:
     label: Gtr1 Rag-family GTPase
     node_type: GENE_OR_PROTEIN
     component_ref: gtr1_gtpase
+    grounding: InterPro:IPR039397
   - node_id: gtr2_gtpase
     label: Gtr2 Rag-family GTPase
     node_type: GENE_OR_PROTEIN
     component_ref: gtr2_gtpase
+    grounding: InterPro:IPR039400
   - node_id: gtr1_gtr2_gtpase_complex
     label: Gtr1-Gtr2 GTPase complex
     node_type: STRUCTURE
@@ -272,10 +282,10 @@ causal_graphs:
         complex between the yeast vacuolar membrane and punctate sites.
 discussions:
 - discussion_id: resolve_gtr1_gtr2_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or NCBIfam groundings for the
-    two yeast Gtr1-Gtr2 Rag-family GTPase subunit classes.
+  prompt: Verified the exact identifiers for Gtr1 Rag-family GTPase, Gtr2 Rag-family
+    GTPase.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#gtr1_gtpase
   - components#gtr2_gtpase
@@ -285,8 +295,14 @@ discussions:
   evidence:
   - reference: GO:1990131
     notes: Gene Ontology cellular-component term for the Gtr1-Gtr2 GTPase complex.
+  - reference: InterPro:IPR039397
+    notes: InterPro family “RagA/B” identifies this component.
+  - reference: InterPro:IPR039400
+    notes: InterPro family “RagC/D” identifies this component.
   posed_by: codex
   posed_date: '2026-09-18'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR039397, InterPro:IPR039400.
 - discussion_id: ego_ragulator_boundary
   prompt: Keep Ego1, Ego2 and Ego3 Ragulator/EGO anchor subunits outside this Gtr1-Gtr2
     heterodimer record.

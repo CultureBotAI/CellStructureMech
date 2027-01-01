@@ -51,6 +51,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2988 Added exact component identifiers for Chs5 exomer scaffold subunit
+    (InterPro:IPR052827).'
+  llm_assisted: true
 parent_structures:
 - GO:0032991
 synonyms:
@@ -65,10 +71,6 @@ components:
   gene_symbols:
   - CHS5
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae CHS5 exomer subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: Scaffold subunit that assembles with Chs6-family ChAP cargo-binding subunits
     to form the yeast exomer complex.
   evidence:
@@ -81,6 +83,8 @@ components:
   - reference: DOI:10.15252/embr.201540795
     notes: Huranova et al. 2016 showed that yeast exomer assembles at the trans-Golgi
       network by recruiting Chs5 before the ChAP cargo-binding subunits.
+  - reference: InterPro:IPR052827
+    notes: InterPro family “Exomer complex component Chs5” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q12114
     protein_label: Chitin biosynthesis protein CHS5
@@ -107,6 +111,7 @@ components:
         membrane proteins from the trans-Golgi network to the plasma membrane in yeast.’,
         J Cell Biol. ECO:0000269 experimental evidence cited by UniProt for the ''Golgi
         apparatus, trans-Golgi network membrane'' localisation of Q12114.'
+  grounding: InterPro:IPR052827
 - component_id: chs6_exomer_chap_subunit
   label: Chs6 exomer ChAP subunit
   component_type: PROTEIN
@@ -350,6 +355,8 @@ evidence:
 - reference: DOI:10.15252/embr.201540795
   notes: Huranova, Muruganandam, Weiss and Spang 2016, Dynamic assembly of the exomer
     secretory vesicle cargo adaptor subunits, EMBO Reports.
+- reference: InterPro:IPR052827
+  notes: InterPro family “Exomer complex component Chs5” identifies this component.
 causal_graphs:
 - graph_id: yeast_exomer_tgn_export
   title: Chs5 and ChAP subunits assemble exomer for TGN export
@@ -366,6 +373,7 @@ causal_graphs:
     label: Chs5 exomer scaffold subunit
     node_type: GENE_OR_PROTEIN
     component_ref: chs5_exomer_scaffold
+    grounding: InterPro:IPR052827
   - node_id: chs6_exomer_chap_subunit
     label: Chs6 exomer ChAP subunit
     node_type: GENE_OR_PROTEIN
@@ -508,12 +516,11 @@ causal_graphs:
         proteins from the trans-Golgi network to the plasma membrane.
 discussions:
 - discussion_id: resolve_exomer_subunit_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or NCBIfam groundings for the
-    five yeast exomer subunit classes.
+  prompt: Find separate exact families for the ChAP subunits Chs6, Bch1, Bud7 and
+    Bch2.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#chs5_exomer_scaffold
   - components#chs6_exomer_chap_subunit
   - components#bch1_exomer_chap_subunit
   - components#bud7_exomer_chap_subunit
@@ -528,6 +535,8 @@ discussions:
   - reference: DOI:10.15252/embr.201540795
     notes: Huranova et al. 2016 showed that yeast exomer assembles at the trans-Golgi
       network by recruiting Chs5 before the ChAP cargo-binding subunits.
+  - reference: InterPro:IPR052827
+    notes: InterPro family “Exomer complex component Chs5” identifies this component.
   posed_by: codex
   posed_date: '2026-09-18'
 - discussion_id: arf1_not_exomer_component

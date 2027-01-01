@@ -43,6 +43,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2993 Added exact component identifiers for Sea2 GATOR2 subunit (InterPro:IPR037590),
+    Sea3 GATOR2 subunit (InterPro:IPR049567), Sea4 GATOR2 subunit (InterPro:IPR037593).'
+  llm_assisted: true
 parent_structures:
 - GO:0032991
 part_of:
@@ -59,10 +65,6 @@ components:
   gene_symbols:
   - SEA2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae SEA2/SEACAT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR2/SEACAT subunit assigned to the yeast SEA/GATOR branch kept separate
     from the Iml1/Npr2/Npr3 GATOR1/SEACIT GAP complex.
   evidence:
@@ -73,6 +75,8 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 named the yeast SEACIT and SEACAT
       subcomplexes and described SEACAT as a Seh1/Sea2-4/Sec13 GATOR2 counterpart
       that antagonizes SEACIT in TORC1 signaling.
+  - reference: InterPro:IPR037590
+    notes: InterPro family “GATOR2 complex protein WDR24” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q08281
     protein_label: Restriction of telomere capping protein 1
@@ -95,6 +99,7 @@ components:
         Sec13 and Seh1 dynamically associates with the vacuole in Saccharomyces cerevisiae.’,
         Mol Cell Proteomics. ECO:0000269 experimental evidence cited by UniProt for
         the 'Vacuole membrane' localisation of Q08281.
+  grounding: InterPro:IPR037590
 - component_id: sea3_gator2_subunit
   label: Sea3 GATOR2 subunit
   component_type: PROTEIN
@@ -102,10 +107,6 @@ components:
   gene_symbols:
   - SEA3
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae SEA3/SEACAT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR2/SEACAT subunit assigned with Sea2, Sea4, Seh1 and Sec13 to the yeast
     SEACAT side of the SEA/GATOR complex.
   evidence:
@@ -116,6 +117,8 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 named the yeast SEACIT and SEACAT
       subcomplexes and described SEACAT as a Seh1/Sea2-4/Sec13 GATOR2 counterpart
       that antagonizes SEACIT in TORC1 signaling.
+  - reference: InterPro:IPR049567
+    notes: InterPro family “GATOR complex protein WDR59-like” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q03897
     protein_label: Maintenance of telomere capping protein 5
@@ -138,6 +141,7 @@ components:
         Sec13 and Seh1 dynamically associates with the vacuole in Saccharomyces cerevisiae.’,
         Mol Cell Proteomics. ECO:0000269 experimental evidence cited by UniProt for
         the 'Vacuole membrane' localisation of Q03897.
+  grounding: InterPro:IPR049567
 - component_id: sea4_gator2_subunit
   label: Sea4 GATOR2 subunit
   component_type: PROTEIN
@@ -145,10 +149,6 @@ components:
   gene_symbols:
   - SEA4
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae SEA4/SEACAT subunit;
-    no exact source-neutral InterPro, Pfam or NCBIfam family identifier for this subunit
-    class was curated in this pass.
   role: GATOR2/SEACAT subunit assigned with Sea2, Sea3, Seh1 and Sec13 to the yeast
     SEACAT side of the SEA/GATOR complex.
   evidence:
@@ -159,6 +159,8 @@ components:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 named the yeast SEACIT and SEACAT
       subcomplexes and described SEACAT as a Seh1/Sea2-4/Sec13 GATOR2 counterpart
       that antagonizes SEACIT in TORC1 signaling.
+  - reference: InterPro:IPR037593
+    notes: InterPro family “MIOS/Sea4” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P38164
     protein_label: SEH-associated protein 4
@@ -176,6 +178,7 @@ components:
         for gene SEA4 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR037593
 - component_id: seh1_gator2_subunit
   label: Seh1 GATOR2 subunit
   component_type: PROTEIN
@@ -309,6 +312,12 @@ evidence:
 - reference: DOI:10.1126/science.1232044
   notes: Bar-Peled et al. 2013 separated human GATOR into GATOR1 and GATOR2 subcomplexes
     that regulate Rag-dependent amino-acid-sensitive mTORC1 signaling.
+- reference: InterPro:IPR037590
+  notes: InterPro family “GATOR2 complex protein WDR24” identifies this component.
+- reference: InterPro:IPR049567
+  notes: InterPro family “GATOR complex protein WDR59-like” identifies this component.
+- reference: InterPro:IPR037593
+  notes: InterPro family “MIOS/Sea4” identifies this component.
 causal_graphs:
 - graph_id: yeast_gator2_torc1_regulation
   title: GATOR2/SEACAT supports TORC1 signaling
@@ -324,14 +333,17 @@ causal_graphs:
     label: Sea2 GATOR2 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sea2_gator2_subunit
+    grounding: InterPro:IPR037590
   - node_id: sea3_gator2_subunit
     label: Sea3 GATOR2 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sea3_gator2_subunit
+    grounding: InterPro:IPR049567
   - node_id: sea4_gator2_subunit
     label: Sea4 GATOR2 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sea4_gator2_subunit
+    grounding: InterPro:IPR037593
   - node_id: seh1_gator2_subunit
     label: Seh1 GATOR2 subunit
     node_type: GENE_OR_PROTEIN
@@ -430,14 +442,10 @@ causal_graphs:
         that antagonizes SEACIT in TORC1 signaling.
 discussions:
 - discussion_id: resolve_gator2_subunit_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or NCBIfam groundings for the
-    five yeast GATOR2/SEACAT subunit classes.
+  prompt: Find separate exact families for Seh1 and Sec13.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#sea2_gator2_subunit
-  - components#sea3_gator2_subunit
-  - components#sea4_gator2_subunit
   - components#seh1_gator2_subunit
   - components#sec13_gator2_subunit
   rationale: This first GATOR2 record names the yeast Sea2, Sea3, Sea4, Seh1 and Sec13
@@ -451,6 +459,12 @@ discussions:
     notes: Panchaud, Peli-Gulli and De Virgilio 2013 named the yeast SEACIT and SEACAT
       subcomplexes and described SEACAT as a Seh1/Sea2-4/Sec13 GATOR2 counterpart
       that antagonizes SEACIT in TORC1 signaling.
+  - reference: InterPro:IPR037590
+    notes: InterPro family “GATOR2 complex protein WDR24” identifies this component.
+  - reference: InterPro:IPR049567
+    notes: InterPro family “GATOR complex protein WDR59-like” identifies this component.
+  - reference: InterPro:IPR037593
+    notes: InterPro family “MIOS/Sea4” identifies this component.
   posed_by: codex
   posed_date: '2026-09-18'
 - discussion_id: gator1_seacit_boundary
