@@ -1,11 +1,15 @@
 """Offline contracts for exact RCSB PDB experimental-structure ingestion."""
 
+import http.client
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
+from cellstructuremech import ingest
 from scripts import rcsb_pdb as rcsb
+from tests.adapter_cli import run_cli
 
 
 def responses(target: rcsb.Target) -> dict[str, dict]:
@@ -223,3 +227,32 @@ def test_malformed_api_shapes_fail_with_deterministic_refusal(url_kind, replacem
         source[assembly_url]["rcsb_struct_symmetry"] = replacement
     with pytest.raises(ValueError, match=message):
         rcsb.resolve(target, fetch=fetcher(source))
+
+
+@pytest.mark.parametrize(("answer", "reason"), [
+    (http.client.IncompleteRead(b"partial"), "IncompleteRead"),
+    (b"[]", "entry response is not an object"),
+    (AttributeError("unrelated adapter error"), None),
+])
+def test_apply_refuses_bad_entry_without_writing(answer, reason, monkeypatch, tmp_path, capsys):
+    target = rcsb.TARGETS[0]
+    record = {
+        "identifier": target.record_id,
+        "canonical_examples": [{"taxon_id": f"NCBITaxon:{target.taxon_id}"}],
+    }
+    monkeypatch.setattr(rcsb, "load_records", lambda: [(tmp_path / "record.yaml", record)])
+    reader = Mock(side_effect=answer) if isinstance(answer, Exception) else Mock(return_value=answer)
+    monkeypatch.setattr(ingest, "get_bytes", reader)
+    writer = Mock()
+    monkeypatch.setattr(rcsb, "write_validated_structure", writer)
+
+    if reason is None:
+        with pytest.raises(AttributeError, match="unrelated adapter error"):
+            run_cli(rcsb, capsys, "--apply")
+    else:
+        status, _, err = run_cli(rcsb, capsys, "--apply")
+        assert status == 2 and "RCSB PDB import refused:" in err and reason in err
+        assert "Traceback" not in err
+    reader.assert_called_once_with(f"{rcsb.DATA_API}/entry/{target.pdb_id}")
+    writer.assert_not_called()
+    assert not list(tmp_path.iterdir())

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
+from unittest.mock import Mock
+
 import pytest
 
 from scripts import emdb_empiar as ee
+from tests.adapter_cli import run_cli
 
 EMPIAR = {
     "title": "ATP synthase raw micrographs",
@@ -85,3 +89,44 @@ def test_requested_taxon_must_be_asserted_by_emdb():
             filename="x.png",
             retrieved_on="2026-08-30",
         )
+
+
+@pytest.mark.parametrize(("mode", "responses", "message"), [
+    ("coverage", [[]], "EMPIAR search response"),
+    ("coverage", [{"EMPIAR-10000": []}], "EMPIAR search entry"),
+    ("coverage", [http.client.IncompleteRead(b"partial")], "IncompleteRead"),
+    ("image", [[]], "EMPIAR entry response"),
+    ("image", [{"EMPIAR-10000": EMPIAR}, []], "EMDB entry response"),
+    ("image", [{"EMPIAR-10000": EMPIAR}, http.client.IncompleteRead(b"partial")], "IncompleteRead"),
+    ("image", [{"EMPIAR-10000": EMPIAR}, {**EMDB, "admin": []}], "EMDB admin"),
+    ("image", [{"EMPIAR-10000": {**EMPIAR, "imagesets": [5]}}, EMDB], "EMPIAR imagesets"),
+    ("image", [{"EMPIAR-10000": EMPIAR}, {**EMDB, "sample": {"natural_source": {"organism": [1]}}}],
+     "EMDB organism"),
+    ("image", [AttributeError("unexpected adapter bug")], None),
+])
+def test_cli_refuses_malformed_or_interrupted_answers(
+    mode, responses, message, monkeypatch, capsys, tmp_path
+):
+    monkeypatch.setattr(ee, "get_json", Mock(side_effect=responses))
+    monkeypatch.setattr(ee, "get_bytes", Mock(return_value=b"\x89PNG\r\n\x1a\n"))
+    writer = Mock()
+    monkeypatch.setattr(ee, "write_image_with_validated_record", writer)
+    monkeypatch.setattr(ee, "REPO_ROOT", tmp_path)
+    record = tmp_path / "record.yaml"
+    original = b"canonical_examples:\n- taxon_id: NCBITaxon:83333\n"
+    record.write_bytes(original)
+    args = [mode]
+    if mode == "image":
+        args.extend(["--empiar", "EMPIAR-10000", "--emdb", "EMD-1234", "--record", str(record),
+                     "--taxon", "NCBITaxon:83333", "--modality", "CRYO_EM", "--apply"])
+
+    if message is None:
+        with pytest.raises(AttributeError, match="unexpected adapter bug"):
+            run_cli(ee, capsys, *args)
+    else:
+        status, out, err = run_cli(ee, capsys, *args)
+        assert status == 2 and not out
+        assert "EMDB/EMPIAR import refused:" in err and message in err and "Traceback" not in err
+    writer.assert_not_called()
+    assert record.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [record]

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import io
 import re
 import sys
@@ -29,6 +30,8 @@ from cellstructuremech.curate.curation_event import record_curation_event
 from cellstructuremech.ingest import (
     get_bytes,
     get_json,
+    json_object,
+    json_object_list,
     require_record_taxon,
     sha256,
     upsert,
@@ -79,10 +82,14 @@ LICENCES = {
 }
 
 
+def attributes(node: dict) -> list[dict]:
+    return json_object_list(node.get("attributes") or [], "BioImage Archive attributes")
+
+
 def attr_values(node: dict, name: str) -> list[str]:
     return [
         str(item["value"]).strip()
-        for item in node.get("attributes") or []
+        for item in attributes(node)
         if item.get("name") == name and item.get("value") not in {None, ""}
     ]
 
@@ -96,22 +103,24 @@ def unique_attr(node: dict, name: str) -> str:
 
 def walk_sections(section: dict):
     yield section
-    for child in section.get("subsections") or []:
+    for child in json_object_list(section.get("subsections") or [], "Study subsections"):
         yield from walk_sections(child)
 
 
 def licence(section: dict) -> tuple[str, str]:
-    matches = [item for item in section.get("attributes") or [] if item.get("name") == "License"]
+    matches = [item for item in attributes(section) if item.get("name") == "License"]
     if len(matches) != 1:
         raise ValueError(f"study must carry exactly one per-accession License; found {len(matches)}")
     item = matches[0]
     urls = [
         value["value"]
-        for value in item.get("valqual") or []
+        for value in json_object_list(item.get("valqual") or [], "License qualifiers")
         if value.get("name") == "URL" and value.get("value")
     ]
     if len(urls) != 1:
         raise ValueError(f"study License must carry exactly one URL; found {urls}")
+    if not isinstance(urls[0], str):
+        raise ValueError("study License URL must be a string")
     parsed = urllib.parse.urlsplit(urls[0])
     if parsed.scheme != "https" or parsed.netloc.lower() not in {
         "creativecommons.org",
@@ -125,9 +134,10 @@ def licence(section: dict) -> tuple[str, str]:
         raise ValueError(f"BioImage Archive licence is not accepted for hosting: {key!r}") from exc
 
 
-def study_contract(payload: dict, accession: str) -> dict:
+def study_contract(payload: object, accession: str) -> dict:
     if not ACCESSION_RE.fullmatch(accession):
         raise ValueError("accession must be an exact direct BioImage Archive S-BIAD identifier")
+    payload = json_object(payload, "BioImage Archive study response")
     if payload.get("accno") != accession or payload.get("type") != "submission":
         raise ValueError(f"study endpoint did not return submission {accession}")
     if unique_attr(payload, "AttachTo") != "BioImages":
@@ -139,7 +149,7 @@ def study_contract(payload: dict, accession: str) -> dict:
     if doi.upper() != f"10.6019/{accession}":
         raise ValueError(f"{accession} DOI mismatch: {doi!r}")
 
-    section = payload.get("section") or {}
+    section = json_object(payload.get("section"), "Study section")
     if section.get("type") != "Study":
         raise ValueError(f"{accession} has no Study section")
     image_licence, licence_url = licence(section)
@@ -208,7 +218,7 @@ def exact_file(manifests: list[list[dict]], path: str) -> tuple[dict, int]:
     matches = [
         (item, len(manifest))
         for manifest in manifests
-        for item in manifest
+        for item in json_object_list(manifest, "BioImage Archive file manifest")
         if item.get("type") == "file" and item.get("path") == path
     ]
     if len(matches) != 1:
@@ -222,7 +232,7 @@ def exact_file(manifests: list[list[dict]], path: str) -> tuple[dict, int]:
 
 def channel_attributes(file_item: dict) -> list[tuple[int, str]]:
     channels = []
-    for item in file_item.get("attributes") or []:
+    for item in attributes(file_item):
         match = re.fullmatch(r"Channel ([1-9][0-9]*)", str(item.get("name", "")))
         if match and item.get("value"):
             channels.append((int(match.group(1)), str(item["value"]).strip()))
@@ -462,6 +472,7 @@ def main() -> int:
         return ingest(args)
     except (
         OSError,
+        http.client.HTTPException,
         Image.DecompressionBombError,
         Image.UnidentifiedImageError,
         KeyError,

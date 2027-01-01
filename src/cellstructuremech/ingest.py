@@ -38,6 +38,20 @@ def get_json(url: str) -> dict:
     return json.loads(get_bytes(url))
 
 
+def json_object(value: object, label: str) -> dict:
+    if not isinstance(value, dict):
+        raise ValueError(f"{label} must be a JSON object, got {type(value).__name__}")
+    return value
+
+
+def json_object_list(value: object, label: str) -> list[dict]:
+    if not isinstance(value, list):
+        raise ValueError(f"{label} must be a JSON array, got {type(value).__name__}")
+    for index, item in enumerate(value):
+        json_object(item, f"{label}[{index}]")
+    return value
+
+
 def post_json(url: str, payload: dict) -> dict:
     """POST JSON to one public API with the repository's standard transport."""
     request = urllib.request.Request(
