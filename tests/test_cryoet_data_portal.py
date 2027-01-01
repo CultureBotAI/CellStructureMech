@@ -1,10 +1,12 @@
 """Offline contracts for exact CryoET Data Portal dataset ingestion."""
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 from scripts import cryoet_data_portal as cryoet
+from tests.adapter_cli import run_cli
 
 
 def responses(target: cryoet.Target) -> dict[str, dict]:
@@ -179,3 +181,34 @@ def test_graphql_errors_are_not_treated_as_empty_results(monkeypatch):
     )
     with pytest.raises(ValueError, match="GraphQL returned errors"):
         cryoet.graphql("query { datasets { id } }", {})
+
+
+def test_apply_records_the_planned_action_and_skips_an_unchanged_dataset(monkeypatch, tmp_path, capsys):
+    target = cryoet.TARGETS[0]
+    record = {
+        "identifier": target.record_id,
+        "canonical_examples": [{"taxon_id": f"NCBITaxon:{target.taxon_id}"}],
+    }
+    path = tmp_path / "record.yaml"
+    fetch = fetcher(responses(target))
+    plan = cryoet.plan
+    monkeypatch.setattr(cryoet, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(cryoet, "load_records", lambda: [(path, record)])
+    monkeypatch.setattr(cryoet, "plan", lambda records: plan(records, targets=(target,), fetch=fetch))
+    writer = Mock()
+    monkeypatch.setattr(cryoet, "write_validated_structure", writer)
+
+    for verb, action in (("added", "ADD_STRUCTURAL_DATASET"), ("updated", "UPDATE_STRUCTURAL_DATASET")):
+        if verb == "updated":
+            record["datasets"][0]["title"] = "Previous dataset title"
+        status, out, err = run_cli(cryoet, capsys, "--apply")
+        assert status == 0 and not err
+        assert f"\t{verb}\n" in out
+        event = record["curation_history"][-1]
+        assert event["action"] == action
+        description = f"{verb.capitalize()} CryoET Data Portal dataset {target.dataset_id} "
+        assert event["changes"].startswith(description)
+
+    status, out, err = run_cli(cryoet, capsys, "--apply")
+    assert status == 0 and not err and "nothing to write" in out
+    assert len(record["curation_history"]) == writer.call_count == 2

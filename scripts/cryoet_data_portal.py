@@ -304,17 +304,17 @@ def run(*, apply: bool) -> int:
         print(f"\ndry run: {len(changed)} dataset reference(s) would be written; pass --apply")
         return 0
 
-    for path, record, target, value, _action in changed:
+    for path, record, target, value, action in changed:
         # The landing URL is the migration key as well as a source identity:
         # it upgrades the pre-review accession spelling without leaving a duplicate.
         record["datasets"], _ = upsert(record.get("datasets"), "url", value)
         record_curation_event(
             record,
             curator="cryoet_data_portal",
-            action="ADD_STRUCTURAL_DATASET",
+            action="UPDATE_STRUCTURAL_DATASET" if action == "updated" else "ADD_STRUCTURAL_DATASET",
             llm_assisted=True,
             changes=(
-                f"Added CryoET Data Portal dataset {target.dataset_id} after exact GraphQL "
+                f"{action.capitalize()} CryoET Data Portal dataset {target.dataset_id} after exact GraphQL "
                 f"resolution of run {target.run_id}"
                 + (f" and annotation {target.annotation_id}" if target.annotation_id else "")
                 + "; required the record's pre-existing exact NCBI taxon and exact GO identity, "
