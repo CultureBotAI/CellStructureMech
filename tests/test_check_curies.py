@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import pytest
 
 from scripts import check_curies as cc
+from tests.adapter_cli import run_cli
 
 
 def test_collect_finds_identifiers_in_every_nested_position():
@@ -526,47 +527,45 @@ def test_pmid_requests_stay_bounded_beyond_the_current_corpus(monkeypatch):
     _assert_pmid_batches_bounded_and_exact(monkeypatch, curies)
 
 
-def _run_gate(tmp_path, monkeypatch, record, pmid_verdict):
+def _run_gate(tmp_path, monkeypatch, capsys, record, pmid_verdict, *args):
     monkeypatch.setattr(cc, "CACHE_PATH", tmp_path / "cache.json")
     monkeypatch.setattr(cc, "load_records", lambda: [(None, record)])
     monkeypatch.setattr(cc, "self_test", lambda: ([], []))
     monkeypatch.setitem(cc.RESOLVERS, "PMID", lambda curies: {c: pmid_verdict for c in curies})
-    monkeypatch.setattr(cc.sys, "argv", ["check_curies.py", "--check", "--records-only"])
-    return cc.main()
+    return run_cli(cc, capsys, "--check", "--records-only", *args)
 
 
 def test_complete_coverage_reports_universal_success(tmp_path, monkeypatch, capsys):
-    assert _run_gate(tmp_path, monkeypatch, {"ref": "PMID:1"}, ("OK", "a paper")) == 0
-    out = capsys.readouterr().out
+    status, out, _ = _run_gate(tmp_path, monkeypatch, capsys, {"ref": "PMID:1"}, ("OK", "a paper"))
+    assert status == 0
     assert "Every identifier resolves at its issuing authority." in out
     assert "coverage is incomplete" not in out
 
 
-@pytest.mark.parametrize("record, verdict, unreachable, skipped", [
-    ({"ref": "PMID:1"}, ("UNREACHABLE", "eutils returned 414"), 1, 0),
-    ({"ref": "PMID:1", "id": "cellstructuremech:x"}, ("OK", "a paper"), 0, 1),
+@pytest.mark.parametrize("verdict, args, summary, gap", [
+    (("OK", "a paper"), (), "coverage is complete", ""),
+    (("UNREACHABLE", "service unavailable"), (), "coverage is incomplete", "1 UNREACHABLE"),
+    (("OK", "unused offline"), ("--offline",), "coverage is incomplete", "1 offline cache miss"),
 ])
-def test_incomplete_coverage_is_never_reported_as_universal_success(
-        tmp_path, monkeypatch, capsys, record, verdict, unreachable, skipped):
-    """#2514: unverified identifiers must not hide behind a success line.
-
-    The exit code is unchanged: an outage or a prefix without a resolver is not
-    evidence that an identifier is dead (#173).
-    """
-    assert _run_gate(tmp_path, monkeypatch, record, verdict) == 0
-    out = capsys.readouterr().out
+def test_coverage_distinguishes_designed_skips_from_real_gaps(
+        tmp_path, monkeypatch, capsys, verdict, args, summary, gap):
+    record = {"ref": "PMID:1", "ids": ["cellstructuremech:x", "traitmech:x", "METPO:1", "PDB:1XYZ"]}
+    status, out, _ = _run_gate(tmp_path, monkeypatch, capsys, record, verdict, *args)
+    assert status == 0
+    assert summary in out.lower()
+    assert "4 skipped by design" in out
     assert "Every identifier resolves" not in out
-    assert "coverage is incomplete" in out
-    assert f"{unreachable} UNREACHABLE" in out
-    assert f"{skipped} SKIPPED" in out
+    if gap:
+        assert gap in out
+        assert "0 of 1" in out
 
 
-def test_a_dead_identifier_still_fails_alongside_incomplete_coverage(tmp_path, monkeypatch, capsys):
+def test_a_dead_identifier_still_fails_alongside_designed_skips(tmp_path, monkeypatch, capsys):
     record = {"ref": "PMID:1", "id": "cellstructuremech:x"}
-    assert _run_gate(tmp_path, monkeypatch, record, ("NOT_FOUND", "PubMed has no such record")) == 1
-    captured = capsys.readouterr()
-    assert "NOT_FOUND: PMID:1" in captured.err
-    assert "Every identifier resolves" not in captured.out
+    status, out, err = _run_gate(tmp_path, monkeypatch, capsys, record, ("NOT_FOUND", "no such record"))
+    assert status == 1
+    assert "NOT_FOUND: PMID:1" in err
+    assert "Every identifier resolves" not in out
 
 
 def _run_gate_with_real_pmid_control(tmp_path, monkeypatch, eutils_reply):

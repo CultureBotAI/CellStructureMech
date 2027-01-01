@@ -627,13 +627,18 @@ def main() -> int:
                 verdict, detail = verdicts[curie]
                 writer.writerow([curie, curie.split(":", 1)[0], verdict, detail])
 
+    offline_misses = sum(len(ids) for ids in to_fetch.values()) if args.offline else 0
+    designed_skips = by_verdict.get("SKIPPED", 0) - offline_misses
     print("\nidentifier liveness summary:")
     for verdict in sorted(by_verdict, key=lambda v: -by_verdict[v]):
-        print(f"  {verdict:14s} {by_verdict[verdict]:4d}")
+        detail = ""
+        if verdict == "SKIPPED":
+            noun = "miss" if offline_misses == 1 else "misses"
+            detail = f" ({designed_skips} skipped by design, {offline_misses} offline cache {noun})"
+        print(f"  {verdict:14s} {by_verdict[verdict]:4d}{detail}")
 
     bad = {c: v for c, v in verdicts.items() if v[0] in {"NOT_FOUND", "OBSOLETE"}}
     unreachable = {c: v for c, v in verdicts.items() if v[0] == "UNREACHABLE"}
-    skipped = {c: v for c, v in verdicts.items() if v[0] == "SKIPPED"}
     if unreachable:
         print(f"\n{len(unreachable)} identifier(s) could not be reached — a transport failure, not a "
               f"verdict; they are not cached and will be retried:", file=sys.stderr)
@@ -645,17 +650,13 @@ def main() -> int:
             print(f"  {verdict}: {curie} — {detail}", file=sys.stderr)
         if args.check:
             return 1
-    elif args.check and (unreachable or skipped):
-        # No identifier was shown dead, but that is not the same as every
-        # identifier being shown alive: an unreachable or skipped one was never
-        # checked. A universal success line here once hid 909 PMIDs lost to an
-        # HTTP 414 (#2514). The exit code is unchanged -- an outage is not a
-        # verdict (#173) -- but the summary must say what was not verified.
+    elif args.check and (unreachable or offline_misses):
+        eligible = len(verdicts) - designed_skips
         print(f"\nNo identifier was found dead, but coverage is incomplete: "
-              f"{by_verdict['OK']} of {len(verdicts)} resolve at their issuing authority; "
-              f"{len(unreachable)} UNREACHABLE (transport failure, retried next run) and "
-              f"{len(skipped)} SKIPPED (no resolver, or --offline without a fresh cache) "
-              f"were not verified.")
+              f"{by_verdict.get('OK', 0)} of {eligible} eligible identifiers resolve. "
+              f"{len(unreachable)} UNREACHABLE, {offline_misses} missing from the offline cache.")
+    elif args.check and designed_skips:
+        print("\nCoverage is complete for identifiers with a resolver.")
     elif args.check:
         print("\nEvery identifier resolves at its issuing authority.")
     return 0
