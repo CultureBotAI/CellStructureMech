@@ -478,15 +478,13 @@ def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False
     records_root = REPO_ROOT / "data" / "structures"
     by_category: dict[str, list[dict]] = defaultdict(list)
     index = []
-    timestamps: list[str] = []
+    last_updates: dict[Path, str] = {}
     llm_assisted_records = 0
     for path, doc in records:
         name = page_name(path, records_root)
         events = doc.get("curation_history") or []
         llm_assisted_records += any(ev.get("llm_assisted") is True for ev in events)
-        for ev in events:
-            if ts := ev.get("timestamp"):
-                timestamps.append(str(ts))
+        last_updates[path] = max((str(ev["timestamp"]) for ev in events if ev.get("timestamp")), default="")
         entry = {
             "content_vector": record_vector(doc),
             "identifier": doc["identifier"],
@@ -501,7 +499,7 @@ def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False
         by_category[entry["category"]].append(entry)
         index.append(entry)
 
-    latest_ts = max(timestamps) if timestamps else "unknown"
+    latest_ts = max(last_updates.values(), default="") or "unknown"
     corpus_date = latest_ts.replace("T", " ").replace("Z", " UTC") if "T" in latest_ts else latest_ts
     corpus_digest = hashlib.sha256(
         json.dumps([doc for _, doc in records], sort_keys=True, ensure_ascii=False).encode("utf-8")
@@ -670,6 +668,7 @@ def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False
         p.write_text(
             env.get_template("structure.html").render(
                 r=doc, root=root, source_path=path.relative_to(REPO_ROOT).as_posix(),
+                record_date=last_updates[path][:10] or "unknown",
                 img_base=img_base, report_url=issue_url(doc["identifier"], f"structures/{name}.html"),
             ),
             encoding="utf-8",

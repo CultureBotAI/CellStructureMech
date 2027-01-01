@@ -151,3 +151,32 @@ def test_keyed_reference_names_key_and_row(inputs, tmp_path):
     pins["references"]["other:2"] = {"url": [], "source": "test"}
     site.REFERENCES.write_text(json.dumps(pins))
     refused(tmp_path, "references.json", "row 2, field references.other:2.url")
+
+
+def test_record_footer_is_local_and_collection_stamp_tracks_edits(tmp_path, monkeypatch):
+    records = [
+        (site.REPO_ROOT / f"data/structures/other/{name}.yaml", {
+            "identifier": f"example:{name}", "label": name, "structure_category": "OTHER",
+            "mapping_status": "PROPOSED", "curation_history": [{"timestamp": "2026-01-01T00:00:00Z"}],
+        })
+        for name in ("first", "second")
+    ]
+    monkeypatch.setattr(site, "load_records", lambda: records)
+    monkeypatch.setattr(site, "EMBEDDINGS_DIR", tmp_path)
+
+    def render():
+        site.render(tmp_path)
+        first = (tmp_path / "structures/other/first.html").read_text().split("<footer>")[1]
+        second = (tmp_path / "structures/other/second.html").read_bytes()
+        index = (tmp_path / "index.html").read_text().split("<footer>")[1]
+        return first, second, index
+
+    first, second, index = render()
+    records[0][1]["definition"] = "Revised description"
+    records[0][1]["curation_history"].insert(0, {"timestamp": "2026-02-03T00:00:00Z"})
+    edited, unchanged, updated = render()
+    assert unchanged == second
+    assert "corpus as of" not in edited and "digest" not in edited
+    assert "2026-01-01" in first and "2026-02-03" in edited
+    assert "2026-02-03" in updated and "2 records" in updated
+    assert index.split("digest ")[1].split(",")[0] != updated.split("digest ")[1].split(",")[0]
