@@ -32,6 +32,12 @@ curation_history:
   action: ADDRESS_REVIEW
   changes: '#2851 Corrected the authors credited for the AcrD paper and the RND review.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2850 Added exact component identifiers for Multidrug efflux pump subunit
+    AcrA (InterPro:IPR058628).'
+  llm_assisted: true
 parent_structures:
 - GO:1990281
 components:
@@ -42,9 +48,6 @@ components:
   gene_symbols:
   - acrA
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt entry is exact, but no InterPro,
-    Pfam, NCBIfam, or GO accession was verified as an exact AcrA source-neutral family.
   role: Periplasmic adaptor subunit that couples AcrD to TolC in the AcrAD-TolC envelope-spanning
     efflux pump.
   stoichiometry: 6 copies in the E. coli K-12 Complex Portal CPX-4264 entry
@@ -67,6 +70,9 @@ components:
   - reference: UniProtKB:P0AE06
     notes: UniProtKB P0AE06 is the reviewed E. coli K-12 entry for Multidrug efflux
       pump subunit AcrA.
+  - reference: InterPro:IPR058628
+    notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
+  grounding: InterPro:IPR058628
 - component_id: acrd_inner_membrane_transporter
   label: Probable aminoglycoside efflux pump AcrD
   component_type: PROTEIN
@@ -193,6 +199,8 @@ evidence:
 - reference: DOI:10.3389/fmicb.2015.00587
   notes: DOI for Anes et al. 2015, The ins and outs of RND efflux pumps in Escherichia
     coli.
+- reference: InterPro:IPR058628
+  notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
 causal_graphs:
 - graph_id: acrad_tolc_xenobiotic_efflux
   title: AcrAD-TolC exports aminoglycosides across the cell envelope
@@ -212,6 +220,7 @@ causal_graphs:
     label: Multidrug efflux pump subunit AcrA
     node_type: GENE_OR_PROTEIN
     component_ref: acra_periplasmic_adaptor
+    grounding: InterPro:IPR058628
   - node_id: acrd
     label: Probable aminoglycoside efflux pump AcrD
     node_type: GENE_OR_PROTEIN
@@ -325,12 +334,10 @@ causal_graphs:
         tripartite efflux apparatus.
 discussions:
 - discussion_id: acrad_tolc_component_family_grounding
-  prompt: Resolve exact source-neutral protein families for AcrA and AcrD before replacing
-    their reviewed-label-only component rows.
+  prompt: Find an exact family for AcrD.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#acra_periplasmic_adaptor
   - components#acrd_inner_membrane_transporter
   rationale: ComplexPortal:CPX-4264 and the reviewed E. coli K-12 UniProt records
     exactly identify AcrA and AcrD, but no InterPro, Pfam, NCBIfam, or GO accession
@@ -342,6 +349,8 @@ discussions:
   - reference: InterPro:IPR058622
     notes: InterPro IPR058622 is the exact Outer membrane channel protein TolC family
       entry.
+  - reference: InterPro:IPR058628
+    notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
   posed_by: codex
   posed_date: '2026-10-02'
 complex_compositions:

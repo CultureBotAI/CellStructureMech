@@ -40,6 +40,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2876 Added exact component identifiers for clathrin triskelion (GO:0071439),
+    clathrin adaptor complex (GO:0030131).'
+  llm_assisted: true
 parent_structures:
 - GO:0030117
 synonyms:
@@ -48,7 +54,7 @@ synonyms:
   source: GO:0030118
 components:
 - component_id: clathrin_triskelion_scaffold
-  label: clathrin triskelion scaffold
+  label: clathrin triskelion
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
@@ -58,10 +64,9 @@ components:
   - reference: GO:0030118
     notes: GO:0030118 defines clathrin coats as membrane coats made from polymerized
       clathrin triskelions.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The triskelion is represented at the source-neutral protein-complex
-    level; no exact Complex Portal, GO, InterPro, Pfam, or NCBIfam CURIE was curated
-    in this pass.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   gene_symbols:
   - CHC1
   - CLC1
@@ -98,8 +103,9 @@ components:
         for gene CLC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: GO:0071439
 - component_id: ap_type_clathrin_adaptors
-  label: AP-type clathrin adaptor complexes
+  label: clathrin adaptor complex
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
@@ -113,11 +119,10 @@ components:
     notes: GO:0030119 defines AP-type membrane coat adaptor complexes as membrane-coat
       complexes that link clathrin or another coat-forming molecule to a membrane
       surface.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-type clathrin adaptors span subtype-specific heterotetrameric
-    adaptor complexes; this parent record keeps the AP-family complex boundary broad
-    until exact source-neutral complex groundings are curated for each clathrin-coat
-    subtype.
+  - reference: GO:0030131
+    notes: GO cellular component “clathrin adaptor complex” identifies this component.
+      This term covers the AP-type clathrin-binding adaptor subset without specifying
+      an AP subtype.
   gene_symbols:
   - APL2
   - APL4
@@ -188,6 +193,7 @@ components:
         for gene APS1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: GO:0030131
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -233,6 +239,13 @@ evidence:
 - reference: DOI:10.1016/j.cell.2005.09.024
   notes: Kaksonen, Toret and Drubin 2005, A Modular Design for the Clathrin- and Actin-Mediated
     Endocytosis Machinery, Cell.
+- reference: GO:0071439
+  notes: GO cellular component “clathrin complex” identifies this component. The triskelion
+    is one assembly unit of the clathrin coat.
+- reference: GO:0030131
+  notes: GO cellular component “clathrin adaptor complex” identifies this component.
+    This term covers the AP-type clathrin-binding adaptor subset without specifying
+    an AP subtype.
 causal_graphs:
 - graph_id: clathrin_coat_topology
   title: Clathrin triskelions and adaptors form a membrane coat
@@ -245,13 +258,15 @@ causal_graphs:
     or coated-pit scission mechanism.
   nodes:
   - node_id: clathrin_triskelion_scaffold
-    label: clathrin triskelion scaffold
-    node_type: GENE_OR_PROTEIN
+    label: clathrin triskelion
+    node_type: STRUCTURE
     component_ref: clathrin_triskelion_scaffold
+    grounding: GO:0071439
   - node_id: ap_type_clathrin_adaptors
-    label: AP-type clathrin adaptor complexes
-    node_type: GENE_OR_PROTEIN
+    label: clathrin adaptor complex
+    node_type: STRUCTURE
     component_ref: ap_type_clathrin_adaptors
+    grounding: GO:0030131
   - node_id: membrane_surface
     label: membrane surface
     node_type: CELLULAR_LOCALIZATION
@@ -340,10 +355,10 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_clathrin_coat_groundings
-  prompt: Resolve exact source-neutral groundings for clathrin triskelions and AP-type
-    clathrin adaptor complexes.
+  prompt: Verified the exact identifiers for clathrin triskelion, clathrin adaptor
+    complex.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#clathrin_triskelion_scaffold
   - components#ap_type_clathrin_adaptors
@@ -355,5 +370,14 @@ discussions:
     notes: GO term for the broad clathrin-coat class.
   - reference: GO:0030119
     notes: GO term for AP-type membrane coat adaptor complexes.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
+  - reference: GO:0030131
+    notes: GO cellular component “clathrin adaptor complex” identifies this component.
+      This term covers the AP-type clathrin-binding adaptor subset without specifying
+      an AP subtype.
   posed_by: codex
   posed_date: '2026-09-16'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers GO:0071439, GO:0030131.

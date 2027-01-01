@@ -41,6 +41,11 @@ curation_history:
   changes: Connected ctf13_subunit and skp1_subunit to the cbf3_complex structure
     node via assembles into edges.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2863 Added exact component identifiers for Skp1 subunit (InterPro:IPR016897).'
+  llm_assisted: true
 parent_structures:
 - GO:0140513
 part_of:
@@ -89,10 +94,6 @@ components:
   gene_symbols:
   - SKP1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Skp1p is modeled here by its role in budding-yeast CBF3; no exact
-    source-neutral CURIE was curated that separates this CBF3 subunit role from other
-    Skp1 complex contexts.
   role: CBF3 constituent that binds the F-box protein Ctf13 during initial CBF3 assembly.
   evidence:
   - reference: GO:0031518
@@ -100,6 +101,9 @@ components:
   - reference: DOI:10.15252/embj.201798134
     notes: Leber, Nans and Singleton 2018 defined the Ctf13-Skp1 interaction in a
       core CBF3 assembly.
+  - reference: InterPro:IPR016897
+    notes: InterPro family “S-phase kinase-associated protein 1” identifies this component.
+      The CBF3 role is supported separately.
   protein_examples:
   - uniprot_id: UniProtKB:P52286
     protein_label: Suppressor of kinetochore protein 1
@@ -116,6 +120,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Cytoplasm' localisation of P52286.
+  grounding: InterPro:IPR016897
 - component_id: cep3_subunit
   label: Cep3 subunit
   component_type: PROTEIN
@@ -225,6 +230,9 @@ evidence:
 - reference: DOI:10.1038/s41594-018-0154-1
   notes: Yan et al. 2018, Architecture of the CBF3-centromere complex of the budding
     yeast kinetochore, Nature Structural & Molecular Biology.
+- reference: InterPro:IPR016897
+  notes: InterPro family “S-phase kinase-associated protein 1” identifies this component.
+    The CBF3 role is supported separately.
 causal_graphs:
 - graph_id: cbf3_point_centromere_kinetochore_assembly
   title: CBF3 recognizes point-centromere DNA during kinetochore assembly
@@ -244,6 +252,7 @@ causal_graphs:
     label: Skp1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: skp1_subunit
+    grounding: InterPro:IPR016897
   - node_id: cep3_subunit
     label: Cep3 subunit
     node_type: GENE_OR_PROTEIN
@@ -324,8 +333,8 @@ causal_graphs:
         and Skp1.
 discussions:
 - discussion_id: resolve_cbf3_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings and essentiality calls for
-    Ctf13, Skp1, Cep3 and Ndc10/Cbf2 within the budding-yeast CBF3 complex.
+  prompt: Find exact families for Ctf13, Cep3 and Ndc10/Cbf2. Assess the need for
+    each of the four subunits, including Skp1, in CBF3 assembly.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -339,5 +348,8 @@ discussions:
   evidence:
   - reference: GO:0031518
   - reference: DOI:10.15252/embj.201798134
+  - reference: InterPro:IPR016897
+    notes: InterPro family “S-phase kinase-associated protein 1” identifies this component.
+      The CBF3 role is supported separately.
   posed_by: codex
   posed_date: '2026-09-18'
