@@ -300,3 +300,37 @@ def test_cli_refuses_malformed_or_interrupted_answers(responses, message, monkey
     writer.assert_not_called()
     assert record.read_bytes() == original
     assert list(tmp_path.iterdir()) == [record]
+
+
+@pytest.mark.parametrize("value", [{}, False, 0, ""])
+@pytest.mark.parametrize(
+    "field,label",
+    [
+        ("attributes", "BioImage Archive attributes"),
+        ("subsections", "Study subsections"),
+        ("valqual", "License qualifiers"),
+    ],
+)
+def test_optional_study_arrays_refuse_falsey_non_lists(field, label, value):
+    with pytest.raises(ValueError, match=f"{label} must be a JSON array"):
+        if field == "attributes":
+            bia.attributes({field: value})
+        elif field == "subsections":
+            list(bia.walk_sections({field: value}))
+        else:
+            bia.licence({"attributes": [{"name": "License", field: value}]})
+
+
+@pytest.mark.parametrize("state", ["missing", "null", "empty"])
+def test_optional_study_arrays_accept_absent_or_empty(state):
+    def field(key):
+        if state == "missing":
+            return {}
+        return {key: None if state == "null" else []}
+
+    assert bia.attributes(field("attributes")) == []
+    section = field("subsections")
+    assert list(bia.walk_sections(section)) == [section]
+    # With no qualifiers the array is valid, but a licence still requires a URL.
+    with pytest.raises(ValueError, match="exactly one URL"):
+        bia.licence({"attributes": [{"name": "License", **field("valqual")}]})

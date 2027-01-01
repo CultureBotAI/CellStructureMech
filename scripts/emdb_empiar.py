@@ -90,7 +90,11 @@ def emdb_taxa(payload: dict) -> dict[str, str]:
 
 
 def empiar_xrefs(payload: dict) -> set[str]:
-    values = payload.get("cross_references") or []
+    values = payload.get("cross_references")
+    if values is None:
+        return set()
+    if not isinstance(values, list):
+        raise ValueError(f"EMPIAR cross_references must be a JSON array, got {type(values).__name__}")
     accessions = {
         value if isinstance(value, str) else value.get("name")
         for value in values
@@ -146,11 +150,11 @@ def build_entries(
     admin = json_object(emdb_entry.get("admin", {}), "EMDB admin")
     title = admin.get("title") or empiar_entry.get("title") or emdb
     authors = emdb_authors(emdb_entry)
-    citations = json_object_list(empiar_entry.get("citation") or [], "EMPIAR citations")
+    citations = json_object_list(empiar_entry.get("citation"), "EMPIAR citations", optional=True)
     citation = next((item for item in citations if item.get("doi")), None)
     reference = f"DOI:{citation['doi']}" if citation else f"DOI:{empiar_entry['entry_doi']}"
     resolution = emdb_resolution(emdb_entry)
-    imagesets = json_object_list(empiar_entry.get("imagesets") or [], "EMPIAR imagesets")
+    imagesets = json_object_list(empiar_entry.get("imagesets"), "EMPIAR imagesets", optional=True)
     raw_count = sum(int(imageset.get("num_images_or_tilt_series") or 0) for imageset in imagesets)
     dataset = {
         "accession": f"EMPIAR:{empiar.removeprefix('EMPIAR-')}",

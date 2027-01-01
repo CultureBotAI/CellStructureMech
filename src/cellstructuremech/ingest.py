@@ -44,7 +44,9 @@ def json_object(value: object, label: str) -> dict:
     return value
 
 
-def json_object_list(value: object, label: str) -> list[dict]:
+def json_object_list(value: object, label: str, *, optional: bool = False) -> list[dict]:
+    if optional and value is None:
+        return []
     if not isinstance(value, list):
         raise ValueError(f"{label} must be a JSON array, got {type(value).__name__}")
     for index, item in enumerate(value):

@@ -83,7 +83,7 @@ LICENCES = {
 
 
 def attributes(node: dict) -> list[dict]:
-    return json_object_list(node.get("attributes") or [], "BioImage Archive attributes")
+    return json_object_list(node.get("attributes"), "BioImage Archive attributes", optional=True)
 
 
 def attr_values(node: dict, name: str) -> list[str]:
@@ -103,7 +103,7 @@ def unique_attr(node: dict, name: str) -> str:
 
 def walk_sections(section: dict):
     yield section
-    for child in json_object_list(section.get("subsections") or [], "Study subsections"):
+    for child in json_object_list(section.get("subsections"), "Study subsections", optional=True):
         yield from walk_sections(child)
 
 
@@ -114,7 +114,7 @@ def licence(section: dict) -> tuple[str, str]:
     item = matches[0]
     urls = [
         value["value"]
-        for value in json_object_list(item.get("valqual") or [], "License qualifiers")
+        for value in json_object_list(item.get("valqual"), "License qualifiers", optional=True)
         if value.get("name") == "URL" and value.get("value")
     ]
     if len(urls) != 1:

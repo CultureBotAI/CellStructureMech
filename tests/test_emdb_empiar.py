@@ -130,3 +130,53 @@ def test_cli_refuses_malformed_or_interrupted_answers(
     writer.assert_not_called()
     assert record.read_bytes() == original
     assert list(tmp_path.iterdir()) == [record]
+
+
+def _entries_with(empiar):
+    return ee.build_entries(
+        "EMPIAR-10000",
+        empiar,
+        "EMD-1234",
+        EMDB,
+        taxon_id="NCBITaxon:83333",
+        modality="CRYO_EM",
+        caption=None,
+        image_bytes=b"png",
+        filename="x.png",
+        retrieved_on="2026-08-30",
+    )
+
+
+@pytest.mark.parametrize(
+    "field,label",
+    [
+        ("citation", "EMPIAR citations"),
+        ("imagesets", "EMPIAR imagesets"),
+        ("cross_references", "EMPIAR cross_references"),
+    ],
+)
+@pytest.mark.parametrize("value", [{}, False, 0, ""])
+def test_optional_empiar_arrays_refuse_falsey_non_lists(field, label, value):
+    payload = {**EMPIAR, field: value}
+    with pytest.raises(ValueError, match=f"{label} must be a JSON array"):
+        if field == "cross_references":
+            ee.empiar_xrefs(payload)
+        else:
+            _entries_with(payload)
+
+
+@pytest.mark.parametrize("field", ["citation", "imagesets", "cross_references"])
+@pytest.mark.parametrize("state", ["missing", "null", "empty"])
+def test_optional_empiar_arrays_accept_absent_or_empty(field, state):
+    payload = EMPIAR.copy()
+    if state == "missing":
+        del payload[field]
+    else:
+        payload[field] = None if state == "null" else []
+    if field == "cross_references":
+        assert ee.empiar_xrefs(payload) == set()
+        return
+    dataset, image = _entries_with(payload)
+    expected_doi = EMPIAR["entry_doi"] if field == "citation" else EMPIAR["citation"][0]["doi"]
+    assert dataset["publication"] == image["reference"] == f"DOI:{expected_doi}"
+    assert dataset["sample_count"] == (0 if field == "imagesets" else 12)
