@@ -14,23 +14,19 @@
 <noscript><p>The interactive tree requires JavaScript. <a href="browse.html">Use the catalogue</a>.</p></noscript>
 <script>{% include "mech_tree/mech-tree.js" %}</script>
 <script>{% include "mech_tree/portable-adapter.js" %}</script>
+<script id="tree-rows" type="application/json">{{ tree_rows | tojson }}</script>
 <script>
 (() => {
-  let catalogue;
-  async function groups() {
-    const response = await fetch("index.json");
-    if (!response.ok) throw new Error("Could not read the catalogue");
-    const rows = await response.json();
-    catalogue = createPortableTree({title: "Structure tree", records: rows.map(row => ({
-        id: row.identifier, label: row.label, group: "Cell structures",
-        categories: [row.category.toLowerCase().replaceAll("_", " ")], url: row.page,
-    }))});
-    return catalogue.groups();
-  }
+  const rows = JSON.parse(document.getElementById("tree-rows").textContent);
+  const catalogue = createPortableTree({
+    title: "Structure tree",
+    records: rows.map(([id, label, category, url]) => ({
+      id, label, url, group: "Cell structures", categories: [category.toLowerCase().replaceAll("_", " ")],
+    })),
+  });
   MechTree.mount(document.getElementById("catalogue-tree"), {
+    ...catalogue,
     title: "Structure tree overview",
-    groups, groupsPartitionRecords: true,
-    records: (...args) => catalogue.records(...args), record: id => catalogue.record(id),
     relationshipsNote: "This tree shows catalogue classifications. Open the full record for its annotations and links.",
   });
 })();

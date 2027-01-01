@@ -555,8 +555,10 @@ def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False
     (out_dir / "browse.html").write_text(
         env.get_template("browse.html").render(records=index, root=""), encoding="utf-8"
     )
+    # Keep the tree usable without downloading the catalogue's definitions and synonyms.
+    tree_rows = [[r["identifier"], r["label"], r["category"], r["page"]] for r in index]
     (out_dir / "catalogue-tree.html").write_text(
-        env.get_template("catalogue-tree.html").render(root=""), encoding="utf-8"
+        env.get_template("catalogue-tree.html").render(root="", tree_rows=tree_rows), encoding="utf-8"
     )
     grounded_records = [
         entry for entry in index if str(entry["identifier"]).startswith("GO:")
