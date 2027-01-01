@@ -54,7 +54,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       </div>
       <button type="reset" id="seq-reset">Clear filters</button>
     </form>
-    <p id="seq-status" class="meta" role="status" aria-live="polite">{{ seq_map.n_proteins }} proteins shown</p>
+    <p id="seq-status" class="meta" role="status" aria-live="polite">{{ seq_map.n_proteins }} proteins plotted</p>
     <p class="facet-title">Legend (click to toggle)</p>
     <ul id="seq-legend" class="map-legend" aria-label="Sequence map legend"></ul>
   </aside>
@@ -141,8 +141,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     return td;
   }
 
-  // The canvas's text alternative: one row per protein the map currently
-  // shows, each linking its structure records, built only while it is open.
+  // The table includes all matching proteins, even those without coordinates.
   function renderTable() {
     if (!tableBox.open) return;
     var rows = [];
@@ -173,7 +172,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       });
       rows.push(row);
     });
-    tableCaption.textContent = statusEl.textContent;
+    tableCaption.textContent = rows.length + ' of ' + proteins.length + ' proteins shown';
     tableBody.replaceChildren.apply(tableBody, rows);
   }
   tableBox.addEventListener('toggle', renderTable);
@@ -299,7 +298,7 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       window.history.replaceState(null, '', url);
     }
 
-    var shown = 0;
+    var plotted = 0;
     proteins.forEach(function (p) {
       var ok = true;
       if (hiddenCats.has(categoryOf(p))) ok = false;
@@ -309,9 +308,9 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       if (ok && lVal !== '' && p.length_bin !== lVal) ok = false;
       if (ok && q && p._search.indexOf(q) === -1) ok = false;
       p._matches = ok;
-      if (ok && hasPosition(p)) shown++;
+      if (ok && hasPosition(p)) plotted++;
     });
-    statusEl.textContent = shown + ' of ' + pts.length + ' proteins shown';
+    statusEl.textContent = plotted + ' of ' + pts.length + ' proteins plotted';
     rebuildLegend();
     draw();
     renderTable();

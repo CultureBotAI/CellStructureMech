@@ -847,7 +847,8 @@ ids['seq-cat'].value = group; ids['seq-cat'].fire('change');
 const expected = data.proteins.filter(p => (p.groups || []).includes(group)).length;
 assert.ok(expected > 0 && expected < data.proteins.length);
 assert.equal(rows(body).length, expected);
-assert.equal(ids['seq-status'].textContent, `${expected} of ${data.proteins.length} proteins shown`);
+assert.equal(ids['seq-table-caption'].textContent, `${expected} of ${total} proteins shown`);
+assert.equal(ids['seq-status'].textContent, `${expected} of ${total} proteins plotted`);
 """
 
 
@@ -1056,13 +1057,25 @@ def test_incomplete_map_rows_render_through_the_site(tmp_path, monkeypatch):
     assertions = """
 const all = rows(body);
 assert.equal(all.length, 2);
-assert.equal(ids['seq-status'].textContent, '1 of 1 proteins shown');
 assert.ok(all[1].cells[0].includes('no coordinates'));
 assert.equal(all[0].cells[0], 'Protein without accession');
 assert.equal(all[0].cells[1], 'Accession unavailable');
 assert.deepEqual(all[0].links, []);
 assert.ok(all[0].cells.join(' ').includes('Label only'));
 assert.deepEqual(all[1].links, ['https://www.uniprot.org/uniprotkb/P12345/entry']);
+
+// Only the protein without coordinates matches. It still counts in the table.
+ids['seq-q'].value = 'P12345';
+ids['seq-q'].fire('input');
+assert.deepStrictEqual(rows(body), [all[1]]);
+assert.equal(ids['seq-table-caption'].textContent, '1 of 2 proteins shown');
+assert.equal(ids['seq-status'].textContent, '0 of 1 proteins plotted');
+
+ids['seq-q'].value = '';
+ids['seq-q'].fire('input');
+assert.deepStrictEqual(rows(body), all);
+assert.equal(ids['seq-table-caption'].textContent, '2 of 2 proteins shown');
+assert.equal(ids['seq-status'].textContent, '1 of 1 proteins plotted');
 """
     subprocess.run([node_or_skip(), "-e", OPEN_SEQ_TABLE + assertions, str(out / "sequence-map.html")],
                    check=True)
