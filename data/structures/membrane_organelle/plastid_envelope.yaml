@@ -26,6 +26,13 @@ curation_history:
   changes: 'Resolved #836 by adding the UniProt SL-0210 exact synonym; resolved #837
     by removing the unused cytoplasm node from the plastid envelope topology graph.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:52Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2776 Separated the membrane lipids from the structural parts of the plastid
+    envelope (GO:0009527, GO:0009528). Removed the lipid references from the structure
+    nodes.'
+  llm_assisted: true
 parent_structures:
 - GO:0031967
 part_of:
@@ -38,12 +45,11 @@ xrefs:
 - uniprot.location:SL-0210
 components:
 - component_id: plastid_outer_membrane
-  label: plastid outer membrane
+  label: plastid outer membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0009527
   essentiality: UNKNOWN
-  role: Cytoplasm-facing lipid bilayer of the double plastid envelope.
+  role: Lipid constituent of the cytoplasm-facing membrane of the plastid envelope.
   evidence:
   - reference: GO:0009527
     notes: GO:0009527 defines plastid outer membrane as the cytoplasm-facing lipid
@@ -51,14 +57,17 @@ components:
   - reference: uniprot.location:SL-0214
     notes: UniProt SL-0214 identifies plastid outer membrane as the plastid membrane
       facing the cytoplasm.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0009527 identifies the whole plastid outer membrane. The lipid
+    constituent is described collectively, without evidence for an exact chemical
+    identity.
 - component_id: plastid_inner_membrane
-  label: plastid inner membrane
+  label: plastid inner membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0009528
   essentiality: UNKNOWN
-  role: Stroma-facing lipid bilayer that separates the plastid stroma from the plastid
-    intermembrane space.
+  role: Lipid constituent of the membrane separating the plastid stroma from the intermembrane
+    space.
   evidence:
   - reference: GO:0009528
     notes: GO:0009528 defines plastid inner membrane as the lumen-facing plastid-envelope
@@ -66,6 +75,10 @@ components:
   - reference: uniprot.location:SL-0211
     notes: UniProt SL-0211 identifies plastid inner membrane as separating the plastid
       stroma from the intermembrane space.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0009528 identifies the whole plastid inner membrane. The lipid
+    constituent is described collectively, without evidence for an exact chemical
+    identity.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:33090
   taxon_label: Viridiplantae
@@ -152,12 +165,10 @@ causal_graphs:
     label: plastid outer membrane
     node_type: STRUCTURE
     grounding: GO:0009527
-    component_ref: plastid_outer_membrane
   - node_id: plastid_inner_membrane
     label: plastid inner membrane
     node_type: STRUCTURE
     grounding: GO:0009528
-    component_ref: plastid_inner_membrane
   - node_id: plastid_intermembrane_space
     label: plastid intermembrane space
     node_type: CELLULAR_LOCALIZATION

@@ -33,6 +33,13 @@ curation_history:
   changes: 'Resolved #834 by narrowing GO:0042170 plastid membrane role and topology
     wording to surrounding or envelope-bounding plastid membranes.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:52Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2775 Separated the membrane lipids from the structural parts of the plastid
+    (GO:0042170). Removed the lipid references from the structure nodes. Added GO:0042170
+    to has_part to match the existing boundary in the graph.'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -41,18 +48,21 @@ xrefs:
 - uniprot.location:SL-0209
 components:
 - component_id: plastid_membranes
-  label: plastid membrane
+  label: plastid membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0042170
   essentiality: UNKNOWN
-  role: Lipid bilayers that surround plastids or form plastid envelope boundaries.
+  role: Lipid constituent of membranes surrounding the plastid or forming part of
+    its envelope.
   evidence:
   - reference: GO:0042170
     notes: GO:0042170 defines plastid membrane as any lipid bilayer surrounding a
       plastid or belonging to the plastid envelope.
   - reference: uniprot.location:SL-0209
     notes: UniProt SL-0209 describes plastids as membrane-bounded organelles.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0042170 identifies the whole plastid membrane. The lipid constituent
+    is described collectively, without evidence for an exact chemical identity.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2759
   taxon_label: Eukaryota
@@ -118,7 +128,6 @@ causal_graphs:
   - node_id: plastid_membranes
     label: plastid membrane
     node_type: STRUCTURE
-    component_ref: plastid_membranes
     grounding: GO:0042170
   - node_id: plastid_stroma
     label: plastid stroma
@@ -175,3 +184,5 @@ discussions:
     notes: UniProt SL-0209 includes photosynthetic and non-photosynthetic plastids.
   posed_by: codex
   posed_date: '2026-09-13'
+has_part:
+- GO:0042170
