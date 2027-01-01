@@ -56,6 +56,12 @@ curation_history:
   changes: 'Cycle 2 Stage 3 protein_examples curation: added 1 verified UniProtKB
     protein_example(s).'
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:47Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2647 Added exact component identifiers for apicoplast Tic20 inner-membrane
+    translocon (InterPro:IPR005691).'
+  llm_assisted: true
 parent_structures:
 - GO:0009536
 has_part:
@@ -81,16 +87,16 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Tic20 is curated as a protein-import component of the apicoplast
-    inner membrane. No exact reviewed family or Toxoplasma gondii Swiss-Prot accession
-    was resolved for the apicoplast Tic20 protein.
   role: Innermost-membrane translocon required for import of nuclear-encoded proteins
     into the apicoplast.
   evidence:
   - reference: DOI:10.1073/pnas.0803862105
     notes: van Dooren et al. 2008 localized Toxoplasma gondii Tic20 to the apicoplast
       and showed that TgTic20 disruption blocks apicoplast protein import.
+  - reference: InterPro:IPR005691
+    notes: InterPro family “Chloroplast protein import component Tic20” identifies
+      this component. The family identifies Tic20 alone. Its apicoplast location and
+      role are supported separately.
   gene_symbols:
   - TIC20
   protein_examples:
@@ -109,6 +115,7 @@ components:
       notes: UniProtKB unreviewed (TrEMBL) entry S8GBF3 for gene TIC20 in Toxoplasma
         gondii ME49. Establishes the accession and gene identity only; the component's
         membership in this structure rests on the record's own sources.
+  grounding: InterPro:IPR005691
 - component_id: selma_erad_import_machinery
   label: apicoplast SELMA/ERAD-derived import machinery
   component_type: PROTEIN
@@ -313,6 +320,10 @@ evidence:
 - reference: DOI:10.1016/j.ijpara.2016.08.005
   notes: 'McFadden and Yeh 2017, The apicoplast: now you see it, now you don''t, International
     Journal for Parasitology.'
+- reference: InterPro:IPR005691
+  notes: InterPro family “Chloroplast protein import component Tic20” identifies this
+    component. The family identifies Tic20 alone. Its apicoplast location and role
+    are supported separately.
 causal_graphs:
 - graph_id: bipartite_leader_apicoplast_import
   title: Bipartite leaders route nuclear-encoded cargo into the apicoplast
@@ -340,6 +351,7 @@ causal_graphs:
     label: Tic20 inner-membrane translocon
     node_type: GENE_OR_PROTEIN
     component_ref: tic20_inner_membrane_translocon
+    grounding: InterPro:IPR005691
   - node_id: apicoplast_membranes
     label: apicoplast membrane
     node_type: STRUCTURE
@@ -413,15 +425,18 @@ causal_graphs:
         tomography.
 discussions:
 - discussion_id: protein_import_grounding
-  prompt: Resolve exact source-neutral protein-family groundings for the Tic20 and
-    SELMA/ERAD-derived apicoplast import components.
+  prompt: Find an exact identifier for apicoplast SELMA/ERAD-derived import machinery.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#tic20_inner_membrane_translocon
   - components#selma_erad_import_machinery
   rationale: The curated papers identify organism-specific apicoplast import proteins,
     while exact source-neutral CURIEs for those apicoplast import component classes
     were not resolved.
   posed_by: claude
   posed_date: '2026-09-10'
+  evidence:
+  - reference: InterPro:IPR005691
+    notes: InterPro family “Chloroplast protein import component Tic20” identifies
+      this component. The family identifies Tic20 alone. Its apicoplast location and
+      role are supported separately.

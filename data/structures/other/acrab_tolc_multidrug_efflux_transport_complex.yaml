@@ -34,6 +34,12 @@ curation_history:
   changes: Connected AcrA, AcrB, and TolC subunit nodes to the AcrAB-TolC complex
     node in the function causal graph.
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:47Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2838 Added exact component identifiers for Multidrug efflux pump subunit
+    AcrA (InterPro:IPR058628).'
+  llm_assisted: true
 parent_structures:
 - GO:1990281
 components:
@@ -44,10 +50,6 @@ components:
   gene_symbols:
   - acrA
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt example is exact, but no InterPro,
-    Pfam, NCBIfam, or GO accession was verified as an exact source-neutral family
-    for this named AcrAB-TolC constituent.
   role: Periplasmic adaptor subunit that couples AcrB to TolC in the envelope-spanning
     AcrAB-TolC pump.
   stoichiometry: 6 copies in the E. coli K-12 Complex Portal CPX-4263 entry
@@ -70,6 +72,9 @@ components:
   - reference: PDB:5V5S
     notes: RCSB maps one PDB:5V5S polymer entity to UniProtKB:P0AE06 in the AcrAB-TolC
       cryo-EM structure.
+  - reference: InterPro:IPR058628
+    notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
+  grounding: InterPro:IPR058628
 - component_id: acrb_inner_membrane_transporter
   label: Multidrug efflux pump subunit AcrB
   component_type: PROTEIN
@@ -179,6 +184,8 @@ evidence:
     for the AcrAB-TolC multidrug efflux pump.
 - reference: DOI:10.7554/eLife.24905
   notes: DOI for the Wang et al. 2017 AcrAB-TolC structural paper.
+- reference: InterPro:IPR058628
+  notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
 causal_graphs:
 - graph_id: acrab_tolc_xenobiotic_efflux
   title: AcrAB-TolC exports xenobiotics across the cell envelope
@@ -198,6 +205,7 @@ causal_graphs:
     label: Multidrug efflux pump subunit AcrA
     node_type: GENE_OR_PROTEIN
     component_ref: acra_periplasmic_adaptor
+    grounding: InterPro:IPR058628
   - node_id: acrb
     label: Multidrug efflux pump subunit AcrB
     node_type: GENE_OR_PROTEIN
@@ -301,12 +309,10 @@ causal_graphs:
         multidrug efflux pump.
 discussions:
 - discussion_id: acrab_tolc_component_family_grounding
-  prompt: Resolve exact source-neutral protein families for AcrA and AcrB before replacing
-    reviewed-label-only component rows.
+  prompt: Find an exact identifier for Multidrug efflux pump subunit AcrB.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#acra_periplasmic_adaptor
   - components#acrb_inner_membrane_transporter
   rationale: ComplexPortal:CPX-4263, reviewed E. coli UniProt records, and PDB:5V5S
     exactly identify the AcrA and AcrB proteins, but no InterPro, Pfam, NCBIfam, or
@@ -317,6 +323,8 @@ discussions:
     notes: CPX-4263 curates the E. coli K-12 AcrA, AcrB, and TolC participants.
   - reference: InterPro:IPR058622
     notes: Existing corpus curation verifies IPR058622 as the exact TolC family entry.
+  - reference: InterPro:IPR058628
+    notes: InterPro family “Multidrug efflux pump subunit AcrA” identifies this component.
   posed_by: codex
   posed_date: '2026-10-02'
 complex_compositions:
