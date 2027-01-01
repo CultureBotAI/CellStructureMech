@@ -1,0 +1,515 @@
+"""Behaviour of published structure, catalogue, schema and sequence pages."""
+
+from __future__ import annotations
+
+import re
+from functools import cache
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+from scripts import render_pages as site
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = ROOT / "pages"
+SCHEMA_DIR = ROOT / "src" / "cellstructuremech" / "schema"
+GH_BLOB = "https://github.com/CultureBotAI/CellStructureMech/blob/main"
+LICENSE_LINKS = {f"{GH_BLOB}/LICENSE-DATA", f"{GH_BLOB}/LICENSE-CODE", f"{GH_BLOB}/LICENSE"}
+
+
+class Page(HTMLParser):
+    """Anchors with their text, the footer, element ids and the focus order."""
+
+    FOCUSABLE = {"a", "button", "input", "select", "textarea"}
+
+    def __init__(self, html: str):
+        super().__init__(convert_charrefs=True)
+        self.anchors: list[tuple[dict, str]] = []
+        self.footer_links: list[str] = []
+        self.footer_text: list[str] = []
+        self.text: list[str] = []
+        self.ids: dict[str, str] = {}
+        self.tags: list[tuple[str, dict]] = []
+        self.focusable: list[tuple[str, dict]] = []
+        self._open: list[tuple[dict, list[str]]] = []
+        self._footer = 0
+        self._skip = 0
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        if attrs.get("id"):
+            self.ids[attrs["id"]] = tag
+        if tag in ("script", "style"):
+            self._skip += 1
+        if tag == "footer":
+            self._footer += 1
+        reachable = (tag in self.FOCUSABLE and (tag != "a" or "href" in attrs)) or "tabindex" in attrs
+        if reachable and attrs.get("type") != "hidden" and attrs.get("tabindex") != "-1":
+            self.focusable.append((tag, attrs))
+        if tag == "a":
+            self._open.append((attrs, []))
+            if self._footer:
+                self.footer_links.append(attrs.get("href", ""))
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self._skip -= 1
+        if tag == "a" and self._open:
+            attrs, text = self._open.pop()
+            self.anchors.append((attrs, " ".join("".join(text).split())))
+        if tag == "footer":
+            self._footer -= 1
+
+    def handle_data(self, data):
+        if self._skip:
+            return
+        self.text.append(data)
+        for _, text in self._open:
+            text.append(data)
+        if self._footer:
+            self.footer_text.append(data)
+
+    def hrefs(self) -> list[str]:
+        return [attrs.get("href", "") for attrs, _ in self.anchors]
+
+    def anchor(self, href: str) -> tuple[dict, str]:
+        matches = [(attrs, text) for attrs, text in self.anchors if attrs.get("href") == href]
+        assert matches, f"no anchor to {href}"
+        return matches[0]
+
+    def plain_text(self) -> str:
+        return " ".join("".join(self.text).split())
+
+    def footer(self) -> str:
+        return " ".join("".join(self.footer_text).split())
+
+
+def section(html: str, heading: str) -> str:
+    """The markup from an <h2> to the next one: what a reader sees under that heading."""
+    start = html.index(f"<h2>{heading}</h2>")
+    end = html.find("<h2", start + 1)
+    return html[start:end if end != -1 else len(html)]
+
+
+RECORD_PAGE = "structures/other/example.html"
+
+
+def render_record(record: dict, **context) -> str:
+    """One record page through the renderer's own environment."""
+    values = {
+        "root": "../../", "source_path": "data/structures/other/example.yaml",
+        "img_base": "../../../data/images/other/example/", "local_records": {},
+        "report_url": site.issue_url(record.get("identifier", "x:1"), RECORD_PAGE), **context,
+    }
+    base = {"identifier": "cellstructuremech:example", "label": "example structure",
+            "structure_category": "OTHER", "structure_kind": "OTHER", "mapping_status": "PROPOSED"}
+    return site.template_environment().get_template("structure.html").render(r={**base, **record}, **values)
+
+
+def committed(relative: str) -> str:
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- evidence --
+
+LINKED_TOKENS = [
+    ("See PMID:40891913.", "https://pubmed.ncbi.nlm.nih.gov/40891913/", "PMID:40891913"),
+    ("from PMID 22425159;", "https://pubmed.ncbi.nlm.nih.gov/22425159/", "PMID 22425159"),
+    ("native PMC3382715.1 main text", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3382715/", "PMC3382715"),
+    ("Figure 4, The EMBO Journal (2012), DOI:10.1038/emboj.2011.460. Copyright",
+     "https://doi.org/10.1038/emboj.2011.460", "DOI:10.1038/emboj.2011.460"),
+    ("Cell (2025), Figure 3, DOI 10.1016/j.cell.2025.09.027.", "https://doi.org/10.1016/j.cell.2025.09.027",
+     "DOI 10.1016/j.cell.2025.09.027"),
+    ("(1987), doi:10.1083/jcb.105.2.903, via PubMed Central", "https://doi.org/10.1083/jcb.105.2.903",
+     "doi:10.1083/jcb.105.2.903"),
+    ("Accession 10.6084/m9.figshare.1505174.v1 here", "https://doi.org/10.6084/m9.figshare.1505174.v1",
+     "10.6084/m9.figshare.1505174.v1"),
+    ("Public submissions are CC0 (https://cryoetdataportal.czscience.com/data-submission-policy).",
+     "https://cryoetdataportal.czscience.com/data-submission-policy",
+     "https://cryoetdataportal.czscience.com/data-submission-policy"),
+    ("(https://en.wikipedia.org/wiki/Foo_(bar))", "https://en.wikipedia.org/wiki/Foo_(bar)",
+     "https://en.wikipedia.org/wiki/Foo_(bar)"),
+    ("q https://example.org/?a=1&b=2 end", "https://example.org/?a=1&b=2", "https://example.org/?a=1&b=2"),
+]
+
+
+@pytest.mark.parametrize("text,href,label", LINKED_TOKENS)
+def test_autolink_links_reference_tokens_and_keeps_surrounding_text(text, href, label):
+    page = Page(str(site.autolink(text)))
+    _, anchor_text = page.anchor(href)
+    assert anchor_text == label
+    # The text a reader sees is unchanged: only the token became an anchor.
+    assert page.plain_text() == " ".join(text.split())
+
+
+UNLINKED_TEXT = [
+    "javascript:alert(1)", "data:text/html,<b>x</b>", "https://user:@evil.example/",
+    "https://", "version v10.1234/abc", "PMID:not-a-number", "PMID:..., DOI:..., or an opaque URL.",
+    "ftp://example.org/file", "PMC12 is too short", "https://example.org:port/",
+]
+
+
+@pytest.mark.parametrize("text", UNLINKED_TEXT)
+def test_autolink_leaves_unsafe_or_non_reference_text_unlinked(text):
+    page = Page(str(site.autolink(text)))
+    assert page.anchors == []
+    assert page.plain_text() == " ".join(text.split())
+
+
+MARKDOWN_AND_PUNCTUATION = [
+    # A Markdown link: its label and its target are two tokens, neither
+    # carrying the ](  between them (TraitMech#2022 linked .../x%5D(https://...).
+    ("[10.1038/x](https://doi.org/10.1038/x)", ["https://doi.org/10.1038/x", "https://doi.org/10.1038/x"]),
+    ("[site](https://example.org/a_(b))", ["https://example.org/a_(b)"]),
+    ("**10.1099/y**", ["https://doi.org/10.1099/y"]),
+    ("*https://example.org/italic*", ["https://example.org/italic"]),
+    ("`10.1146/z`", ["https://doi.org/10.1146/z"]),
+    ("`https://example.org/code`", ["https://example.org/code"]),
+    ('"https://example.org/quoted"', ["https://example.org/quoted"]),
+    ("'10.1000/single'", ["https://doi.org/10.1000/single"]),
+    ("see https://example.org/a; and DOI:10.1000/b: then PMID:42.", [
+        "https://example.org/a", "https://doi.org/10.1000/b", "https://pubmed.ncbi.nlm.nih.gov/42/"]),
+    ("<https://example.org/angle>", ["https://example.org/angle"]),
+    # A delimiter followed directly by more text: trimming the end cannot fix
+    # these, so the token must stop at the delimiter itself.
+    ("the `10.1146/z`-tagged entry", ["https://doi.org/10.1146/z"]),
+    ("'https://example.org/q's page", ["https://example.org/q"]),
+    # A ) that closes the reader's parenthesis ends the URL, and the next
+    # reference may begin right after it (TraitMech#2033, DUFMech#377).
+    ("(https://a.example/x)-(https://b.example/y)", ["https://a.example/x", "https://b.example/y"]),
+    ("(DOI:10.1000/a)-(DOI:10.1000/b)", ["https://doi.org/10.1000/a", "https://doi.org/10.1000/b"]),
+    ("see https://en.wikipedia.org/wiki/Foo_(bar) here", ["https://en.wikipedia.org/wiki/Foo_(bar)"]),
+]
+
+
+@pytest.mark.parametrize("text,hrefs", MARKDOWN_AND_PUNCTUATION)
+def test_autolink_stops_at_markdown_and_punctuation(text, hrefs):
+    page = Page(str(site.autolink(text)))
+    assert page.hrefs() == hrefs
+    assert not [href for href in page.hrefs() if re.search(r"%5[BD]|%2A|%60|%22|%27|[\]*`'\"]", href)]
+    # Only the tokens became anchors: the Markdown a reader sees is unchanged.
+    assert page.plain_text() == " ".join(text.split())
+
+
+def test_autolink_escapes_markup_and_cannot_break_out_of_the_attribute():
+    html = str(site.autolink('<script>alert(1)</script> https://example.org/x" onclick="alert(2) &'))
+    page = Page(html)
+    assert not any(tag == "script" for tag, _ in page.tags)
+    assert page.hrefs() == ["https://example.org/x"]
+    assert not any(key.startswith("on") for attrs, _ in page.anchors for key in attrs)
+    assert "<script>alert(1)</script>" in page.plain_text()
+    assert site.autolink(None) == "" and str(site.autolink(42)) == "42"
+
+
+@pytest.mark.parametrize("reference,expected", [
+    ("https://www.uniprot.org/uniprotkb/Q4J9K5", "https://www.uniprot.org/uniprotkb/Q4J9K5"),
+    ("http://www.subtiwiki.uni-goettingen.de/v4/gene?id=x", "http://www.subtiwiki.uni-goettingen.de/v4/gene?id=x"),
+    ("https://user:@evil.example/", None),
+    ("https://exa mple.org/", None),
+    ('https://example.org/"onmouseover=x', None),
+])
+def test_a_url_reference_is_its_own_resolver_when_it_is_safe(reference, expected):
+    assert site.curie_url(reference) == expected
+
+
+def test_free_text_references_link_in_every_record_context():
+    """Each record surface the review found carrying plain-text references,
+    with a distinct target per surface so one cannot stand in for another."""
+    def url(name):
+        return f"https://example.org/{name}"
+
+    record = {
+        "definition": f"Defined in {url('definition')}.",
+        "images": [{"file": "a.png", "caption": f"Caption {url('caption')}", "modality": "TEM",
+                    "taxon_id": "NCBITaxon:562", "taxon_label": "E. coli",
+                    "attribution": "Figure 1, DOI:10.1000/attribution", "licence": "CC BY 4.0",
+                    "source_url": "https://example.org/source", "source": "PMC", "source_accession": "x",
+                    "reference": "DOI:10.1000/image-ref"}],
+        "components": [{"label": "part", "component_type": "PROTEIN", "component_role": "CONSTITUENT",
+                        "role": "Role per PMID:101", "evidence": [
+                            {"reference": "PMID:1", "snippet": f"quote {url('snippet')}",
+                             "notes": "Verbatim from PMC5161649."}],
+                        "protein_examples": [{"uniprot_id": "UniProtKB:P0A6F5", "protein_label": "p",
+                                              "taxon_id": "NCBITaxon:562", "taxon_label": "E. coli",
+                                              "role": f"Example role {url('protein-role')}"}]}],
+        "complex_compositions": [{"composition_id": "c1", "source_url": "https://example.org/cpx",
+                                  "complex_label": "cpx", "source_accession": "CPX-1",
+                                  "taxon_id": "NCBITaxon:562", "taxon_label": "E. coli",
+                                  "retrieved_on": "2026-01-01", "participants": [],
+                                  "notes": f"Composition {url('composition')}"}],
+        "taxonomic_distribution": [{"taxon_id": "NCBITaxon:2", "taxon_label": "Bacteria",
+                                    "presence": "COMMON", "note": f"Note {url('distribution')}"}],
+        "canonical_examples": [{"taxon_id": "NCBITaxon:562", "taxon_label": "E. coli",
+                                "note": f"Example {url('canonical')}"}],
+        "functions": [{"label": "f", "description": f"Function {url('function')}"}],
+        "associated_traits": [{"relation": "CONFERS", "trait_id": "METPO:1", "trait_label": "t",
+                               "note": f"Trait {url('trait')}"}],
+        "related_records": [{"identifier": "WikiPathways:WP1", "label": "pw", "relation": "SITE_OF",
+                             "target_taxon_id": "NCBITaxon:562", "scope_note": f"Scope {url('scope')}",
+                             "basis": f"Basis {url('basis')}", "source_version": "0" * 40, "evidence": []}],
+        "physical_properties": [{"property": "LENGTH", "value": "1",
+                                 "context": f"Context {url('property')}"}],
+        "causal_graphs": [{"graph_id": "g1", "title": "graph", "description": f"Graph {url('graph')}",
+                           "nodes": [], "edges": []}],
+        "discussions": [{"kind": "OPEN_QUESTION", "status": "OPEN", "prompt": f"Prompt {url('prompt')}",
+                         "rationale": f"Rationale {url('rationale')}"}],
+        "datasets": [{"title": "d", "findings": f"Findings {url('findings')}",
+                      "notes": f"Notes {url('dataset')}"}],
+        "curation_history": [{"timestamp": "2026-10-01T00:00:00Z", "curator": "c", "action": "EDIT",
+                              "changes": "Added PMID:40891913 as support."}],
+    }
+    hrefs = set(Page(render_record(record)).hrefs())
+    expected = [url(name) for name in (
+        "definition", "caption", "snippet", "protein-role", "composition", "distribution", "canonical",
+        "function", "trait", "scope", "basis", "property", "graph", "prompt", "rationale", "findings",
+        "dataset")] + [
+        "https://doi.org/10.1000/attribution",                  # image attribution
+        "https://pubmed.ncbi.nlm.nih.gov/101/",                 # component role
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5161649/",    # evidence notes
+        "https://pubmed.ncbi.nlm.nih.gov/40891913/",            # curation history
+    ]
+    assert not [href for href in expected if href not in hrefs]
+
+
+def test_the_review_url_evidence_reference_is_linked_in_its_section():
+    """archaeal-type flagellum's UniProt URL references printed as plain <code>.
+
+    Scoped to the evidence lists: the accession UniProtKB:Q4J9K5 in the same
+    table already links the same URL, so a section-wide check passes unfixed.
+    """
+    html = committed("pages/structures/appendage/archaeal_type_flagellum.html")
+    examples = section(html, "Organism-specific protein examples")
+    lists = "".join(re.findall(r'<ul class="evidence">.*?</ul>', examples, re.S))
+    url = "https://www.uniprot.org/uniprotkb/Q4J9K5"
+    assert (url, url) in [(attrs.get("href"), text) for attrs, text in Page(lists).anchors]
+
+
+# ------------------------------------------- corpus-wide acceptance scans ---
+
+REFERENCE_TOKEN = re.compile(
+    r"(?<![\w/.])(?:PMID:\s?\d+|PMC\d{4,}|doi:\s?10\.\d{4,9}/[^\s<>\"']+|"
+    r"(?<!doi\.org/)10\.\d{4,9}/[^\s<>\"',;)]+|https?://[^\s<>\"']+)", re.I)
+CURIE_CODE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*:\S+$")
+
+
+class Scan(HTMLParser):
+    """What a reader of a record page's content cannot follow (the review's scan)."""
+
+    def __init__(self, html: str):
+        super().__init__(convert_charrefs=True)
+        self.links = 0
+        self.skip = 0
+        self.chrome = 0
+        self.code: list[str] | None = None
+        self.code_linked = False
+        self.plain: list[str] = []
+        self.unlinked_codes: list[str] = []
+        self.hrefs: list[str] = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ("script", "style"):
+            self.skip += 1
+        if tag in ("header", "footer"):
+            self.chrome += 1
+        if tag == "a" and attrs.get("href"):
+            self.links += 1
+            self.hrefs.append(attrs["href"])
+        if tag == "code":
+            self.code, self.code_linked = [], self.links > 0
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.skip -= 1
+        if tag in ("header", "footer"):
+            self.chrome -= 1
+        if tag == "a" and self.links:
+            self.links -= 1
+        if tag == "code" and self.code is not None:
+            value = "".join(self.code).strip()
+            if not self.chrome and not self.code_linked and CURIE_CODE.match(value):
+                self.unlinked_codes.append(value)
+            self.code = None
+
+    def handle_data(self, data):
+        if self.skip:
+            return
+        if self.code is not None:
+            self.code.append(data)
+        if not self.chrome and not self.links:
+            self.plain += [match.group(0) for match in REFERENCE_TOKEN.finditer(data)]
+
+
+@cache
+def record_scans() -> dict[str, Scan]:
+    return {page.relative_to(PAGES).as_posix(): Scan(page.read_text(encoding="utf-8"))
+            for page in sorted((PAGES / "structures").glob("*/*.html"))}
+
+
+def test_no_record_page_shows_a_reference_outside_a_link():
+    """The review's acceptance check: 1,173 URL references and 463 pages of
+    plain PMIDs, DOIs and PMC IDs could not be followed."""
+    plain = {page: scan.plain for page, scan in record_scans().items() if scan.plain}
+    assert not plain, f"{len(plain)} record pages show unlinked references, e.g. {list(plain.items())[:3]}"
+
+
+def test_no_record_page_shows_an_unlinked_curie():
+    """379 cellstructuremech: graph groundings, 149 header identifiers and the
+    NCBIfam and RCSB_PDB CURIEs were plain code."""
+    unlinked = {page: scan.unlinked_codes for page, scan in record_scans().items() if scan.unlinked_codes}
+    assert not unlinked, f"{len(unlinked)} record pages, e.g. {list(unlinked.items())[:3]}"
+    assert not [href for scan in record_scans().values() for href in scan.hrefs if href in ("#", "")]
+
+
+# -------------------------------------------------------------- term_links --
+
+@pytest.mark.parametrize("curie,expected", [
+    ("NCBIfam:TIGR00351", "https://www.ncbi.nlm.nih.gov/genome/annotation_prok/evidence/TIGR00351"),
+    ("RCSB_PDB:2NN6", "https://www.rcsb.org/structure/2NN6"),
+    ("NCIT:C12345", "https://bioregistry.io/NCIT:C12345"),
+    ("WikiPathways:WP5060", "https://bioregistry.io/WikiPathways:WP5060"),
+    ("GO:0005840", "http://purl.obolibrary.org/obo/GO_0005840"),
+    ("MICRO:0000214", "https://www.ebi.ac.uk/ols4/ontologies/micro/classes/"
+                      "http%253A%252F%252Fpurl.obolibrary.org%252Fobo%252FMICRO_0000214"),
+    ("cellstructuremech:carboxysome", None),
+    ("uniprot.location:not-an-sl", None),
+    ("not a curie", None),
+    ("X:<y>", None),
+    ("", None),
+])
+def test_curie_resolver_map_with_registry_fallback(curie, expected):
+    assert site.curie_url(curie) == expected
+
+
+LOCAL = {
+    "GO:0005930": {"identifier": "GO:0005930", "label": "axoneme",
+                   "page": "structures/cytoskeleton/axoneme.html"},
+    "cellstructuremech:prostheca": {"identifier": "cellstructuremech:prostheca", "label": "prostheca",
+                                    "page": "structures/appendage/prostheca.html"},
+    "cellstructuremech:example": {"identifier": "cellstructuremech:example", "label": "example structure",
+                                  "page": RECORD_PAGE},
+}
+
+
+def graph_record(*groundings: str) -> dict:
+    nodes = [{"node_id": f"n{i}", "label": f"node {i}", "grounding": grounding}
+             for i, grounding in enumerate(groundings)]
+    edges = [{"subject": f"n{i}", "predicate": "part of", "object": f"n{i}"} for i in range(len(groundings))]
+    return {"causal_graphs": [{"graph_id": "g", "title": "graph", "nodes": nodes, "edges": edges}]}
+
+
+def test_entity_groundings_naming_a_record_open_its_page():
+    html = render_record(graph_record(
+        "GO:0005930",                  # another record, GO identity
+        "cellstructuremech:prostheca",  # another record, minted identity
+        "cellstructuremech:example",   # the page itself, minted
+        "GO:0005737",                  # a GO term with no record here
+        "cellstructuremech:retired",   # names no record: stays text, never "#"
+        "NCIT:C1",                     # unknown prefix
+    ), local_records=LOCAL)
+    graph = Page(section(html, "Mechanism graphs"))
+    hrefs = graph.hrefs()
+    assert "../../structures/cytoskeleton/axoneme.html" in hrefs
+    assert "../../structures/appendage/prostheca.html" in hrefs
+    assert f"{GH_BLOB}/data/structures/other/example.yaml" in hrefs
+    assert "http://purl.obolibrary.org/obo/GO_0005737" in hrefs
+    assert "https://bioregistry.io/NCIT:C1" in hrefs
+    assert "http://purl.obolibrary.org/obo/GO_0005930" not in hrefs
+    assert not any("retired" in href for href in hrefs) and "#" not in hrefs
+    assert "<code>cellstructuremech:retired</code>" in html
+
+
+def test_component_grounding_naming_a_record_opens_it():
+    html = render_record({"components": [{"label": "axoneme", "component_type": "PROTEIN_COMPLEX",
+                                          "component_role": "CONSTITUENT", "grounding": "GO:0005930"}]},
+                         local_records=LOCAL)
+    components = Page(section(html, "Components"))
+    assert components.anchor("../../structures/cytoskeleton/axoneme.html")[1] == "GO:0005930"
+
+
+def test_citation_slots_keep_the_cited_source():
+    """A GO term cited as evidence is the definition being quoted, so it goes to
+    GO even when a record here takes that term as its identity; a minted
+    identifier has no other resolver and opens its record."""
+    html = render_record({
+        "definition": "A thing.", "definition_source": "GO:0005930",
+        "evidence": [{"reference": "GO:0005930"}, {"reference": "cellstructuremech:prostheca"}],
+    }, local_records=LOCAL)
+    evidence = Page(section(html, "Evidence"))
+    assert "http://purl.obolibrary.org/obo/GO_0005930" in evidence.hrefs()
+    assert "../../structures/cytoskeleton/axoneme.html" not in evidence.hrefs()
+    assert "../../structures/appendage/prostheca.html" in evidence.hrefs()
+    definition = Page(re.search(r'<p class="definition">.*?</p>', html, re.S).group(0))
+    assert definition.hrefs() == ["http://purl.obolibrary.org/obo/GO_0005930"]
+
+
+def test_own_identifier_links_its_yaml_or_its_ontology_term():
+    minted_html = render_record({}, local_records=LOCAL)
+    minted = Page(re.search(r'<p class="meta">.*?</p>', minted_html, re.S).group(0))
+    assert minted.hrefs()[0] == f"{GH_BLOB}/data/structures/other/example.yaml"
+    grounded = render_record({"identifier": "GO:0005930"}, local_records=LOCAL)
+    header = Page(re.search(r'<p class="meta">.*?</p>', grounded, re.S).group(0))
+    assert header.hrefs()[0] == "http://purl.obolibrary.org/obo/GO_0005930"
+
+
+def test_a_real_cross_record_graph_grounding_opens_that_record():
+    html = committed("pages/structures/appendage/archaeal_type_flagellum_motor.html")
+    graph = Page(section(html, "Mechanism graphs"))
+    assert graph.anchor("../../structures/appendage/archaeal_type_flagellum_filament.html")[1] == (
+        "cellstructuremech:archaeal_type_flagellum_filament")
+
+
+def test_a_trait_name_is_printed_once():
+    """#2295: the reference label and the record's trait label both printed."""
+    html = render_record({"associated_traits": [
+        {"relation": "CONFERS", "trait_id": "traitmech:000064", "trait_label": "S-layer"},
+        {"relation": "CONFERS", "trait_id": "METPO:1000704", "trait_label": "flagellated"},
+    ]})
+    traits = Page(section(html, "Associated traits")).plain_text()
+    assert traits.count("S-layer") == 1 and "CONFERS traitmech:000064 — S-layer" in traits
+    assert "CONFERS METPO:1000704 — flagellated" in traits
+    page = committed("pages/structures/envelope/s_layer.html")
+    assert Page(section(page, "Associated traits")).plain_text().count("S-layer S-layer") == 0
+
+
+# ---------------------------------------------------------- feedback_route --
+
+def test_issue_url_names_the_record_and_its_page():
+    url = urlsplit(site.issue_url("cellstructuremech:a&b c", "structures/other/a.html"))
+    assert f"{url.scheme}://{url.netloc}{url.path}" == f"{site.GH_REPO}/issues/new"
+    query = parse_qs(url.query)
+    assert query == {"title": ["Problem with cellstructuremech:a&b c"],
+                     "body": [site.SITE_PAGES + "structures/other/a.html"]}
+
+
+def test_every_record_page_reports_against_its_own_record(records):
+    wrong = []
+    for path, record in records:
+        page_path = path.relative_to(ROOT / "data" / "structures").with_suffix(".html").as_posix()
+        html = (PAGES / "structures" / page_path).read_text(encoding="utf-8")
+        source = Page(re.search(r'<p class="source">.*?</p>', html, re.S).group(0))
+        report = [attrs["href"] for attrs, text in source.anchors
+                  if text == "Report a problem with this record"]
+        query = parse_qs(urlsplit(report[0]).query) if report else {}
+        expected = {"title": [f"Problem with {record['identifier']}"],
+                    "body": [site.SITE_PAGES + "structures/" + page_path]}
+        if query != expected:
+            wrong.append(page_path)
+    assert not wrong, wrong[:5]
+
+
+def test_curation_history_marks_llm_assisted_events():
+    html = render_record({"curation_history": [
+        {"timestamp": "2026-10-01T00:00:00Z", "curator": "codex", "action": "EDIT", "changes": "a",
+         "llm_assisted": True},
+        {"timestamp": "2026-10-02T00:00:00Z", "curator": "a person", "action": "REVIEW", "changes": "b"},
+    ]})
+    history = section(html, "Curation history")
+    assert "1 of 2 events marked" in Page(history).plain_text()
+    items = re.findall(r"<li>.*?</li>", history, re.S)
+    assert ["LLM-assisted" in item for item in items] == [True, False]

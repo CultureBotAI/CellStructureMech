@@ -8,6 +8,7 @@ output is out of step with the corpus.
 Usage:
     python scripts/render_pages.py
     python scripts/render_pages.py --out /tmp/site --check
+
 """
 
 from __future__ import annotations
@@ -21,11 +22,17 @@ import shutil
 import sys
 import tempfile
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode, urlsplit
 
-from corpus import REPO_ROOT, load_records
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader, pass_context, select_autoescape
+from markupsafe import Markup, escape
+
+try:
+    from corpus import REPO_ROOT, load_records
+except ImportError:  # imported as scripts.render_pages, as the tests do
+    from scripts.corpus import REPO_ROOT, load_records
 
 from cellstructuremech.claw_facets.facets import verify
 from cellstructuremech.content_facets import record_vector, template_context
@@ -38,6 +45,13 @@ EMBEDDINGS_DIR = REPO_ROOT / "data" / "embeddings"
 PAGES_DIR = REPO_ROOT / "pages"
 REFERENCES = REPO_ROOT / "data" / "website" / "references.json"
 
+GH_REPO = "https://github.com/CultureBotAI/CellStructureMech"
+GH_BLOB = GH_REPO + "/blob/main"
+# Where the published pages live: the full URL a reported issue cites, and the
+# site-root path the root 404.html links with. GitHub serves that page at
+# whatever missing address was asked for, so a relative link in it would
+# resolve against an unknown depth.
+SITE_PAGES = "https://culturebotai.github.io/CellStructureMech/pages/"
 CATEGORY_BLURB = {
     "ENVELOPE": "Membranes, cell wall, S-layer, capsule, outer membrane, periplasm.",
     "APPENDAGE": "Flagella, archaella, pili, fimbriae, stalks, and their motors.",
@@ -66,11 +80,14 @@ PREFIX_URL = {
     "UBERON": "http://purl.obolibrary.org/obo/UBERON_",
     "InterPro": "https://www.ebi.ac.uk/interpro/entry/InterPro/",
     "Pfam": "https://www.ebi.ac.uk/interpro/entry/pfam/",
+    # The schema's own expansion; bioregistry.io answers 404 for these CURIEs.
+    "NCBIfam": "https://www.ncbi.nlm.nih.gov/genome/annotation_prok/evidence/",
     "UniProtKB": "https://www.uniprot.org/uniprotkb/",
     "ComplexPortal": "https://www.ebi.ac.uk/complexportal/complex/",
     "RNAcentral": "https://rnacentral.org/rna/",
     "ECO": "http://purl.obolibrary.org/obo/ECO_",
     "PDB": "https://www.rcsb.org/structure/",
+    "RCSB_PDB": "https://www.rcsb.org/structure/",
     "EMDB": "https://www.ebi.ac.uk/emdb/",
     "EMPIAR": "https://www.ebi.ac.uk/empiar/EMPIAR-",
     "CryoETDataPortal": "https://cryoetdataportal.czscience.com/datasets/",
@@ -80,18 +97,242 @@ PREFIX_URL = {
     "uniprot.location": "https://www.uniprot.org/locations/",
 }
 
+# This repository's own namespace. No registry resolves it, so a
+# cellstructuremech: CURIE is followable only through the record page it names;
+# sending it to a registry fallback would just invent a dead end.
+LOCAL_PREFIX = "cellstructuremech"
+CURIE_SHAPE = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*:[^\s<>\"'\\]+")
+# What a DOI or URL token may contain. It ends at whitespace, markup and quote
+# characters, and at the Markdown delimiters ] and ` that close a link label or
+# a code span: "[10.1038/x](https://doi.org/10.1038/x)" is two tokens, and
+# "`10.1146/z`" is one without its backticks. An unbalanced ) is trimmed after.
+TOKEN_CHARS = r"[^\s<>\"'`\]\\]"
+BARE_DOI = re.compile(r"10\.[0-9]{4,9}/" + TOKEN_CHARS + "+")
 
-def curie_url(curie: str) -> str | None:
-    if ":" not in curie:
+
+def safe_url(value: object) -> str | None:
+    """An http(s) URL that is safe to put in an href, or None.
+
+    Records cite web pages directly (1,300+ evidence references are UniProt,
+    EBI or PDF URLs). Anything that is not a plain http(s) address with a host
+    -- another scheme, embedded credentials, whitespace, markup characters, a
+    malformed port -- stays text.
+    """
+    if not isinstance(value, str) or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
         return None
-    prefix, local = curie.split(":", 1)
+    text = value.strip()
+    if any(ch.isspace() or ch in '\\<>"' for ch in text):
+        return None
+    try:
+        parts = urlsplit(text)
+        if (parts.scheme.lower() in {"http", "https"} and parts.hostname
+                and parts.username is None and parts.password is None):
+            _ = parts.port  # raises on a non-numeric port
+            return text
+    except ValueError:
+        pass
+    return None
+
+
+def curie_url(curie: object) -> str | None:
+    """The resolver for a displayed identifier, or None when there is none.
+
+    A reference that is already a URL is its own resolver. Known prefixes use
+    PREFIX_URL; any other well-formed CURIE falls back to bioregistry.io, which
+    resolves or explains a registered prefix, so a displayed identifier is not a
+    dead end. The local prefix never falls back: its resolver is a record page,
+    which term_link() supplies.
+    """
+    if not isinstance(curie, str):
+        return None
+    value = curie.strip()
+    if value.lower().startswith(("http://", "https://")):
+        return safe_url(value)
+    if BARE_DOI.fullmatch(value):
+        # A dataset accession may be a DOI written without its prefix.
+        return "https://doi.org/" + quote(value, safe="/():;")
+    if ":" not in value:
+        return None
+    prefix, local = value.split(":", 1)
     if prefix == "MICRO" and re.fullmatch(r"[0-9]{7}", local):
         iri = "http://purl.obolibrary.org/obo/MICRO_" + local
         return "https://www.ebi.ac.uk/ols4/ontologies/micro/classes/" + quote(quote(iri, safe=""), safe="")
     if prefix == "uniprot.location" and not re.fullmatch(r"SL-[0-9]{4}", local):
         return None
     base = PREFIX_URL.get(prefix)
-    return f"{base}{local}" if base else None
+    if base:
+        return f"{base}{local}"
+    if prefix == LOCAL_PREFIX or not CURIE_SHAPE.fullmatch(value):
+        return None
+    return "https://bioregistry.io/" + quote(value, safe=":/")
+
+
+@pass_context
+def term_link(context, identifier: object, label: object = None, reference: bool = False) -> Markup:
+    """A displayed identifier as a link, followed by its readable label.
+
+    Where a CURIE names one of this corpus's records, the record page is the
+    resolver. A GO-grounded graph node or component can identify a structure
+    with a page here. Two
+    exceptions keep the link meaningful:
+
+    * ``reference=True`` marks a citation slot (an evidence reference, a
+      definition source). There the identifier names the source a claim rests
+      on -- most often the GO term whose definition is quoted -- so its external
+      resolver wins, and a record page is used only when there is no other.
+    * The page's own identifier would link the page to itself, so it resolves
+      externally, or, for a minted cellstructuremech: identifier, to the YAML
+      file that defines it.
+
+    ``label`` is the name the record gives the target; otherwise the pinned
+    reference label, if any, is shown, so a name is printed once (#2295).
+    """
+    if not isinstance(identifier, str) or not identifier.strip():
+        return Markup("")
+    value = identifier.strip()
+    code = Markup("<code>{}</code>").format(value)
+    routes = context.get("reference_urls") or {}
+    external = routes[value] if value in routes else curie_url(value)
+    record = context.get("r")
+    own = record.get("identifier") if isinstance(record, Mapping) else None
+    target = (context.get("local_records") or {}).get(value)
+    href = external
+    if target and value != own and (external is None or not reference):
+        href = f"{context.get('root') or ''}{target['page']}"
+    elif value == own and external is None and context.get("source_path"):
+        href = f"{GH_BLOB}/{context.get('source_path')}"
+    link = Markup('<a href="{}">{}</a>').format(href, code) if href else code
+    shown = label or (context.get("reference_labels") or {}).get(value)
+    return link + Markup(" — {}").format(shown) if shown else link
+
+
+# Reference tokens inside free text. URLs come first so a DOI or PMCID inside a
+# URL stays part of that URL. Matching runs on the raw string and every piece is
+# escaped on the way out, so record text can never become markup.
+AUTOLINK_TOKEN = re.compile(
+    r"(?P<url>\b(?i:https?)://" + TOKEN_CHARS + "+)"
+    r"|(?P<doi>(?:\b(?i:doi)(?::\s?|=|\s))?(?<![\w./])10\.[0-9]{4,9}/" + TOKEN_CHARS + "+)"
+    r"|(?P<pmid>\b(?i:pmid)(?::\s?|\s)(?P<pmid_number>[0-9]{1,9})\b)"
+    r"|(?P<pmcid>\bPMC[0-9]{4,9}\b)"
+)
+CLOSING = {")": "(", "]": "[", "}": "{"}
+# Sentence punctuation, and Markdown emphasis or code marks, that end a token
+# without belonging to it ("**10.1099/y**", "see https://example.org/a;").
+TRAILING = ".,;:!?'\"*`"
+
+
+def _close_token(token: str) -> str:
+    """Cut a token at the first closer that closes nothing opened inside it.
+
+    "(https://a.example/x)-(https://b.example/y)" matches as one run of URL
+    characters; the ")" after x closes the reader's parenthesis, not one in
+    the URL, so the first URL ends there. Balanced pairs stay inside one URL
+    ("https://en.wikipedia.org/wiki/Foo_(bar)").
+    """
+    depth = dict.fromkeys(CLOSING.values(), 0)
+    for index, char in enumerate(token):
+        if char in depth:
+            depth[char] += 1
+        elif char in CLOSING:
+            if not depth[CLOSING[char]]:
+                return token[:index]
+            depth[CLOSING[char]] -= 1
+    return token
+
+
+def _trim_token(token: str) -> str:
+    """Drop trailing punctuation, emphasis marks and unbalanced closers."""
+    token = _close_token(token)
+    while token:
+        last = token[-1]
+        if last in TRAILING or (last in CLOSING and token.count(last) > token.count(CLOSING[last])):
+            token = token[:-1]
+            continue
+        break
+    return token
+
+
+def _token_url(kind: str, token: str, match: re.Match[str]) -> str | None:
+    if kind == "url":
+        return safe_url(token)
+    if kind == "doi":
+        doi = token[token.index("10."):]
+        return "https://doi.org/" + quote(doi, safe="/():;") if BARE_DOI.fullmatch(doi) else None
+    if kind == "pmid":
+        return f"https://pubmed.ncbi.nlm.nih.gov/{match.group('pmid_number')}/"
+    return f"https://pmc.ncbi.nlm.nih.gov/articles/{token}/"
+
+
+def autolink(value: object) -> Markup:
+    """Escape record prose and link the PMID, PMCID, DOI and http(s) URL tokens in it.
+
+    Applied to record content only -- notes, snippets, roles, captions,
+    attributions, change summaries -- so a citation is followable wherever it
+    appears, not only in the structured ``reference`` slots. Only the token
+    becomes the anchor; the text a reader sees is unchanged. Schema prose is
+    left plain because its identifiers are format examples.
+    """
+    if value is None:
+        return Markup("")
+    if isinstance(value, Markup):
+        return value
+    text = str(value)
+    out: list[str] = []
+    position = 0
+    # Not finditer: a token cut short gives the rest of its match back, and the
+    # next reference may start inside it.
+    match = AUTOLINK_TOKEN.search(text)
+    while match:
+        kind = match.lastgroup if match.lastgroup != "pmid_number" else "pmid"
+        token = match.group(0)
+        if kind in {"url", "doi"}:
+            token = _trim_token(token)
+        url = _token_url(kind, token, match) if token else None
+        if not url:
+            match = AUTOLINK_TOKEN.search(text, match.end())
+            continue
+        out.append(escape(text[position:match.start()]))
+        out.append(Markup('<a href="{}">{}</a>').format(url, token))
+        position = match.start() + len(token)
+        match = AUTOLINK_TOKEN.search(text, position)
+    out.append(escape(text[position:]))
+    return Markup("").join(out)
+
+
+def issue_url(identifier: str, page: str) -> str:
+    """A new GitHub issue prefilled with the record it is about.
+
+    An issue rather than an edit link: records are written only through the
+    validated writer, which appends the curation event an edit made in the
+    browser would skip.
+    """
+    return f"{GH_REPO}/issues/new?" + urlencode(
+        {"title": f"Problem with {identifier}", "body": SITE_PAGES + page})
+
+
+def template_environment(references: Mapping | None = None) -> Environment:
+    """The Jinja environment every page is rendered with, filters included.
+
+    Tests render single templates through this too, so a template can never
+    depend on a filter only the full build registers.
+    """
+    if references is None:
+        references = json.loads(REFERENCES.read_text(encoding="utf-8"))["references"]
+    env = Environment(
+        loader=FileSystemLoader(str(TEMPLATES_DIR)),
+        autoescape=select_autoescape(["html"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.globals.update(template_context())
+    env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
+    env.globals["reference_urls"] = {key: item["url"] for key, item in references.items()}
+    env.globals["gh_blob"] = GH_BLOB
+    env.filters["curie_url"] = lambda identifier: (
+        references[identifier]["url"] if identifier in references else curie_url(identifier))
+    env.filters["term_link"] = term_link
+    env.filters["autolink"] = autolink
+    return env
 
 
 def page_name(path: Path, records_root: Path) -> str:
@@ -100,18 +341,7 @@ def page_name(path: Path, records_root: Path) -> str:
 
 
 def render(out_dir: Path) -> None:
-    env = Environment(
-        loader=FileSystemLoader(str(TEMPLATES_DIR)),
-        autoescape=select_autoescape(["html"]),
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
-    env.filters["curie_url"] = curie_url
-    env.globals.update(template_context())
-    references = json.loads(REFERENCES.read_text(encoding="utf-8"))["references"]
-    env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()}
-    env.filters["curie_url"] = lambda identifier: (
-        references[identifier]["url"] if identifier in references else curie_url(identifier))
+    env = template_environment()
 
     records = load_records()
     records_root = REPO_ROOT / "data" / "structures"
@@ -264,8 +494,8 @@ def render(out_dir: Path) -> None:
         img_base = f"{root}../data/images/{path.parent.name}/{path.stem}/"
         p.write_text(
             env.get_template("structure.html").render(
-                r=doc, root=root, source_path=str(path.relative_to(REPO_ROOT)),
-                img_base=img_base,
+                r=doc, root=root, source_path=path.relative_to(REPO_ROOT).as_posix(),
+                img_base=img_base, report_url=issue_url(doc["identifier"], f"structures/{name}.html"),
             ),
             encoding="utf-8",
         )
