@@ -59,17 +59,24 @@ def participant_curie(participant: dict) -> str:
     if not isinstance(identifier, str) or not identifier:
         raise ValueError("Complex Portal participant has no identifier")
     if ":" in identifier:
-        return identifier
-    if identifier.startswith("CPX-"):
-        return f"ComplexPortal:{identifier}"
-    if identifier.startswith("URS"):
-        return f"RNAcentral:{identifier}"
-    if participant.get("interactorType") == "protein":
-        return f"UniProtKB:{identifier}"
-    raise ValueError(
-        f"cannot assign a CURIE prefix to {identifier!r} "
-        f"({participant.get('interactorType')!r})"
-    )
+        curie = identifier
+    elif identifier.startswith("CPX-"):
+        curie = f"ComplexPortal:{identifier}"
+    elif identifier.startswith("URS"):
+        curie = f"RNAcentral:{identifier}"
+    elif participant.get("interactorType") == "protein":
+        curie = f"UniProtKB:{identifier}"
+    else:
+        raise ValueError(
+            f"cannot assign a CURIE prefix to {identifier!r} "
+            f"({participant.get('interactorType')!r})"
+        )
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]*:[A-Za-z0-9._-]+", curie):
+        raise ValueError(f"invalid Complex Portal participant CURIE: {curie!r}")
+    prefix, local = curie.split(":")
+    if prefix == "ComplexPortal" and not ACCESSION.fullmatch(local):
+        raise ValueError(f"invalid Complex Portal participant accession: {local!r}")
+    return curie
 
 
 def normalize_participant(participant: dict) -> dict:

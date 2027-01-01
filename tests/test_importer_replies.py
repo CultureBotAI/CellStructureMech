@@ -107,6 +107,17 @@ def test_complex_portal(run):
         run(cp, [response], args=args)
 
 
+@pytest.mark.parametrize(
+    "identifier",
+    ["   ", "UniProtKB:", ":P123", "bad prefix:123", "A:B:C", "CPX-", "CPX-A", "ComplexPortal:CPX-"],
+)
+def test_complex_portal_rejects_incomplete_participant_before_event(run, identifier):
+    args = ["--accession", "CPX-4022", "--taxon", "NCBITaxon:83333", "--scope-note", "example"]
+    entry = deepcopy(complexes.ENTRY)
+    entry["participants"][0]["identifier"] = identifier
+    run(cp, [entry], args=args)
+
+
 def bad_uniprot(data):
     yield from broken()
     yield from malformed(
