@@ -1147,3 +1147,17 @@ setImmediate(() => {
 });
 """
     subprocess.run([node_or_skip(), "-e", probe, str(PAGES / "embedding-map.html")], check=True)
+
+
+def test_protein_fragments_select_the_right_component():
+    shared = {"uniprot_id": "UniProtKB:Q45664"}
+    single = {"uniprot_id": "UniProtKB:P12345"}
+    html = render_record({"components": [
+        {"component_id": "a", "label": "A", "protein_examples": [single, shared]},
+        {"component_id": "b", "label": "B", "protein_examples": [shared]},
+    ]})
+    ids = [attrs["id"] for tag, attrs in Page(html).tags if attrs.get("id", "").startswith("protein-")]
+    assert ids == [
+        "protein-examples-a", "protein-UniProtKB-P12345", "protein-UniProtKB-Q45664",
+        "protein-examples-b", "protein-UniProtKB-Q45664-2",
+    ]
