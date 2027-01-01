@@ -200,6 +200,10 @@ pride-datasets *args:
 text-embeddings-refresh:
     uv run --extra embeddings python scripts/build_text_embedding_map.py --refresh
 
+# Export the BGE adapter input without inference. --limit selects a private canary.
+text-map-inputs *args:
+    uv run python scripts/text_map_inputs.py "$@"
+
 # Rebuild derived map files from the committed vectors without network access.
 text-map:
     uv run python scripts/build_text_embedding_map.py
