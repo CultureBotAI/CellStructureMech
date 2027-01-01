@@ -484,7 +484,8 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
     corpus_digest = hashlib.sha256(
         json.dumps([doc for _, doc in records], sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()[:12]
-    env.globals["local_records"] = {entry["identifier"]: entry for entry in index}
+    local_records = {entry["identifier"]: entry for entry in index}
+    env.globals["local_records"] = local_records
     env.globals["corpus_date"] = corpus_date
     env.globals["corpus_digest"] = corpus_digest
     env.globals["total_records"] = len(index)
@@ -583,6 +584,12 @@ def render(out_dir: Path, root_dir: Path | None = None) -> None:
     if seq_map_path.exists():
         seq_map = json.loads(seq_map_path.read_text(encoding="utf-8"))
         shutil.copy(seq_map_path, data_dir / "sequence_map.json")
+        for protein in seq_map["proteins"]:
+            for owner in protein["records"]:
+                entry = local_records.get(owner["id"])
+                owner["page"] = entry["page"] if entry else None
+                if entry:
+                    owner["label"] = entry["label"]
         (out_dir / "sequence-map.html").write_text(
             env.get_template("sequence_map.html").render(
                 root="",

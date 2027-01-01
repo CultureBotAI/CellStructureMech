@@ -161,8 +161,8 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
       var records = cell(row, '');
       (p.records || []).forEach(function (r, k) {
         if (k) records.appendChild(document.createTextNode('; '));
-        var link = document.createElement('a');
-        link.href = r.page;
+        var link = document.createElement(r.page ? 'a' : 'span');
+        if (r.page) link.href = r.page;
         link.textContent = r.label;
         records.appendChild(link);
       });
@@ -352,12 +352,14 @@ scroll to zoom, drag to pan, double-click to reset view.</p>
     var p = pts[idx];
     var url = extUrl(p.id);
     var recHtml = (p.records || []).map(function (r) {
-      return "<li><a href='" + esc(r.page) + "'><strong>" + esc(r.label) + "</strong></a>" +
+      var label = '<strong>' + esc(r.label) + '</strong>';
+      if (r.page) label = '<a href="' + esc(r.page) + '">' + label + '</a>';
+      return '<li>' + label +
         ' (<code>' + esc(r.id) + '</code>) — <span class="meta">' +
         esc(r.role_label || r.role) + ' · ' + esc(readable(r.group)) + '</span></li>';
     }).join('');
     detailsEl.innerHTML =
-      '<h2>' + (url ? "<a href='" + esc(url) + "'>" + esc(p.id) + '</a>' : esc(p.id)) + ' — ' + esc(p.label) + '</h2>' +
+      '<h2>' + (url ? '<a href="' + esc(url) + '">' + esc(p.id) + '</a>' : esc(p.id)) + ' — ' + esc(p.label) + '</h2>' +
       '<p class="meta">' +
         (p.organism ? 'Organism: <em>' + esc(p.organism) + '</em> · ' : '') +
         'Length: ' + esc(p.length) + ' aa (' + esc(p.length_bin) + ') · ' +

@@ -958,3 +958,20 @@ def test_canvas_names_selected_projection(method, name):
     assert f"2D {name} projection" in page.plain_text()
     canvas = next(attrs for tag, attrs in page.tags if tag == "canvas")
     assert canvas["aria-label"] == f"ESM-2 {name} embedding scatter plot of cell structure proteins"
+
+
+def test_sequence_map_resolves_structure_ids_against_current_pages(monkeypatch, tmp_path):
+    raw = json.loads((site.EMBEDDINGS_DIR / "sequence_map.json").read_text())
+    owner = raw["proteins"][0]["records"][0]["id"]
+    path = site.REPO_ROOT / "data/structures/other/moved.yaml"
+    doc = {"identifier": owner, "label": "Current label", "structure_category": "OTHER",
+           "mapping_status": "PROPOSED"}
+    monkeypatch.setattr(site, "load_records", lambda: [(path, doc)])
+    site.render(tmp_path)
+    page = (tmp_path / "sequence-map.html").read_text()
+    payload = json.loads(re.search(r'<script id="seq-data"[^>]*>(.*?)</script>', page, re.S)[1])
+    rows = [r for p in payload["proteins"] for r in p["records"]]
+    assert {r["page"] for r in rows if r["id"] == owner} == {"structures/other/moved.html"}
+    assert {r["label"] for r in rows if r["id"] == owner} == {"Current label"}
+    assert any(r["id"] != owner for r in rows)
+    assert all(r["page"] is None for r in rows if r["id"] != owner)
