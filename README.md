@@ -113,7 +113,8 @@ the nearest broader term in `parent_structures`. See
 ## Schema
 
 `src/cellstructuremech/schema/cellstructuremech.yaml` defines
-**CellStructureRecord**; [docs/SCHEMA.md](docs/SCHEMA.md) walks through it.
+**CellStructureRecord**. See the [generated field table](pages/schema.html#class-CellStructureRecord)
+and [schema guide](docs/SCHEMA.md).
 The causal-graph classes share TraitMech's vocabulary so tooling can move
 between the two. `mech_shared.yaml` (Discussions, Datasets) is vendored
 byte-identically across the Mech repos from culturebotai-claw, and checked

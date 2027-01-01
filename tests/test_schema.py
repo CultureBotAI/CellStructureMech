@@ -141,3 +141,32 @@ def test_schema_prefixes_cover_every_curie_in_the_corpus(schema_path, records):
             add(dataset.get("accession"))
     missing = used - declared
     assert not missing, f"prefixes used in the corpus but undeclared in the schema: {sorted(missing)}"
+
+
+def test_schema_guide_uses_the_generated_field_table(repo_root, tmp_path):
+    from scripts import render_pages as site
+
+    schema = tmp_path / "example.yaml"
+    published, fresh = tmp_path / "published", tmp_path / "fresh"
+    template = site.template_environment().get_template("schema.html")
+
+    def render(out, field):
+        out.mkdir(exist_ok=True)
+        schema.write_text(
+            "id: https://example.org/example\nname: example\nclasses:\n"
+            f"  CellStructureRecord:\n    attributes:\n      {field}: {{}}\n"
+        )
+        html = template.render(schema=site.schema_reference(schema), root="")
+        assert f"<code>{field}</code>" in html
+        (out / "schema.html").write_text(html)
+
+    render(published, "label")
+    render(fresh, "new_field")
+    assert site._tree_differs(fresh, published) == ["schema.html"]
+    render(published, "new_field")
+    assert not site._tree_differs(fresh, published)
+    target = "pages/schema.html#class-CellStructureRecord"
+    assert f"]({target})" in (repo_root / "README.md").read_text()
+    guide = (repo_root / "docs/SCHEMA.md").read_text()
+    assert f"](../{target})" in guide
+    assert "| Section | Class |" not in guide

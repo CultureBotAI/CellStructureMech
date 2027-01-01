@@ -386,8 +386,7 @@ def _shown_path(path: Path) -> str:
 def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
     """Readable documentation of the record schema, read from the schema itself.
 
-    docs/SCHEMA.md is a hand-written field guide, so the site documents what
-    LinkML resolves instead: every class with its induced slots (imports,
+    The field guide links here for every class with its induced slots (imports,
     attributes and slot_usage applied) and every enum with its permissible
     values. Declaration order, no clock: an unchanged schema renders
     byte-identically under `--check`.
