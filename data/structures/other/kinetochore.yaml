@@ -47,6 +47,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:38Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3034 Added exact component identifiers for CENP-A containing nucleosome
+    (GO:0043505). Aligned the linked nucleosome node with the structure class.'
+  llm_assisted: true
 synonyms:
 - synonym_text: condensed chromosome kinetochore
   synonym_type: EXACT_SYNONYM
@@ -60,16 +66,12 @@ has_part:
 - GO:0031262
 components:
 - component_id: centromeric_cse4_nucleosome
-  label: centromeric Cse4/CENP-A nucleosome platform
+  label: CENP-A containing nucleosome
   component_type: OTHER
   component_role: CONSTITUENT
   essentiality: UNKNOWN
   gene_symbols:
   - CSE4
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The budding-yeast Cse4-containing centromeric nucleosome is modeled
-    as the inner DNA-proximal platform for kinetochore assembly; no exact source-neutral
-    CURIE for the Cse4 nucleosome state was curated in this first record.
   role: Centromeric chromatin platform that specifies the site of budding-yeast kinetochore
     assembly.
   evidence:
@@ -79,6 +81,10 @@ components:
   - reference: DOI:10.1083/jcb.200305100
     notes: Westermann et al. 2003 identified CENP-A/Cse4-linked inner kinetochore
       proteins in the conserved budding-yeast molecular core.
+  - reference: GO:0043505
+    notes: GO cellular component “CENP-A containing nucleosome” identifies this component.
+      This term denotes the entire centromeric Cse4/CENP-A nucleosome platform. It
+      specifies neither a fixed stoichiometry nor a requirement for assembly.
   protein_examples:
   - uniprot_id: UniProtKB:P36012
     protein_label: Histone H3-like centromeric protein CSE4
@@ -95,6 +101,7 @@ components:
       notes: Westermann S et al. 2003, ‘Architecture of the budding yeast kinetochore
         reveals a conserved molecular core.’, J Cell Biol. ECO:0000269 experimental
         evidence cited by UniProt for the 'Nucleus' localisation of P36012.
+  grounding: GO:0043505
 - component_id: coma_complex
   label: COMA complex
   component_type: PROTEIN_COMPLEX
@@ -434,6 +441,10 @@ evidence:
 - reference: DOI:10.1101/gad.1144403
   notes: De Wulf, McAinsh and Sorger 2003, Hierarchical assembly of the budding yeast
     kinetochore from multiple subcomplexes, Genes & Development.
+- reference: GO:0043505
+  notes: GO cellular component “CENP-A containing nucleosome” identifies this component.
+    This term denotes the entire centromeric Cse4/CENP-A nucleosome platform. It specifies
+    neither a fixed stoichiometry nor a requirement for assembly.
 causal_graphs:
 - graph_id: yeast_inner_outer_kinetochore_bridge
   title: Inner kinetochore complexes recruit the outer microtubule-binding module
@@ -447,9 +458,10 @@ causal_graphs:
     Dam1/DASH or regulatory input.
   nodes:
   - node_id: centromeric_cse4_nucleosome
-    label: centromeric Cse4/CENP-A nucleosome platform
-    node_type: GENE_OR_PROTEIN
+    label: CENP-A containing nucleosome
+    node_type: STRUCTURE
     component_ref: centromeric_cse4_nucleosome
+    grounding: GO:0043505
   - node_id: coma_complex
     label: COMA complex
     node_type: STRUCTURE
@@ -510,9 +522,8 @@ causal_graphs:
         molecular core.
 discussions:
 - discussion_id: resolve_kinetochore_subcomplex_boundaries
-  prompt: Resolve exact source-neutral groundings and component boundaries for Cse4/Mif2/CBF3,
-    the complete Ctf19/CCAN network, the Dam1/DASH complex and additional yeast outer
-    kinetochore factors.
+  prompt: Review the boundaries of Cse4, Mif2, CBF3, the broader Ctf19/CCAN network,
+    Dam1/DASH and additional outer kinetochore factors.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -523,5 +534,9 @@ discussions:
     not flatten the full yeast kinetochore into unsupported protein cohorts.
   evidence:
   - reference: DOI:10.1534/genetics.112.145276
+  - reference: GO:0043505
+    notes: GO cellular component “CENP-A containing nucleosome” identifies this component.
+      This term denotes the entire centromeric Cse4/CENP-A nucleosome platform. It
+      specifies neither a fixed stoichiometry nor a requirement for assembly.
   posed_by: codex
   posed_date: '2026-09-11'
