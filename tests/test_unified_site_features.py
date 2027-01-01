@@ -948,3 +948,13 @@ def test_record_supplied_addresses_use_one_web_policy(url, linked):
     if linked:
         assert rendered.hrefs().count(url) == 8
     assert any(tag == "img" and attrs["alt"] == "An image" for tag, attrs in rendered.tags)
+
+
+@pytest.mark.parametrize("method,name", [("pca", "PCA"), ("pacmap", "PaCMAP")])
+def test_canvas_names_selected_projection(method, name):
+    markup = site.template_environment().get_template("sequence_map.html").render(
+        root="", seq_map={"method": method}, seq_map_json="{}")
+    page = Page(markup)
+    assert f"2D {name} projection" in page.plain_text()
+    canvas = next(attrs for tag, attrs in page.tags if tag == "canvas")
+    assert canvas["aria-label"] == f"ESM-2 {name} embedding scatter plot of cell structure proteins"
