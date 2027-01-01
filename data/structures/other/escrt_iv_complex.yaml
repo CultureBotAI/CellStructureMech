@@ -42,6 +42,11 @@ curation_history:
   action: UPDATED_CAUSAL_GRAPHS
   changes: Connected isolated causal node(s) with 1 source-backed edge(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2972 Added exact component identifiers for Vta1 Vps4 cofactor (InterPro:IPR044538).'
+  llm_assisted: true
 parent_structures:
 - GO:0036452
 synonyms:
@@ -99,16 +104,15 @@ components:
   gene_symbols:
   - VTA1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vta1 cofactor of
-    Vps4; no exact source-neutral InterPro or Pfam family identifier for this Vta1
-    component class was curated in this pass.
   role: Vps4 cofactor that binds the Vps4 beta domain and stabilizes Vps4-Vta1 assemblies
     used for ESCRT-III disassembly.
   evidence:
   - reference: PMID:20696398
     notes: Yang and Hurley 2010 determined the dimeric Vta1 VSL domain bound to Vps4
       domains and modeled the Vps4-Vta1 ESCRT recycling assembly.
+  - reference: InterPro:IPR044538
+    notes: InterPro family “Vacuolar protein sorting-associated protein Vta1-like”
+      identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q06263
     protein_label: Vacuolar protein sorting-associated protein VTA1
@@ -129,6 +133,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Endosome membrane' localisation of Q06263.
+  grounding: InterPro:IPR044538
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -181,6 +186,9 @@ evidence:
     recycling, Structure.
 - reference: DOI:10.1016/j.devcel.2011.05.015
   notes: Henne, Buchkovich and Emr 2011, The ESCRT Pathway, Developmental Cell.
+- reference: InterPro:IPR044538
+  notes: InterPro family “Vacuolar protein sorting-associated protein Vta1-like” identifies
+    this component.
 causal_graphs:
 - graph_id: yeast_escrt_iv_vps4_recycling
   title: Vps4-Vta1 recycles ESCRT-III in yeast
@@ -200,6 +208,7 @@ causal_graphs:
     label: Vta1 Vps4 cofactor
     node_type: GENE_OR_PROTEIN
     component_ref: vta1_vps4_cofactor
+    grounding: InterPro:IPR044538
   - node_id: escrt_iv_complex
     label: ESCRT IV complex
     node_type: STRUCTURE
@@ -291,13 +300,11 @@ causal_graphs:
         endosomal membranes.
 discussions:
 - discussion_id: resolve_escrt_iv_family_groundings
-  prompt: Resolve exact source-neutral InterPro or Pfam groundings for the Vps4 AAA
-    ATPase and Vta1 cofactor component classes.
+  prompt: Find an exact family for Vps4.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#vps4_aaa_atpase
-  - components#vta1_vps4_cofactor
   rationale: This first ESCRT IV complex record records the named budding-yeast Vps4
     and Vta1 proteins without asserting paralogy boundaries or family accessions that
     have not been reviewed exactly.
@@ -306,6 +313,9 @@ discussions:
     notes: ''
   - reference: DOI:10.1016/j.devcel.2011.05.015
     notes: ''
+  - reference: InterPro:IPR044538
+    notes: InterPro family “Vacuolar protein sorting-associated protein Vta1-like”
+      identifies this component.
   posed_by: codex
   posed_date: '2026-09-24'
 - discussion_id: accessory_recycling_factors_out_of_first_record

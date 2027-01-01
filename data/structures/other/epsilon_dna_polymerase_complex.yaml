@@ -32,6 +32,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2977 Added exact component identifiers for Pol2 catalytic subunit (InterPro:IPR029703),
+    Dpb2 subunit (InterPro:IPR016266), Dpb4 subunit (InterPro:IPR051377).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DNA polymerase epsilon complex
   synonym_type: EXACT_SYNONYM
@@ -46,10 +52,6 @@ components:
   gene_symbols:
   - POL2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Pol2 catalytic subunit is modeled as a named Saccharomyces cerevisiae
-    DNA polymerase epsilon constituent; no exact source-neutral InterPro, Pfam, NCBIfam
-    or UniProtKB family CURIE was curated in this pass.
   role: Large catalytic Pol2 constituent of the Saccharomyces cerevisiae heterotetramer.
   evidence:
   - reference: GO:0008622
@@ -59,6 +61,9 @@ components:
   - reference: PMID:12571237
     notes: Chilkova et al. purified Saccharomyces cerevisiae DNA polymerase epsilon
       as a Pol2/Dpb2/Dpb3/Dpb4 complex with 1:1:1:1 stoichiometry.
+  - reference: InterPro:IPR029703
+    notes: InterPro family “DNA polymerase epsilon catalytic subunit” identifies this
+      component.
   protein_examples:
   - uniprot_id: UniProtKB:P21951
     protein_label: DNA polymerase epsilon catalytic subunit A
@@ -76,6 +81,7 @@ components:
         for gene POL2 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR029703
 - component_id: dpb2_subunit
   label: Dpb2 subunit
   component_type: PROTEIN
@@ -83,10 +89,6 @@ components:
   gene_symbols:
   - DPB2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dpb2 subunit is modeled as a named Saccharomyces cerevisiae DNA
-    polymerase epsilon constituent; no exact source-neutral InterPro, Pfam, NCBIfam
-    or UniProtKB family CURIE was curated in this pass.
   role: Dpb2 small subunit of the Saccharomyces cerevisiae heterotetramer.
   evidence:
   - reference: GO:0008622
@@ -96,6 +98,8 @@ components:
   - reference: PMID:12571237
     notes: Chilkova et al. purified Saccharomyces cerevisiae DNA polymerase epsilon
       as a Pol2/Dpb2/Dpb3/Dpb4 complex with 1:1:1:1 stoichiometry.
+  - reference: InterPro:IPR016266
+    notes: InterPro family “DNA polymerase epsilon, subunit B” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P24482
     protein_label: DNA polymerase epsilon subunit B
@@ -112,6 +116,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Cytoplasm' localisation of P24482.
+  grounding: InterPro:IPR016266
 - component_id: dpb3_subunit
   label: Dpb3 subunit
   component_type: PROTEIN
@@ -156,10 +161,6 @@ components:
   gene_symbols:
   - DPB4
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dpb4 subunit is modeled as a named Saccharomyces cerevisiae DNA
-    polymerase epsilon constituent; no exact source-neutral InterPro, Pfam, NCBIfam
-    or UniProtKB family CURIE was curated in this pass.
   role: Dpb4 small subunit of the Saccharomyces cerevisiae heterotetramer.
   evidence:
   - reference: GO:0008622
@@ -169,6 +170,9 @@ components:
   - reference: PMID:12571237
     notes: Chilkova et al. purified Saccharomyces cerevisiae DNA polymerase epsilon
       as a Pol2/Dpb2/Dpb3/Dpb4 complex with 1:1:1:1 stoichiometry.
+  - reference: InterPro:IPR051377
+    notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+      The Dpb4 example Q04603 is a reviewed member of this family.
   protein_examples:
   - uniprot_id: UniProtKB:Q04603
     protein_label: DNA polymerase epsilon subunit D
@@ -186,6 +190,7 @@ components:
         of DNA polymerase epsilon in Saccharomyces cerevisiae.’, Nucleic Acids Res.
         ECO:0000269 experimental evidence cited by UniProt for the 'Nucleus' localisation
         of Q04603.
+  grounding: InterPro:IPR051377
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -234,6 +239,14 @@ evidence:
 - reference: PMID:25538242
   notes: PubMed record for Ganai et al. 2015, the biochemical study comparing the
     yeast DNA polymerase epsilon catalytic core and holoenzyme.
+- reference: InterPro:IPR029703
+  notes: InterPro family “DNA polymerase epsilon catalytic subunit” identifies this
+    component.
+- reference: InterPro:IPR016266
+  notes: InterPro family “DNA polymerase epsilon, subunit B” identifies this component.
+- reference: InterPro:IPR051377
+  notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+    The Dpb4 example Q04603 is a reviewed member of this family.
 causal_graphs:
 - graph_id: pol_epsilon_supports_dna_replication
   title: DNA polymerase epsilon supports DNA replication
@@ -249,10 +262,12 @@ causal_graphs:
     label: Pol2 catalytic subunit
     node_type: GENE_OR_PROTEIN
     component_ref: pol2_catalytic_subunit
+    grounding: InterPro:IPR029703
   - node_id: dpb2_subunit
     label: Dpb2 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dpb2_subunit
+    grounding: InterPro:IPR016266
   - node_id: dpb3_subunit
     label: Dpb3 subunit
     node_type: GENE_OR_PROTEIN
@@ -261,6 +276,7 @@ causal_graphs:
     label: Dpb4 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dpb4_subunit
+    grounding: InterPro:IPR051377
   - node_id: epsilon_dna_polymerase_complex
     label: epsilon DNA polymerase complex
     node_type: STRUCTURE
@@ -330,15 +346,11 @@ causal_graphs:
       notes: GO:0006260 defines DNA replication.
 discussions:
 - discussion_id: resolve_pol_epsilon_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the Pol2, Dpb2, Dpb3,
-    and Dpb4 subunit classes.
+  prompt: Find an exact family for Dpb3.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#pol2_catalytic_subunit
-  - components#dpb2_subunit
   - components#dpb3_subunit
-  - components#dpb4_subunit
   rationale: GO:0008622 exactly identifies the heterotetrameric epsilon DNA polymerase
     complex and Chilkova et al. directly support the four Saccharomyces cerevisiae
     subunits, but exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family
@@ -349,5 +361,13 @@ discussions:
   - reference: PMID:12571237
     notes: Chilkova et al. purified Saccharomyces cerevisiae Pol epsilon with Pol2,
       Dpb2, Dpb3, and Dpb4.
+  - reference: InterPro:IPR029703
+    notes: InterPro family “DNA polymerase epsilon catalytic subunit” identifies this
+      component.
+  - reference: InterPro:IPR016266
+    notes: InterPro family “DNA polymerase epsilon, subunit B” identifies this component.
+  - reference: InterPro:IPR051377
+    notes: InterPro family “DNA Polymerase Epsilon Subunit” identifies this component.
+      The Dpb4 example Q04603 is a reviewed member of this family.
   posed_by: codex
   posed_date: '2026-09-27'

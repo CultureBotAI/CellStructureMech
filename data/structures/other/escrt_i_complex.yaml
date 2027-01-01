@@ -52,6 +52,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2975 Added exact component identifiers for Vps23 ESCRT-I subunit (InterPro:IPR052070),
+    Vps28 ESCRT-I subunit (InterPro:IPR007143), Vps37 ESCRT-I subunit (InterPro:IPR017435).'
+  llm_assisted: true
 parent_structures:
 - GO:0036452
 part_of:
@@ -71,10 +77,6 @@ components:
   gene_symbols:
   - VPS23
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps23 ESCRT-I subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this ESCRT-I subunit
-    class was curated in this pass.
   role: Vps23 core constituent of the yeast ESCRT-I cargo-sorting complex.
   evidence:
   - reference: PMID:11511343
@@ -84,6 +86,9 @@ components:
   - reference: DOI:10.1083/jcb.200302136
     notes: Katzmann, Stefan, Babst and Emr 2003 described ESCRT-I as the Vps23, Vps28
       and Vps37 complex while testing how Vps27 recruits it to yeast endosomal membranes.
+  - reference: InterPro:IPR052070
+    notes: InterPro family “ESCRT-I complex UEV domain-containing protein” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P25604
     protein_label: Suppressor protein STP22 of temperature-sensitive alpha-factor
@@ -103,6 +108,7 @@ components:
         for gene VPS23 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR052070
 - component_id: vps28_escrt_i_subunit
   label: Vps28 ESCRT-I subunit
   component_type: PROTEIN
@@ -110,10 +116,6 @@ components:
   gene_symbols:
   - VPS28
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps28 ESCRT-I subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this ESCRT-I subunit
-    class was curated in this pass.
   role: Vps28 core constituent of the yeast ESCRT-I cargo-sorting complex.
   evidence:
   - reference: PMID:11511343
@@ -123,6 +125,9 @@ components:
   - reference: DOI:10.1083/jcb.200302136
     notes: Katzmann, Stefan, Babst and Emr 2003 described ESCRT-I as the Vps23, Vps28
       and Vps37 complex while testing how Vps27 recruits it to yeast endosomal membranes.
+  - reference: InterPro:IPR007143
+    notes: InterPro family “Vacuolar protein sorting-associated Vps28” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q02767
     protein_label: Vacuolar protein sorting-associated protein 28
@@ -140,6 +145,7 @@ components:
         for gene VPS28 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR007143
 - component_id: vps37_escrt_i_subunit
   label: Vps37 ESCRT-I subunit
   component_type: PROTEIN
@@ -147,10 +153,6 @@ components:
   gene_symbols:
   - VPS37
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps37 ESCRT-I subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this ESCRT-I subunit
-    class was curated in this pass.
   role: Vps37 core constituent of the yeast ESCRT-I cargo-sorting complex.
   evidence:
   - reference: PMID:11511343
@@ -160,6 +162,9 @@ components:
   - reference: DOI:10.1083/jcb.200302136
     notes: Katzmann, Stefan, Babst and Emr 2003 described ESCRT-I as the Vps23, Vps28
       and Vps37 complex while testing how Vps27 recruits it to yeast endosomal membranes.
+  - reference: InterPro:IPR017435
+    notes: InterPro family “ESCRT-1 complex, Vps37, fungi” identifies this component.
+      The mapping is limited to the fungal Vps37 class represented here.
   protein_examples:
   - uniprot_id: UniProtKB:Q99176
     protein_label: Protein SRN2
@@ -177,6 +182,7 @@ components:
       notes: Hong SJ et al. 1998, ‘Isolation of an extragenic suppressor of the rna1-1
         mutation in Saccharomyces cerevisiae.’, Mol Gen Genet. ECO:0000269 experimental
         evidence cited by UniProt for the 'Cytoplasm' localisation of Q99176.
+  grounding: InterPro:IPR017435
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -222,6 +228,15 @@ evidence:
     during MVB sorting, Journal of Cell Biology.
 - reference: DOI:10.1016/j.devcel.2011.05.015
   notes: Henne, Buchkovich and Emr 2011, The ESCRT Pathway, Developmental Cell.
+- reference: InterPro:IPR052070
+  notes: InterPro family “ESCRT-I complex UEV domain-containing protein” identifies
+    this component.
+- reference: InterPro:IPR007143
+  notes: InterPro family “Vacuolar protein sorting-associated Vps28” identifies this
+    component.
+- reference: InterPro:IPR017435
+  notes: InterPro family “ESCRT-1 complex, Vps37, fungi” identifies this component.
+    The mapping is limited to the fungal Vps37 class represented here.
 causal_graphs:
 - graph_id: yeast_escrt_i_mvb_cargo_sorting
   title: ESCRT-I sorts ubiquitinated cargo in yeast MVBs
@@ -238,14 +253,17 @@ causal_graphs:
     label: Vps23 ESCRT-I subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps23_escrt_i_subunit
+    grounding: InterPro:IPR052070
   - node_id: vps28_escrt_i_subunit
     label: Vps28 ESCRT-I subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps28_escrt_i_subunit
+    grounding: InterPro:IPR007143
   - node_id: vps37_escrt_i_subunit
     label: Vps37 ESCRT-I subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps37_escrt_i_subunit
+    grounding: InterPro:IPR017435
   - node_id: escrt_i_complex
     label: ESCRT I complex
     node_type: STRUCTURE
@@ -325,10 +343,10 @@ causal_graphs:
         for sorting cargo into MVB vesicles.
 discussions:
 - discussion_id: resolve_escrt_i_family_groundings
-  prompt: Resolve exact source-neutral InterPro or Pfam groundings for the Vps23,
-    Vps28 and Vps37 ESCRT-I subunit classes.
+  prompt: Verified the exact identifiers for Vps23 ESCRT-I subunit, Vps28 ESCRT-I
+    subunit, Vps37 ESCRT-I subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#vps23_escrt_i_subunit
   - components#vps28_escrt_i_subunit
@@ -339,8 +357,20 @@ discussions:
   evidence:
   - reference: PMID:11511343
   - reference: DOI:10.1016/j.devcel.2011.05.015
+  - reference: InterPro:IPR052070
+    notes: InterPro family “ESCRT-I complex UEV domain-containing protein” identifies
+      this component.
+  - reference: InterPro:IPR007143
+    notes: InterPro family “Vacuolar protein sorting-associated Vps28” identifies
+      this component.
+  - reference: InterPro:IPR017435
+    notes: InterPro family “ESCRT-1 complex, Vps37, fungi” identifies this component.
+      The mapping is limited to the fungal Vps37 class represented here.
   posed_by: codex
   posed_date: '2026-09-16'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR052070, InterPro:IPR007143,
+    InterPro:IPR017435.
 - discussion_id: review_additional_escrt_i_subunits
   prompt: Evaluate Mvb12-family and other lineage-specific ESCRT-I subunits before
     completing the curated component list.

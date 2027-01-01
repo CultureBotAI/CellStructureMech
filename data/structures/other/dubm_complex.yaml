@@ -38,6 +38,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2966 Added exact component identifiers for Sgf11 DUBm subunit (InterPro:IPR013246),
+    Sus1 DUBm subunit (InterPro:IPR018783), Sgf73 DUBm anchor subunit (InterPro:IPR037804).'
+  llm_assisted: true
 synonyms:
 - synonym_text: deubiquitinating module
   synonym_type: EXACT_SYNONYM
@@ -97,10 +103,6 @@ components:
   gene_symbols:
   - SGF11
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The SAGA and SLIK DUB-module literature follows Sgf11 naming; no
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for
-    this DUBm subunit class was curated in this pass.
   role: SGF-family constituent of the yeast DUBm module.
   evidence:
   - reference: GO:0071819
@@ -109,6 +111,8 @@ components:
   - reference: DOI:10.1038/s41586-020-1933-5
     notes: Wang et al. 2020 resolved Sgf11 within the Saccharomyces cerevisiae SAGA
       DUB module.
+  - reference: InterPro:IPR013246
+    notes: InterPro family “SAGA complex, Sgf11 subunit” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q03067
     protein_label: SAGA complex subunit SGF11
@@ -125,6 +129,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Nucleus' localisation of Q03067.
+  grounding: InterPro:IPR013246
 - component_id: sus1_dubm_subunit
   label: Sus1 DUBm subunit
   component_type: PROTEIN
@@ -132,10 +137,6 @@ components:
   gene_symbols:
   - SUS1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The SAGA and SLIK DUB-module literature follows Sus1 naming; no
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for
-    this DUBm subunit class was curated in this pass.
   role: ENY2/Sus1-family constituent of the yeast DUBm module.
   evidence:
   - reference: GO:0071819
@@ -144,6 +145,9 @@ components:
   - reference: DOI:10.1038/s41586-020-1933-5
     notes: Wang et al. 2020 resolved Sus1 within the Saccharomyces cerevisiae SAGA
       DUB module.
+  - reference: InterPro:IPR018783
+    notes: InterPro family “Transcription factor, enhancer of yellow 2” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q6WNK7
     protein_label: SAGA complex subunit SUS1
@@ -166,6 +170,7 @@ components:
         mRNA decay machinery suggests a broad role in mRNA metabolism.’, BMC Cell
         Biol. ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm,
         P-body' localisation of Q6WNK7.
+  grounding: InterPro:IPR018783
 - component_id: sgf73_dubm_anchor_subunit
   label: Sgf73 DUBm anchor subunit
   component_type: PROTEIN
@@ -173,10 +178,6 @@ components:
   gene_symbols:
   - SGF73
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The SAGA and SLIK DUB-module literature follows Sgf73 naming; no
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for
-    this DUBm subunit class was curated in this pass.
   role: SAGA-family DUB-module constituent that helps anchor DUBm to the core.
   evidence:
   - reference: GO:0071819
@@ -185,6 +186,8 @@ components:
   - reference: DOI:10.1038/s41586-020-1933-5
     notes: Wang et al. 2020 resolved the N-terminal Sgf73 region within the Saccharomyces
       cerevisiae SAGA DUB module.
+  - reference: InterPro:IPR037804
+    notes: InterPro family “SAGA-associated factor 73” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P53165
     protein_label: SAGA complex subunit SGF73
@@ -201,6 +204,7 @@ components:
       notes: Dastidar RG et al. 2012, ‘The nuclear localization of SWI/SNF proteins
         is subjected to oxygen regulation.’, Cell Biosci. ECO:0000269 experimental
         evidence cited by UniProt for the 'Nucleus' localisation of P53165.
+  grounding: InterPro:IPR037804
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -249,6 +253,13 @@ evidence:
 - reference: DOI:10.1101/gad.1144003
   notes: Henry et al. 2003, 'Transcriptional activation via sequential histone H2B
     ubiquitylation and deubiquitylation, mediated by SAGA-associated Ubp8'.
+- reference: InterPro:IPR013246
+  notes: InterPro family “SAGA complex, Sgf11 subunit” identifies this component.
+- reference: InterPro:IPR018783
+  notes: InterPro family “Transcription factor, enhancer of yellow 2” identifies this
+    component.
+- reference: InterPro:IPR037804
+  notes: InterPro family “SAGA-associated factor 73” identifies this component.
 causal_graphs:
 - graph_id: dubm_saga_family_deubiquitination
   title: DUBm supports SAGA-family H2B deubiquitination
@@ -268,14 +279,17 @@ causal_graphs:
     label: Sgf11 DUBm subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sgf11_dubm_subunit
+    grounding: InterPro:IPR013246
   - node_id: sus1_dubm_subunit
     label: Sus1 DUBm subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sus1_dubm_subunit
+    grounding: InterPro:IPR018783
   - node_id: sgf73_dubm_anchor_subunit
     label: Sgf73 DUBm anchor subunit
     node_type: GENE_OR_PROTEIN
     component_ref: sgf73_dubm_anchor_subunit
+    grounding: InterPro:IPR037804
   - node_id: dubm_complex
     label: DUBm complex
     node_type: STRUCTURE
@@ -350,15 +364,11 @@ causal_graphs:
       notes: GO:0004843 identifies cysteine-type deubiquitinase activity.
 discussions:
 - discussion_id: resolve_dubm_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the curated DUBm protein
-    constituents.
+  prompt: Find an exact family for Ubp8.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#ubp8_dubm_subunit
-  - components#sgf11_dubm_subunit
-  - components#sus1_dubm_subunit
-  - components#sgf73_dubm_anchor_subunit
   rationale: Ubp8, Sgf11, Sus1, and Sgf73 are shared between SAGA and SLIK and have
     metazoan homologues or domain-level identifiers; curate InterPro, Pfam, NCBIfam
     or UniProt family accessions only when they denote the DUBm component class rather
@@ -370,6 +380,13 @@ discussions:
   - reference: DOI:10.1016/j.jbc.2021.100671
     notes: Adamus et al. 2021 detected the same four DUBm proteins in purified Saccharomyces
       cerevisiae SLIK.
+  - reference: InterPro:IPR013246
+    notes: InterPro family “SAGA complex, Sgf11 subunit” identifies this component.
+  - reference: InterPro:IPR018783
+    notes: InterPro family “Transcription factor, enhancer of yellow 2” identifies
+      this component.
+  - reference: InterPro:IPR037804
+    notes: InterPro family “SAGA-associated factor 73” identifies this component.
   posed_by: codex
   posed_date: '2026-09-30'
 - discussion_id: dubm_boundaries
