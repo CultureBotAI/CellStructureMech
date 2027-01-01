@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -263,17 +265,25 @@ def test_size_check_counts_the_assembled_site_and_the_source_bundle_once_each(tm
         site.check_publication_size(tmp_path, pages, file_limit=4)
 
 
-def test_external_runtime_can_reuse_vectors_and_reject_stale_inputs(tmp_path, repo_root):
-    """Exercise the optional shared runtime with an offline three-dimensional encoder."""
-    import hashlib
-    import math
-    import os
+def test_checkout_validates_published_map_without_external_runtime(monkeypatch, repo_root):
+    monkeypatch.delenv("CLAW_EMBEDDING_PIPELINE", raising=False)
+    with site.prepare_text_map(repo_root) as ready:
+        assert ready.expected_bundle == json.loads((ready.source / "current.json").read_text())["bundle"]
+    validator = repo_root / "scripts/embedding_pipeline.py"
+    digest = hashlib.sha256(validator.read_bytes()).hexdigest()
+    assert digest == "917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af"
+    # A Python interpreter with no site-packages can check the immutable bundle.
+    subprocess.run(
+        [sys.executable, "-I", "-S", str(validator), "check", "--output", str(ready.source)],
+        check=True,
+        capture_output=True,
+    )
 
-    if (
-        not os.environ.get("CLAW_EMBEDDING_PIPELINE")
-        and not (repo_root / "scripts/embedding_pipeline.py").is_file()
-    ):
-        pytest.skip("shared embedding runtime not configured")
+
+def test_runtime_can_reuse_vectors_and_reject_stale_inputs(tmp_path, repo_root):
+    """Exercise the optional shared runtime with an offline three-dimensional encoder."""
+    import math
+
     from tests.test_text_map_inputs import write_record
 
     pipeline = site.load_pipeline(repo_root)
