@@ -2,7 +2,7 @@
 
 The existing MiniLM / PCA view stays at `pages/embedding-map.html`. Its ONNX refresh, cosine neighbors and `just text-map-check` are independent of the optional BGE-large / PaCMAP view at `pages/text-map/`. The sequence view stays at `pages/sequence-map.html`.
 
-Both text maps use the same description builder. To inspect the complete ordered input without loading weights, run `just text-map-inputs --output .temp/bge/current.jsonl`. An explicit `--limit` or `--record` selects a subset. The cache key combines the encoder profile, identifier and SHA-256 of the exact text. A change to display metadata can require a new map even when the vectors are reusable.
+Both text maps use the same description builder. To inspect the complete ordered input without loading weights, run `just text-map-inputs --output .temp/bge/current.jsonl`. An explicit `--limit` or `--record` selects a subset. The cache key combines the encoder profile, identifier and SHA-256 of the exact text. The site uses each current record’s name, category and link at its saved BGE coordinates.
 
 ## Checkout and CI
 
@@ -48,13 +48,21 @@ After the trial passes, repeat the same command with `--full`. The complete run 
 
 Set `enabled: true` in `conf/text_map.yaml` only with a checked full generation. Run `just text-map-check`, `just render` and `just render-check`. Rendering needs no inference libraries.
 
-Before publication, the pipeline compares the ordered points with fresh
-full-corpus inputs and checks the encoder, projection and active generation.
-The saved `index.html` must match the pinned renderer's UTF-8 output byte for
-byte, using `points.json`, the full record count and the fixed title
-`CellStructureMech · BGE-large / PaCMAP`. Recomputing checksums cannot authorize
-an edited viewer. Only the verified HTML, points and manifest enter the route.
-The build also checks every destination and the branch-root size budget.
+The BGE check reports changed descriptions, additions and removals.
+Refresh with `just bge-text-map` when fewer than 95% of current identifiers
+have a point or when you want revised descriptions to affect positions.
+Changed text alone does not block a build. The separate MiniLM checks
+still apply.
+
+The saved generation must be complete and pass the pinned encoder,
+projection, checksum and viewer checks. When its inputs still match, the
+shared pipeline stages the exact original files. Otherwise the site joins
+points to current identifiers, drops retired points and leaves additions
+unplotted. It renders names and links from the current catalogue while
+keeping the coordinates and text hashes from the projection. When the
+published files differ, the site manifest records their own coverage and
+checksums alongside the original `projection_manifest`. The build checks
+every destination and the branch-root size budget.
 
 The renderer builds the entire site in a temporary directory beside the
 destination. It checks the finished tree and rechecks the generation pointer

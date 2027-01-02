@@ -1,7 +1,7 @@
 """Prepare a configured common text map before a site build can change files.
 
-CLAW checks the generation and stages its files. This adapter checks the
-site's inputs, publication policy and the data that the browser reads.
+CLAW verifies the saved projection. The site joins its coordinates to current
+structures by identifier and reports how far the catalogue has moved on.
 """
 
 from __future__ import annotations
@@ -38,6 +38,8 @@ class PreparedTextMap:
     source: Path
     inputs: Path
     expected_bundle: str
+    total: int
+    display: list[dict] | None
 
     def stage(self, site: Path) -> None:
         with self.inputs.open(encoding="utf-8") as records:
@@ -45,12 +47,58 @@ class PreparedTextMap:
                 page = unquote(json.loads(line)["page"])
                 if not (site / page).is_file():
                     raise ValueError(f"missing text map destination: {page}")
-        self.pipeline.stage_map(
-            self.source,
-            site / "text-map",
-            input_path=self.inputs,
-            expected_bundle=self.expected_bundle,
-        )
+        target = site / "text-map"
+        if self.display is None:
+            self.pipeline.stage_map(
+                self.source, target, input_path=self.inputs, expected_bundle=self.expected_bundle
+            )
+            return
+
+        # This is a view of an earlier projection. Keep its vector receipt and
+        # input hashes separate from the checksums of the files readers see.
+        bundle = self.pipeline.current_bundle(self.source)
+        if bundle.name != self.expected_bundle:
+            raise ValueError("text map generation changed after preflight")
+        original = self.pipeline.validate_bundle(bundle)
+        target.mkdir()
+        self.pipeline.atomic_json(target / "points.json", self.display)
+        html = self.pipeline.render_html(MAP_TITLE, self.display, self.total)
+        (target / "index.html").write_bytes(html.encode("utf-8"))
+        files = {name: self.pipeline.digest_file(target / name) for name in ("points.json", "index.html")}
+        if files == original["files"]:
+            manifest = original
+        else:
+            manifest = {
+                "projection_manifest": original,
+                "generated_at_utc": original["generated_at_utc"],
+                "coverage": {"total": self.total, "displayed": len(self.display),
+                             "omitted": self.total - len(self.display)},
+                "files": files,
+            }
+        self.pipeline.atomic_json(target / "manifest.json", manifest)
+
+
+def current_points(points: list[dict], inputs: Path, pipeline: ModuleType) -> list[dict]:
+    """Keep the saved geometry and text hashes, with current display fields and links."""
+    live = {row["identifier"]: row for row in pipeline.records(inputs)}
+    shown = []
+    changed = 0
+    for point in points:
+        row = live.get(point["identifier"])
+        if row is None:
+            continue
+        if row["text_sha256"] != point["text_sha256"]:
+            changed += 1
+        elif row["label"] != point["label"]:
+            # The name is part of the hashed description.
+            raise ValueError("map records differ from their declared text")
+        shown.append({**point, **{k: row[k] for k in ("label", "category", "source_path", "page")}})
+    summary = (f"{len(shown)}/{len(live)} plotted, {changed} changed, "
+               f"{len(live) - len(shown)} added, {len(points) - len(shown)} removed")
+    if 100 * len(shown) < 95 * len(live):
+        raise ValueError(f"BGE map coverage below 95%: {summary}. Refresh the map.")
+    print(f"BGE map: {summary}")
+    return shown
 
 
 def load_pipeline(root: Path, *, pinned: bool = False) -> ModuleType:
@@ -97,7 +145,9 @@ def prepare_text_map(root: Path) -> Iterator[PreparedTextMap | None]:
         if receipt["scope"] != "full":
             raise ValueError("site publication requires fresh full-corpus inputs")
         bundle = pipeline.current_bundle(source)
-        manifest = pipeline.validate_bundle(bundle, input_path=inputs)
+        saved = json.loads((bundle / "manifest.json").read_bytes())
+        current = saved["inputs"]["input_sha256"] == receipt["jsonl_sha256"]
+        manifest = pipeline.validate_bundle(bundle, input_path=inputs if current else None)
         if manifest["projection"]["implementation"] != "pacmap.PaCMAP":
             raise ValueError("site publication requires the actual PaCMAP implementation")
         profile = manifest["encoder"]
@@ -116,13 +166,19 @@ def prepare_text_map(root: Path) -> Iterator[PreparedTextMap | None]:
         ):
             raise ValueError("expected PaCMAP 0.9.1 with seed 42 and 15 neighbors")
         coverage = manifest["coverage"]
-        if coverage["displayed"] != receipt["records"] or coverage["omitted"] or coverage["maximum"] != 50000:
-            raise ValueError("expected a full generation covering every structure")
         points = json.loads((bundle / "points.json").read_bytes())
-        expected = pipeline.render_html(MAP_TITLE, points, receipt["records"]).encode("utf-8")
+        if coverage["displayed"] != len(points) or coverage["omitted"] or coverage["maximum"] != 50000:
+            raise ValueError("expected a full generation covering every structure")
+        expected = pipeline.render_html(MAP_TITLE, points, len(points)).encode("utf-8")
         if (bundle / "index.html").read_bytes() != expected:
             raise ValueError("text map viewer differs from the pinned rendering of points.json")
-        yield PreparedTextMap(pipeline, source, inputs, bundle.name)
+        total = receipt["records"]
+        if current:
+            print(f"BGE map: {total}/{total} plotted, 0 changed, 0 added, 0 removed")
+            display = None
+        else:
+            display = current_points(points, inputs, pipeline)
+        yield PreparedTextMap(pipeline, source, inputs, bundle.name, total, display)
 
 
 def check_publication_size(

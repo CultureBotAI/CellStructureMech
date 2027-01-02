@@ -1,4 +1,4 @@
-"""Publication requires an explicit switch and current validated full inputs."""
+"""Publication requires an explicit switch, a validated projection and adequate current coverage."""
 
 from __future__ import annotations
 
@@ -75,6 +75,7 @@ def enable_fixture(root, monkeypatch):
     pipeline, calls, manifest = fake_pipeline()
     generation = pipeline.current_bundle(source)
     generation.mkdir()
+    (generation / "manifest.json").write_text(json.dumps({"inputs": {"input_sha256": "fixture"}}))
     points = [{"page": "structures/example.html", "label": "A&B < C"}]
     (generation / "points.json").write_bytes(embedding_pipeline.canonical(points))
     html = pipeline.render_html("CellStructureMech · BGE-large / PaCMAP", points, 1)
@@ -85,7 +86,7 @@ def enable_fixture(root, monkeypatch):
         assert actual_root == root
         assert not kwargs, "publication cannot request a canary or limited input set"
         output.write_text(json.dumps({"page": "structures/example.html"}))
-        return {"scope": "full", "records": 1}
+        return {"scope": "full", "records": 1, "jsonl_sha256": "fixture"}
 
     monkeypatch.setattr(site, "export_inputs", export)
     return pipeline, calls, manifest
@@ -661,15 +662,35 @@ def test_published_maps_share_navigation_and_stage_the_current_generation(repo_r
     assert yaml.safe_load((repo_root / "conf/text_map.yaml").read_text()) == {"enabled": True}
     pointer = json.loads((source / "current.json").read_text())
     generation = source / pointer["bundle"]
-    for filename in ("manifest.json", "points.json", "index.html"):
-        assert (pages / "text-map" / filename).read_bytes() == (generation / filename).read_bytes()
-    points = json.loads((generation / "points.json").read_text())
-    manifest = json.loads((generation / "manifest.json").read_text())
+    from cellstructuremech.text_map_inputs import iter_inputs
+
+    live = {row["identifier"]: row for row in iter_inputs(repo_root)}
+    stored = json.loads((generation / "points.json").read_bytes())
+    saved = {row["identifier"]: row for row in stored}
+    published = pages / "text-map"
+    points = json.loads((published / "points.json").read_bytes())
+    assert {row["identifier"] for row in points} == live.keys() & saved.keys()
+    assert len(points) == len(live.keys() & saved.keys())
+    assert 100 * len(points) >= 95 * len(live)
+    manifest = json.loads((published / "manifest.json").read_bytes())
+    original = json.loads((generation / "manifest.json").read_bytes())
+    assert manifest.get("projection_manifest", manifest) == original
     assert manifest["coverage"]["displayed"] == len(points) > 0
-    assert manifest["coverage"]["omitted"] == 0
-    assert {point["source_path"] for point in points} == {
-        path.relative_to(repo_root).as_posix() for path in (repo_root / "data/structures").rglob("*.yaml")
-    }
+    assert manifest["coverage"]["omitted"] == len(live) - len(points)
+    assert (published / "index.html").read_bytes() == embedding_pipeline.render_html(
+        site.MAP_TITLE, points, len(live)
+    ).encode()
+    for filename in ("points.json", "index.html"):
+        assert embedding_pipeline.digest_file(published / filename) == manifest["files"][filename]
+    for row in points:
+        key = row["identifier"]
+        for field in ("label", "category", "page", "source_path"):
+            assert row[field] == live[key][field]
+        for field in ("x", "y", "text_sha256"):
+            assert row[field] == saved[key][field]
+    if points == stored and len(points) == len(live):
+        for filename in ("manifest.json", "points.json", "index.html"):
+            assert (published / filename).read_bytes() == (generation / filename).read_bytes()
     home = (pages / "index.html").read_text()
     for route in ("embedding-map.html", "text-map/", "sequence-map.html"):
         assert home.count(f'href="{route}"') >= 2
