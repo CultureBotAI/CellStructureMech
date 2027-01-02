@@ -5,8 +5,8 @@ site never rendered (#157). Validation passed, `just render` passed, the
 drift check passed — nothing compared what a record *holds* against what its
 page *shows*, so the omission was invisible to every gate.
 
-This is that comparison. It does not check how a field is rendered, only that a
-record carrying content in a field produces a page that mentions it somewhere.
+Most probes look for the content anywhere on the page. For a replacement,
+a reader starting on the old page also needs a link to the new record.
 """
 
 from __future__ import annotations
@@ -31,7 +31,6 @@ PROBES = {
                                    for c in r.get("components") or []
                                    for p in c.get("protein_examples") or []],
     "functions": lambda r: [f.get("label") or f.get("function_id") for f in r["functions"]],
-    "replaces": lambda r: r["replaces"],
     "taxonomic_distribution": lambda r: [t["taxon_label"] for t in r["taxonomic_distribution"]],
     "canonical_examples": lambda r: [t["taxon_label"] for t in r["canonical_examples"]],
     "associated_traits": lambda r: [t["trait_id"] for t in r["associated_traits"]],
@@ -107,10 +106,23 @@ def test_every_populated_section_reaches_the_page(section):
     assert not missing, "record content that no reader can see:\n  " + "\n  ".join(missing[:12])
 
 
+def test_old_pages_link_to_their_successors():
+    pages = {r["identifier"]: PAGES / p.parent.name / f"{p.stem}.html" for p, r in _records()}
+    for _, record in _records():
+        for old in record.get("replaces") or []:
+            new = record["identifier"]
+            assert pages[new].is_file()
+            href = "../../" + pages[new].relative_to(PAGES.parent).as_posix()
+            markup = pages[old].read_text(encoding="utf-8")
+            xrefs = markup.partition("<strong>Xrefs:</strong>")[2].partition("</p>")[0]
+            assert f'<a href="{href}"><code>{new}</code></a>' in xrefs, f"{old} → {new}"
+
+
 def test_the_probe_set_covers_every_list_section_the_schema_defines():
     """A new section added to the schema must be added here too, or it could go
     unrendered exactly the way protein_examples did."""
     covered = set(PROBES) | {
+        "replaces",  # Checked from the old page in test_old_pages_link_to_their_successors.
         # Rendered as prose or metadata rather than as a listed section.
         "identifier", "label", "definition", "definition_source", "structure_category",
         "structure_kind", "mapping_status", "synonyms", "xrefs", "parent_structures",
