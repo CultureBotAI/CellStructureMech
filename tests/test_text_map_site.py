@@ -578,7 +578,11 @@ def test_checkout_validates_published_map_without_external_runtime(monkeypatch, 
     with site.prepare_text_map(repo_root) as ready:
         assert ready.expected_bundle == json.loads((ready.source / "current.json").read_text())["bundle"]
     validator = repo_root / "scripts/embedding_pipeline.py"
-    digest = hashlib.sha256(validator.read_bytes()).hexdigest()
+    # The only local change to the pinned viewer wraps long record identifiers (claw #1600).
+    source = validator.read_bytes()
+    wrapping = b"#matches a, #detail a{{overflow-wrap:anywhere}}\n"
+    assert source.count(wrapping) == 1
+    digest = hashlib.sha256(source.replace(wrapping, b"", 1)).hexdigest()
     assert digest == "917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af"
     # A Python interpreter with no site-packages can check the immutable bundle.
     subprocess.run(

@@ -16,10 +16,15 @@ pipeline for refresh. Publication always uses the pinned copy in this checkout.
 | --- | --- |
 | Source | [CultureBotAI/culturebotai-claw at `644f7e49e310cc127422caeeda0e8e7452e01ce2`](https://github.com/CultureBotAI/culturebotai-claw/blob/644f7e49e310cc127422caeeda0e8e7452e01ce2/src/kg_microbe_governance/artifacts/scripts/embedding_pipeline.py) |
 | CLAW path | `src/kg_microbe_governance/artifacts/scripts/embedding_pipeline.py` |
-| Byte-identical destination | `scripts/embedding_pipeline.py` |
-| SHA-256 | `917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af` |
+| Local copy | `scripts/embedding_pipeline.py` |
+| Upstream SHA-256 | `917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af` |
 
-The checkout test checks the digest. To manage this file through CLAW sync,
+One local CSS rule wraps long identifiers in the search results and the selected
+record on phones ([claw #1600](https://github.com/CultureBotAI/culturebotai-claw/issues/1600)).
+The checkout test removes exactly that rule and checks the upstream digest.
+When the shared viewer includes the rule, pin the new file directly.
+
+To manage this file through CLAW sync,
 register this source and target for the `cellstructuremech` consumer in CLAW’s
 `src/kg_microbe_governance/vendored_artifacts.json`. The existing
 `scripts/.vendored_canon_ref` pin does not cover this file.
