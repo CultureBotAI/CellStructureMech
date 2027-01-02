@@ -979,8 +979,10 @@ def test_every_sibling_url_uses_a_verified_route():
         html = page.read_text(encoding="utf-8")
         hrefs |= set(re.findall(r'href="(https://culturebotai\.github\.io/[^"]*)"', html))
     sibling = {href for href in hrefs if not href.startswith("https://culturebotai.github.io/CellStructureMech/")}
-    unverified = sorted(href for href in sibling
-                        if href != KGM_ROUTE and href not in SITE_ROOTS and not href.startswith(SIBLING_PREFIXES))
+    unverified = sorted(
+        href for href in sibling
+        if href != KGM_ROUTE and href not in SITE_ROOTS and not href.startswith(SIBLING_PREFIXES)
+    )
     assert not unverified, unverified[:10]
     assert any(href.startswith(SIBLING_PREFIXES[0]) for href in sibling)
     assert any(href.startswith(SIBLING_PREFIXES[1]) for href in sibling)
