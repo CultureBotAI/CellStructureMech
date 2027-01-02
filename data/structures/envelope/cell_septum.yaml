@@ -24,7 +24,7 @@ synonyms:
   source: GO:0030428
 components:
 - component_id: bacterial_septal_peptidoglycan
-  label: bacterial septal peptidoglycan
+  label: peptidoglycan
   component_type: PEPTIDOGLYCAN
   component_role: CONSTITUENT
   essentiality: CONDITIONAL
@@ -36,10 +36,9 @@ components:
   - reference: DOI:10.1146/annurev-biophys-121219-081703
     notes: McQuillen and Xiao 2020 review how the FtsZ ring organizes septal peptidoglycan
       synthesis.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: No exact source-neutral CHEBI, GO, or polymer term was identified
-    for the peptidoglycan specifically deposited at bacterial division septa; this
-    component deliberately excludes chitin- and glucan-containing fungal septal walls.
+  grounding_notes: The material is bacterial septal peptidoglycan. This excludes fungal
+    chitin and glucans and archaeal pseudomurein.
+  grounding: CHEBI:8005
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2
   taxon_label: Bacteria
@@ -99,11 +98,12 @@ causal_graphs:
     description: A structure composed of peptidoglycan and often chitin in addition
       to other materials.
   - node_id: bacterial_septal_peptidoglycan
-    label: bacterial septal peptidoglycan
+    label: peptidoglycan
     node_type: CHEMICAL
     component_ref: bacterial_septal_peptidoglycan
     description: Newly synthesized peptidoglycan that closes the division plane in
       walled bacteria.
+    grounding: CHEBI:8005
   - node_id: cell_division_site
     label: cell division site
     node_type: STRUCTURE
@@ -158,6 +158,11 @@ curation_history:
   action: CURATED_CAUSAL_GRAPH
   changes: Marked the graph for cell septum as NONMECHANISTIC and revised its title
     and description. Preserved all nodes and edges in cell_septum_mechanism (#2612).
+  llm_assisted: true
+- timestamp: '2027-01-02T02:18:40Z'
+  curator: codex
+  action: CURATED_RECORD
+  changes: Ground bacterial peptidoglycan in the cell septum to CHEBI:8005. (#2611)
   llm_assisted: true
 part_of:
 - GO:0032153

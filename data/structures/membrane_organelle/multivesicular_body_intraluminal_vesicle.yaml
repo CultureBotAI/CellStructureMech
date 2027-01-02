@@ -6,7 +6,7 @@ definition: A membrane-bounded vesicle inside a multivesicular body that forms w
   the limiting endosomal membrane buds inward and pinches into the lumen during multivesicular
   body sorting.
 definition_source: DOI:10.1016/j.devcel.2011.05.015
-mapping_status: PROPOSED
+mapping_status: DEPRECATED
 curation_history:
 - timestamp: '2026-09-23T08:12:51Z'
   curator: codex
@@ -32,6 +32,23 @@ curation_history:
   curator: curate-causal-graphs-skill
   action: UPDATED_CAUSAL_GRAPHS
   changes: Connected isolated causal node(s) with 1 source-backed edge(s).
+  llm_assisted: true
+- timestamp: '2027-01-02T02:20:30Z'
+  curator: codex
+  action: DEPRECATED_RECORD
+  changes: Deprecate cellstructuremech:multivesicular_body_intraluminal_vesicle and
+    link to GO:0097487. (#2745)
+  llm_assisted: true
+- timestamp: '2027-01-02T02:20:45Z'
+  curator: codex
+  action: UPDATED_LINKS
+  changes: Point multivesicular body lumen links to GO:0097486. (#2746)
+  llm_assisted: true
+- timestamp: '2027-01-02T03:23:15Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3190 Use GO:0032509 for endosomal cargo sorting and update the pathway
+    name.'
   llm_assisted: true
 parent_structures:
 - GO:0031982
@@ -71,14 +88,14 @@ canonical_examples:
   reference: PMID:12194857
 functions:
 - function_id: multivesicular_body_sorting_pathway
-  label: multivesicular body sorting pathway
-  grounding: GO:0071985
+  label: endosome transport via multivesicular body sorting pathway
+  grounding: GO:0032509
   description: Multivesicular-body intraluminal vesicles receive ubiquitinated transmembrane
     cargo from the limiting endosomal membrane and sequester it inside the multivesicular-body
     lumen.
   evidence:
-  - reference: GO:0071985
-    notes: GO:0071985 denotes the multivesicular body sorting pathway that targets
+  - reference: GO:0032509
+    notes: GO:0032509 denotes the multivesicular body sorting pathway that targets
       ubiquitylated transmembrane proteins into luminal vesicles.
   - reference: PMID:11511343
     notes: Katzmann, Babst and Emr 2001 identified ESCRT-I as a conserved yeast endosomal
@@ -95,9 +112,9 @@ evidence:
 - reference: GO:0032585
   notes: Gene Ontology cellular-component term for the multivesicular body membrane
     that buds inward to generate intraluminal vesicles.
-- reference: GO:0071985
-  notes: Gene Ontology biological-process term for the multivesicular body sorting
-    pathway.
+- reference: GO:0032509
+  notes: Gene Ontology names this process “endosome transport via multivesicular body
+    sorting pathway”.
 - reference: uniprot.location:SL-0340
   notes: UniProt Subcellular Location entry SL-0340 identifies the multivesicular
     body lumen as the compartment bounded by the multivesicular body membrane.
@@ -131,13 +148,13 @@ causal_graphs:
     node_type: STRUCTURE
     grounding: GO:0000815
   - node_id: intraluminal_vesicle
-    label: multivesicular body intraluminal vesicle
+    label: multivesicular body, internal vesicle
     node_type: STRUCTURE
-    grounding: cellstructuremech:multivesicular_body_intraluminal_vesicle
+    grounding: GO:0097487
   - node_id: multivesicular_body_lumen
     label: multivesicular body lumen
     node_type: CELLULAR_LOCALIZATION
-    grounding: cellstructuremech:multivesicular_body_lumen
+    grounding: GO:0097486
   - node_id: multivesicular_body
     label: multivesicular body
     node_type: ORGANELLE
@@ -220,3 +237,5 @@ discussions:
   - reference: DOI:10.1016/j.devcel.2011.05.015
     notes: Henne, Buchkovich and Emr 2011 reviewed ESCRT proteins as machinery for
       the endosomal sorting pathway.
+xrefs:
+- GO:0097487
