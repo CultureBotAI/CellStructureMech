@@ -31,6 +31,7 @@ PROBES = {
                                    for c in r.get("components") or []
                                    for p in c.get("protein_examples") or []],
     "functions": lambda r: [f.get("label") or f.get("function_id") for f in r["functions"]],
+    "replaces": lambda r: r["replaces"],
     "taxonomic_distribution": lambda r: [t["taxon_label"] for t in r["taxonomic_distribution"]],
     "canonical_examples": lambda r: [t["taxon_label"] for t in r["canonical_examples"]],
     "associated_traits": lambda r: [t["trait_id"] for t in r["associated_traits"]],
