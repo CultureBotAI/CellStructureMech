@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import re
 import sys
 import urllib.parse
@@ -27,10 +28,13 @@ from cellstructuremech.curate.curation_event import record_curation_event
 from cellstructuremech.ingest import (
     get_bytes,
     get_json,
+    json_object,
+    json_string_list,
     require_record_taxon,
     s3_https_url,
     sha256,
     upsert,
+    verify_image_format,
     verify_md5,
     write_image_with_validated_record,
 )
@@ -82,32 +86,76 @@ def text_content(element: ET.Element | None) -> str:
     return re.sub(r"\s+", " ", "".join(element.itertext())).strip()
 
 
+class UnavailableArticle(ValueError):
+    """A valid response for an article outside the hostable collection."""
+
+
+def parse_xml(data: bytes) -> ET.Element:
+    try:
+        return ET.fromstring(data)
+    except LookupError as exc:
+        raise ValueError(f"unsupported PMC XML encoding: {exc}") from exc
+
+
 def latest_version(pmcid: str) -> int:
-    query = urllib.parse.urlencode(
-        {"list-type": "2", "prefix": f"metadata/{pmcid}.", "max-keys": "100"}
-    )
-    root = ET.fromstring(get_bytes(f"{BUCKET}/?{query}"))
+    prefix = f"metadata/{pmcid}."
+    query = urllib.parse.urlencode({"list-type": "2", "prefix": prefix, "max-keys": "100"})
+    root = parse_xml(get_bytes(f"{BUCKET}/?{query}"))
+    if root.tag.split("}")[-1] != "ListBucketResult":
+        raise ValueError("unexpected PMC metadata listing")
+    # Check every declaration. The first one can conceal a contradictory value.
+    if any(node.text != prefix for node in root.findall("{*}Prefix")):
+        raise ValueError("PMC metadata listing prefix disagrees with request")
+    if any((node.text or "").strip() != "false" for node in root.findall("{*}IsTruncated")):
+        raise ValueError("incomplete PMC metadata listing")
+    rows = root.findall("{*}Contents")
+    for node in root.findall("{*}KeyCount"):
+        count = (node.text or "").strip()
+        if not re.fullmatch("[0-9]+", count) or int(count) != len(rows):
+            raise ValueError("inconsistent PMC metadata listing count")
     versions = []
-    for key in root.findall("{*}Contents/{*}Key"):
-        match = re.fullmatch(rf"metadata/{re.escape(pmcid)}\.([0-9]+)\.json", key.text or "")
-        if match:
-            versions.append(int(match.group(1)))
+    for row in rows:
+        keys = row.findall("{*}Key")
+        if len(keys) != 1 or len(keys[0]):
+            raise ValueError("expected one PMC metadata key per listing row")
+        match = re.fullmatch(rf"metadata/{re.escape(pmcid)}\.([0-9]+)\.json", keys[0].text or "")
+        if not match:
+            raise ValueError(f"invalid metadata key for {pmcid}")
+        versions.append(int(match.group(1)))
     if not versions:
-        raise ValueError(f"{pmcid} has no metadata object in the current PMC OA S3 dataset")
+        raise UnavailableArticle(f"{pmcid} has no metadata object in the current PMC OA S3 dataset")
     return max(versions)
 
 
 def article_metadata(pmcid: str, version: int | None = None) -> dict:
     version = latest_version(pmcid) if version is None else version
-    metadata = get_json(f"{BUCKET}/metadata/{pmcid}.{version}.json")
+    metadata = json_object(get_json(f"{BUCKET}/metadata/{pmcid}.{version}.json"), "PMC metadata")
+    if type(metadata.get("version")) is not int or not isinstance(metadata.get("is_retracted", False), bool):
+        raise ValueError("invalid PMC version or retraction flag")
     if metadata.get("pmcid") != pmcid or metadata.get("version") != version:
         raise ValueError(f"metadata identity mismatch for {pmcid}.{version}")
     if metadata.get("is_retracted"):
-        raise ValueError(f"{pmcid}.{version} is retracted")
-    if metadata.get("license_code") not in HOSTABLE_LICENSE_CODES:
-        raise ValueError(
+        raise UnavailableArticle(f"{pmcid}.{version} is retracted")
+    if not isinstance(metadata.get("license_code"), str):
+        raise ValueError("invalid PMC licence code")
+    if metadata["license_code"] not in HOSTABLE_LICENSE_CODES:
+        raise UnavailableArticle(
             f"{pmcid}.{version} licence {metadata.get('license_code')!r} is not CC BY or CC0"
         )
+    if not isinstance(metadata.get("xml_url"), str):
+        raise ValueError("PMC xml_url must be a string")
+    if metadata.get("doi") is not None and not isinstance(metadata["doi"], str):
+        raise ValueError("invalid PMC DOI")
+    if metadata.get("pmid") is not None and not str(metadata["pmid"]).isdigit():
+        raise ValueError("invalid PMC PMID")
+    accession = f"{pmcid}.{version}"
+    if urllib.parse.urlsplit(metadata["xml_url"]).path != f"/{accession}/{accession}.xml":
+        raise ValueError(f"PMC XML object does not match {accession}")
+    if "media_urls" in metadata:
+        for uri in json_string_list(metadata["media_urls"], "PMC media_urls"):
+            path = urllib.parse.urlsplit(uri).path
+            if not re.fullmatch(rf"/{re.escape(accession)}/[^/]+", path) or path.endswith(("/.", "/..")):
+                raise ValueError(f"PMC media object does not match {accession}")
     return metadata
 
 
@@ -159,7 +207,25 @@ def article_xml(metadata: dict) -> tuple[ET.Element, str]:
     xml_url, expected_md5 = s3_https_url(metadata["xml_url"])
     xml_bytes = get_bytes(xml_url)
     verify_md5(xml_bytes, expected_md5, f"{metadata['pmcid']} JATS XML")
-    return ET.fromstring(xml_bytes), xml_url
+    root = parse_xml(xml_bytes)
+    if root.tag.split("}")[-1] != "article":
+        raise ValueError("expected a PMC JATS article")
+    # Compare only this article's identifiers, never references or sub-articles.
+    pmcid = metadata["pmcid"]
+    accession = f"{pmcid}.{metadata['version']}"
+    for node in root.findall("./{*}front/{*}article-meta/{*}article-id"):
+        kind = node.get("pub-id-type", "").strip().lower()
+        value = text_content(node)
+        if kind in {"pmc", "pmcid", "pmc-uid"}:
+            if value.upper().removeprefix("PMC") not in {pmcid[3:], accession[3:]}:
+                raise ValueError(f"JATS {kind} {value!r} disagrees with {accession}")
+        elif (
+            kind in {"pmid", "doi"}
+            and metadata.get(kind)
+            and value.casefold() != str(metadata[kind]).casefold()
+        ):
+            raise ValueError(f"JATS {kind} disagrees with metadata for {accession}")
+    return root, xml_url
 
 
 def figure(root: ET.Element, figure_id: str) -> tuple[ET.Element, str, str, bool]:
@@ -198,9 +264,17 @@ def article_authors(root: ET.Element) -> str:
 
 
 def media_object(metadata: dict, href: str) -> tuple[str, str | None]:
-    target = Path(href).name
+    # A relative filename has no article identity. Check any explicit versioned
+    # directory before a same-named object in the requested article can match.
+    path = Path(urllib.parse.urlsplit(href).path)
+    accession = f"{metadata['pmcid']}.{metadata['version']}"
+    for directory in path.parts[:-1]:
+        name = urllib.parse.unquote(directory).upper()
+        if re.fullmatch(r"PMC[0-9]+\.[0-9]+", name) and name != accession:
+            raise ValueError(f"JATS graphic directory {name} disagrees with {accession}")
+    target = path.name
     matches = []
-    for uri in metadata.get("media_urls") or []:
+    for uri in json_string_list(metadata.get("media_urls"), "PMC media_urls"):
         url, expected_md5 = s3_https_url(uri)
         name = Path(urllib.parse.urlsplit(url).path).name
         if name == target or Path(name).stem == Path(target).stem:
@@ -247,8 +321,11 @@ def build_image(
     image_bytes = get_bytes(download_url)
     verify_md5(image_bytes, expected_md5, f"{metadata['pmcid']} {figure_id}")
     suffix = Path(urllib.parse.urlsplit(download_url).path).suffix.lower()
-    if suffix not in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}:
-        raise ValueError(f"unsupported PMC figure suffix: {suffix}")
+    if suffix == ".svg":
+        if parse_xml(image_bytes).tag not in {"svg", "{http://www.w3.org/2000/svg}svg"}:
+            raise ValueError("expected an SVG figure")
+    else:
+        verify_image_format(image_bytes, suffix)
     pmcid = metadata["pmcid"]
     version = metadata["version"]
     licence, licence_url = article_license(root, metadata["license_code"])
@@ -291,15 +368,25 @@ def coverage(term: str, limit: int) -> int:
     url = f"{ESEARCH}?" + urllib.parse.urlencode(
         {"db": "pmc", "term": query, "retmode": "json", "retmax": limit, "sort": "relevance"}
     )
-    result = get_json(url)["esearchresult"]
-    ids = [f"PMC{value}" for value in result["idlist"]]
+    payload = json_object(get_json(url), "PMC search response")
+    result = json_object(payload.get("esearchresult"), "PMC esearchresult")
+    if payload.get("ERROR") or result.get("ERROR"):
+        raise ValueError("PMC search reported an error")
+    values = json_string_list(result.get("idlist"), "PMC idlist")
+    if not re.fullmatch("[0-9]+", str(result.get("count"))) or not all(
+        re.fullmatch("[0-9]+", value) for value in values
+    ):
+        raise ValueError("invalid PMC search count or identifier")
+    if len(values) != min(int(result["count"]), limit) or len(set(values)) != len(values):
+        raise ValueError("inconsistent PMC search count or ID list")
+    ids = [f"PMC{value}" for value in values]
     scanned = unavailable = candidates = articles_with_candidates = 0
     candidate_ids: list[str] = []
     for pmcid in ids:
         try:
             metadata = article_metadata(pmcid)
             root, _ = article_xml(metadata)
-        except (OSError, KeyError, ET.ParseError, TypeError, ValueError):
+        except UnavailableArticle:
             unavailable += 1
             continue
         scanned += 1
@@ -394,7 +481,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return coverage(args.term, args.limit) if args.command == "coverage" else ingest(args)
-    except (OSError, KeyError, ET.ParseError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, ET.ParseError, TypeError, ValueError) as exc:
         print(f"PMC OA import refused: {exc}", file=sys.stderr)
         return 2
 

@@ -11,12 +11,13 @@ writing. Dry-run is the default.
 from __future__ import annotations
 
 import argparse
+import http.client
 import sys
 import urllib.parse
 from dataclasses import dataclass
 
 from cellstructuremech.curate.curation_event import record_curation_event
-from cellstructuremech.ingest import get_json
+from cellstructuremech.ingest import get_json, json_object, json_object_list
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
     write_validated_structure,
@@ -50,7 +51,9 @@ def term_url(curie: str) -> str:
 
 
 def validate_term(payload: dict, mapping: Mapping) -> None:
-    terms = (payload.get("_embedded") or {}).get("terms") or []
+    payload = json_object(payload, "OLS response")
+    embedded = json_object(payload.get("_embedded"), "OLS _embedded")
+    terms = json_object_list(embedded.get("terms"), "OLS terms")
     if len(terms) != 1:
         raise ValueError(f"expected exactly one OLS term for {mapping.micro_id}; found {len(terms)}")
     term = terms[0]
@@ -126,7 +129,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(apply=args.apply)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"MicrO xref import refused: {exc}", file=sys.stderr)
         return 2
 

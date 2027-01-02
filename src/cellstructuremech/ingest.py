@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import ssl
+import struct
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import truststore
+from PIL import Image, ImageSequence
 
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
@@ -52,6 +55,30 @@ def json_object_list(value: object, label: str, *, optional: bool = False) -> li
     for index, item in enumerate(value):
         json_object(item, f"{label}[{index}]")
     return value
+
+
+def json_string_list(value: object, label: str, *, optional: bool = False) -> list[str]:
+    if optional and value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{label} must be a JSON array of strings")
+    return value
+
+
+def uniprot_names(payload: dict) -> tuple[str, str]:
+    """Read the primary gene and recommended protein name from a UniProt response."""
+    genes = json_object_list(payload.get("genes"), "UniProt genes")
+    if not genes:
+        raise ValueError("UniProt response has no primary gene")
+    primary = json_object(genes[0].get("geneName"), "UniProt geneName").get("value")
+    description = json_object(payload.get("proteinDescription"), "UniProt proteinDescription")
+    recommended = json_object(description.get("recommendedName"), "UniProt recommendedName")
+    label = json_object(recommended.get("fullName"), "UniProt fullName").get("value")
+    if not isinstance(primary, str) or not primary.strip():
+        raise ValueError("UniProt response has no primary gene name")
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError("UniProt response has no recommended protein name")
+    return primary, label
 
 
 def post_json(url: str, payload: dict) -> dict:
@@ -208,6 +235,89 @@ def verify_md5(data: bytes, expected: str | None, label: str) -> None:
     actual = hashlib.md5(data).hexdigest()  # noqa: S324 — integrity, not cryptography
     if actual != expected:
         raise ValueError(f"{label} md5 mismatch: got {actual}, source says {expected}")
+
+
+def _check_jpeg_scans(data: bytes) -> None:
+    """Pillow can synthesize pixels even when a scan contains no encoded data."""
+    # Skip length-delimited headers (including embedded thumbnails). In scans,
+    # stuffed FF bytes and restart markers do not begin a new segment.
+    marker = re.compile(rb"\xff[^\x00\xff\xd0-\xd7]")
+    offset = 2  # SOI
+    saw_scan = False
+    while match := marker.search(data, offset):
+        code = data[match.start() + 1]
+        offset = match.end()
+        if code == 0xD9:  # EOI
+            if saw_scan and not data[offset:].strip(b" \t\r\n"):
+                return
+            break
+        if code == 0x01:  # standalone TEM marker
+            continue
+        length = struct.unpack_from(">H", data, offset)[0]
+        if length < 2:
+            break
+        offset += length
+        if code == 0xDA:  # SOS
+            if data[offset:offset + 1] == b"\xff" and not data.startswith(b"\xff\x00", offset):
+                raise ValueError("empty JPEG scan")
+            saw_scan = True
+    raise ValueError("image bytes do not match a complete JPEG file")
+
+
+def _check_gif_blocks(data: bytes) -> None:
+    """Require a real trailer after terminated sub-blocks, not a semicolon in a palette."""
+    stream = io.BytesIO(data)
+
+    def read(size: int) -> bytes:
+        block = stream.read(size)
+        if len(block) != size:
+            raise ValueError("incomplete GIF block")
+        return block
+
+    def color_table(flags: int) -> None:
+        if flags & 0x80:
+            read(3 * (2 << (flags & 7)))
+
+    color_table(read(13)[10])  # header and logical screen descriptor
+    while True:
+        kind = read(1)
+        if kind == b";" and stream.tell() == len(data):
+            return
+        if kind == b",":
+            color_table(read(9)[8])  # image descriptor
+            read(1)  # LZW minimum code size
+        elif kind == b"!":
+            read(1)  # extension label
+        else:
+            raise ValueError("unexpected GIF block")
+        while size := read(1)[0]:
+            read(size)
+
+
+def verify_image_format(data: bytes, suffix: str) -> None:
+    """Check the container, then decode every frame on a fresh stream."""
+    formats = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".gif": "GIF", ".webp": "WEBP"}
+    fmt = formats.get(suffix)
+    if not fmt:
+        raise ValueError(f"unsupported image suffix: {suffix}")
+    # Pixel decoding can succeed without the trailer. PNG verify checks chunk
+    # CRCs only up to IEND, so require the entire zero-length end chunk too.
+    if (fmt == "PNG" and not data.endswith(b"\0\0\0\0IEND\xaeB\x60\x82")) or (
+        fmt == "WEBP" and int.from_bytes(data[4:8], "little") + 8 != len(data)
+    ):
+        raise ValueError(f"image bytes do not match a complete {suffix} file")
+    try:
+        with Image.open(io.BytesIO(data), formats=[fmt]) as image:
+            image.verify()
+        if fmt == "JPEG":
+            _check_jpeg_scans(data)
+        elif fmt == "GIF":
+            _check_gif_blocks(data)
+        with Image.open(io.BytesIO(data), formats=[fmt]) as image:
+            for frame in ImageSequence.Iterator(image):
+                frame.load()
+    except (OSError, SyntaxError, EOFError, IndexError, struct.error, Image.DecompressionBombError) as exc:
+        raise ValueError(f"image bytes do not match a readable {suffix} file") from exc
 
 
 def image_destination(record_path: Path, filename: str, repo_root: Path) -> Path:

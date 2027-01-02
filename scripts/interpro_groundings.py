@@ -17,12 +17,13 @@ Dry-run is the default; pass ``--apply`` to write validated records.
 from __future__ import annotations
 
 import argparse
+import http.client
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
 
 from cellstructuremech.curate.curation_event import record_curation_event
-from cellstructuremech.ingest import get_json
+from cellstructuremech.ingest import get_json, json_object, json_object_list
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
     write_validated_structure,
@@ -250,9 +251,10 @@ def protein_url(accession: str) -> str:
 
 def integrated_families(payload: dict, accession: str) -> dict[str, str]:
     """Return exact InterPro family ids and labels after validating the response."""
-    results = payload.get("results")
-    if not isinstance(results, list):
-        raise ValueError(f"InterPro response for {accession} has no result list")
+    payload = json_object(payload, "InterPro response")
+    results = json_object_list(payload.get("results"), "InterPro results")
+    if type(payload.get("count")) is not int:
+        raise ValueError("InterPro count must be an integer")
     if payload.get("count") != len(results) or payload.get("next") is not None:
         raise ValueError(
             f"InterPro response for {accession} is incomplete: "
@@ -262,9 +264,9 @@ def integrated_families(payload: dict, accession: str) -> dict[str, str]:
     families: dict[str, str] = {}
     seen: set[str] = set()
     for result in results:
-        metadata = result.get("metadata") if isinstance(result, dict) else None
-        if not isinstance(metadata, dict):
-            raise ValueError(f"InterPro result for {accession} has no metadata")
+        metadata = json_object(result.get("metadata"), "InterPro result metadata")
+        if not isinstance(metadata.get("type"), str):
+            raise ValueError("InterPro entry type must be a string")
         entry = metadata.get("accession")
         label = metadata.get("name")
         if (
@@ -280,8 +282,8 @@ def integrated_families(payload: dict, accession: str) -> dict[str, str]:
             raise ValueError(f"InterPro response for {accession} repeats {entry}")
         seen.add(entry)
 
-        proteins = result.get("proteins")
-        if not isinstance(proteins, list) or len(proteins) != 1:
+        proteins = json_object_list(result.get("proteins"), "InterPro proteins")
+        if len(proteins) != 1:
             raise ValueError(f"InterPro result {entry} has ambiguous protein provenance")
         protein = proteins[0]
         if (
@@ -457,7 +459,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         return run(apply=args.apply)
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"InterPro grounding import refused: {exc}", file=sys.stderr)
         return 2
 

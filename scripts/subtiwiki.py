@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import re
 import sys
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from pathlib import Path
 import yaml
 
 from cellstructuremech.curate.curation_event import record_curation_event
-from cellstructuremech.ingest import get_json, upsert
+from cellstructuremech.ingest import get_json, json_object, json_object_list, uniprot_names, upsert
 from cellstructuremech.validation.write_validated import (
     ValidationFailedError,
     write_validated_structure,
@@ -86,12 +87,10 @@ TARGETS = (
 
 
 def unwrap(payload: dict, label: str) -> dict:
+    payload = json_object(payload, label)
     if payload.get("code") != 200 or payload.get("isSuccess") is not True:
         raise ValueError(f"{label} request was not successful")
-    data = payload.get("data")
-    if not isinstance(data, dict):
-        raise ValueError(f"{label} response has no object data")
-    return data
+    return json_object(payload.get("data"), f"{label} data")
 
 
 def validate_category(payload: dict) -> None:
@@ -100,9 +99,7 @@ def validate_category(payload: dict) -> None:
     expected = (CATEGORY_ID, CATEGORY_NAME, CATEGORY_DOT_NOTATION)
     if identity != expected:
         raise ValueError(f"category identity changed: expected {expected!r}, got {identity!r}")
-    genes = data.get("genes")
-    if not isinstance(genes, list):
-        raise ValueError("category response has no gene list")
+    genes = json_object_list(data.get("genes"), "category genes")
     observed = {(item.get("id"), item.get("name")) for item in genes}
     missing = [(target.gene_id, target.gene_symbol) for target in TARGETS
                if (target.gene_id, target.gene_symbol) not in observed]
@@ -125,6 +122,7 @@ def accession_from_outlink(payload: dict, target: Target) -> str:
 def normalize_example(
     target: Target, accession: str, uniprot: dict, component: dict, retrieved_on: str
 ) -> dict:
+    uniprot = json_object(uniprot, "UniProt response")
     if uniprot.get("primaryAccession") != accession:
         raise ValueError(
             f"UniProt accession mismatch for {target.gene_symbol}: "
@@ -132,23 +130,18 @@ def normalize_example(
         )
     if uniprot.get("entryType") != "UniProtKB reviewed (Swiss-Prot)":
         raise ValueError(f"UniProtKB:{accession} is not reviewed")
-    organism = uniprot.get("organism") or {}
+    organism = json_object(uniprot.get("organism"), "UniProt organism")
     if organism.get("taxonId") != TAXON_NUMBER:
         raise ValueError(
             f"UniProtKB:{accession} has taxon {organism.get('taxonId')!r}, expected {TAXON_NUMBER}"
         )
-    genes = uniprot.get("genes") or []
-    primary_gene = (genes[0].get("geneName") or {}).get("value") if genes else None
+    primary_gene, label = uniprot_names(uniprot)
     expected_gene = target.uniprot_gene_symbol or target.gene_symbol
-    if primary_gene is None or primary_gene.casefold() != expected_gene.casefold():
+    if primary_gene.casefold() != expected_gene.casefold():
         raise ValueError(
             f"UniProtKB:{accession} primary gene is {primary_gene!r}, "
             f"expected {expected_gene!r}"
         )
-    description = uniprot.get("proteinDescription") or {}
-    label = ((description.get("recommendedName") or {}).get("fullName") or {}).get("value")
-    if not isinstance(label, str) or not label.strip():
-        raise ValueError(f"UniProtKB:{accession} has no recommended protein name")
 
     source_url = f"https://www.subtiwiki.uni-goettingen.de/v5/gene/{target.gene_symbol}"
     evidence = [
@@ -243,7 +236,7 @@ def main() -> int:
                 target, accession, uniprot, components[target.component_id], retrieved_on
             )
             planned.append((target, example))
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+    except (OSError, http.client.HTTPException, KeyError, TypeError, ValueError) as exc:
         print(f"SubtiWiki import refused: {exc}", file=sys.stderr)
         return 2
 
