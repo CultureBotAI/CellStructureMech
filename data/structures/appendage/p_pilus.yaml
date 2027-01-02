@@ -48,6 +48,12 @@ curation_history:
   changes: added 2 verified UniProtKB protein_example(s); added 2 verified UniProtKB
     xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-02T01:10:14Z'
+  curator: codex
+  action: CLARIFY_PROTEIN_EXAMPLES
+  changes: Distinguish the primary papA name from a synonym and identify PapGIII as
+    a PapG family example. (#3134)
+  llm_assisted: true
 synonyms:
 - synonym_text: pyelonephritis-associated pilus
   synonym_type: EXACT_SYNONYM
@@ -93,10 +99,10 @@ components:
       that the protein is part of this structure.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/P04127
-      notes: UniProtKB reviewed (Swiss-Prot) entry P04127, the single reviewed entry
-        for gene papA in Escherichia coli. Establishes the accession and gene identity
-        only; the component's membership in this structure rests on the record's own
-        sources.
+      notes: UniProtKB 2026_04 recheck with gene_exact:papA, organism_id:562 and reviewed:true
+        returned two entries. P04127 lists papA as its primary gene name. P62607 lists
+        papA as a synonym of F7-2. P04127 represents the major pilin. Component membership
+        is supported separately.
 - component_id: papg_tip_adhesin
   label: PapG tip adhesin
   component_type: PROTEIN
@@ -121,16 +127,14 @@ components:
     taxon_label: Escherichia coli
     entry_status: REVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative reviewed UniProtKB entry for gene papG, which UniProt lists
-      under the primary name papGIII, in Escherichia coli. Identifier for the component's
-      declared gene symbol; it is not itself evidence that the protein is part of
-      this structure.
+    role: Representative of the PapG adhesin family in Escherichia coli. The primary
+      gene name for this example is papGIII.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/P42188
-      notes: UniProtKB reviewed (Swiss-Prot) entry P42188, the single reviewed entry
-        for gene papG in Escherichia coli. Establishes the accession and gene identity
-        only; the component's membership in this structure rests on the record's own
-        sources.
+      notes: UniProtKB 2026_04 lists papGIII as the primary gene name and prsG as
+        a synonym. With organism_id:562 and reviewed:true, gene_exact:papGIII returned
+        P42188 and gene_exact:papG returned no entries. The example represents the
+        family. The component evidence supports membership.
 - component_id: papf_tip_adaptor
   label: PapF tip adaptor subunit
   component_type: PROTEIN
