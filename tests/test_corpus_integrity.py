@@ -42,10 +42,32 @@ def test_file_location_matches_category_and_label(records, repo_root):
     moved or renamed file and its content cannot disagree."""
     wrong = []
     for path, doc in records:
-        expected = record_path(doc["structure_category"], doc["label"])
+        expected = record_path(
+            doc["structure_category"], doc["label"],
+            identifier=doc["identifier"], replaces=doc.get("replaces", []),
+        )
         if path.resolve() != expected.resolve():
             wrong.append((str(path.relative_to(repo_root)), str(expected.relative_to(repo_root))))
     assert not wrong, f"records not at their derived path: {wrong}"
+
+
+def test_same_label_successor_preserves_the_original_path():
+    old = record_path("MEMBRANE_ORGANELLE", "reservosome")
+    new = record_path(
+        "MEMBRANE_ORGANELLE", "reservosome",
+        identifier="GO:0106123", replaces=["cellstructuremech:reservosome"],
+    )
+    assert old.name == "reservosome.yaml"
+    assert new == old.with_name("reservosome_go_0106123.yaml")
+
+
+def test_superseded_identifiers_stay_resolvable(records):
+    by_id = {d["identifier"]: d for _, d in records}
+    for successor in by_id.values():
+        for previous in successor.get("replaces", []):
+            old = by_id[previous]
+            assert old["mapping_status"] == "DEPRECATED"
+            assert successor["identifier"] in old["xrefs"]
 
 
 def test_graph_edges_reference_declared_nodes(records):
