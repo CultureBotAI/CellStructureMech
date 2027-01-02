@@ -22,6 +22,13 @@
 <script id="tree-rows" type="application/json">{{ tree_rows | tojson }}</script>
 <script>
 (() => {
+  document.querySelector(".skip-link").addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.querySelector("main").focus();
+  });
+  // The viewer focuses the new heading when history changes.
+  history.scrollRestoration = "manual";
   const rows = JSON.parse(document.getElementById("tree-rows").textContent);
   const catalogue = createPortableTree({
     title: "Structure tree",
