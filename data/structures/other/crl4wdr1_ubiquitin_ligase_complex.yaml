@@ -27,6 +27,12 @@ curation_history:
   action: EDIT
   changes: added 3 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-02T01:08:16Z'
+  curator: codex
+  action: CORRECT_PROTEIN_EXAMPLES
+  changes: Remove the unrelated WDR1 example and clarify the reference loci for TbCUL4
+    and TbDDB1. (#2894)
+  llm_assisted: true
 synonyms:
 - synonym_text: CRL4WDR1
   synonym_type: EXACT_SYNONYM
@@ -61,16 +67,15 @@ components:
     taxon_id: NCBITaxon:185431
     taxon_label: Trypanosoma brucei brucei TREU927
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene CUL4, which
-      UniProt lists under the primary name Tb927.3.1290, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: TREU927 reference for TbCUL4. UniProt lists Tb927.3.1290 as an ORF name.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/Q57XW2
-      notes: UniProtKB unreviewed (TrEMBL) entry Q57XW2 for gene CUL4 in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
+      notes: The TriTrypDB cross-reference identifies the reference locus. The putative
+        4B label alone does not establish orthology.
+    - reference: DOI:10.1371/journal.ppat.1006146
+      notes: Hu et al. identify TbCUL4 as Tb927.3.1290. The experiments used Lister
+        427 and 29-13 cells.
 - component_id: ddb1
   label: DDB1 adaptor subunit
   component_type: PROTEIN
@@ -96,16 +101,14 @@ components:
     taxon_id: NCBITaxon:185431
     taxon_label: Trypanosoma brucei brucei TREU927
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene DDB1, which
-      UniProt lists under the primary name Tb927.6.5110, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: TREU927 reference for TbDDB1. UniProt lists Tb927.6.5110 as an ORF name.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/Q586I3
-      notes: UniProtKB unreviewed (TrEMBL) entry Q586I3 for gene DDB1 in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
+      notes: The TriTrypDB cross-reference identifies the reference locus.
+    - reference: DOI:10.1371/journal.ppat.1006146
+      notes: Hu et al. identify TbDDB1 as Tb927.6.5110. The experiments used Lister
+        427 and 29-13 cells.
 - component_id: wdr1
   label: WDR1 substrate-recognition subunit
   component_type: PROTEIN
@@ -129,23 +132,6 @@ components:
       the TbPLK PEST motif disrupts fragment-mediated association. Full-length WDR1
       was not tested in yeast because cloning failed. Growth defects after RNAi do
       not establish essentiality for complex assembly.
-  protein_examples:
-  - uniprot_id: UniProtKB:Q582R9
-    protein_label: Uncharacterized protein
-    gene_symbol: Tb927.3.4660
-    taxon_id: NCBITaxon:185431
-    taxon_label: Trypanosoma brucei brucei TREU927
-    entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene WDR1, which
-      UniProt lists under the primary name Tb927.3.4660, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
-    evidence:
-    - reference: https://www.uniprot.org/uniprotkb/Q582R9
-      notes: UniProtKB unreviewed (TrEMBL) entry Q582R9 for gene WDR1 in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
 canonical_examples:
 - taxon_id: NCBITaxon:5691
   taxon_label: Trypanosoma brucei
@@ -334,18 +320,21 @@ discussions:
     examples.
   notes: 'InterPro search and reference-protein entry pages were checked completely:
     IPR045093 and IPR050358 are broader families; WDR1 hits are other WDR proteins.
-    UniProt exact-locus queries resolve unreviewed Q57XW2 and Q586I3 to the reference
-    strain 927/4 GUTat10.1, not the studied Lister 427 or 29-13 cells; the WDR1 locus
-    query returned no entry. These verified reference annotations are not entered
-    as experimental protein_examples, and the reviewed-only automated adapter is not
-    relaxed. The structured iModulonDB adapter lists 28 datasets without a matching
-    Trypanosoma organism: not applicable, not negative biological evidence.'
+    Q57XW2 and Q586I3 are TREU927 references for TbCUL4 and TbDDB1. The experiments
+    used Lister 427 and 29-13 cells. The paper identifies WDR1 as Tb927.10.15080.
+    A UniProtKB 2026_04 search for that locus returned no entry. Ensembl reports a
+    99% sequence match to an older ORF, leaving the exact UniProt accession unresolved.
+    The structured iModulonDB adapter lists 28 datasets without a matching Trypanosoma
+    organism: not applicable, not negative biological evidence.'
   evidence:
   - reference: DOI:10.1371/journal.ppat.1006146
   - reference: InterPro:IPR045093
   - reference: InterPro:IPR050358
   - reference: UniProtKB:Q57XW2
   - reference: UniProtKB:Q586I3
+  - reference: https://rest.ensembl.org/xrefs/id/Tb927.10.15080.P1891?all_levels=1;content-type=application/json
+    notes: The Ensembl translation cross-reference is based on sequence similarity.
+      It does not establish an exact accession for WDR1.
   posed_by: codex
   posed_date: '2026-10-04'
   attaches_to:
