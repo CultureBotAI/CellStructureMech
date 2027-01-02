@@ -5,7 +5,7 @@ structure_kind: SUBCELLULAR_REGION
 definition: The multivesicular body compartment bounded by the multivesicular body
   membrane.
 definition_source: uniprot.location:SL-0340
-mapping_status: PROPOSED
+mapping_status: DEPRECATED
 curation_history:
 - timestamp: '2026-09-15T03:12:06Z'
   curator: codex
@@ -36,6 +36,29 @@ curation_history:
   action: LINKED_INTRALUMINAL_VESICLE_RECORD
   changes: Grounded the multivesicular-body intraluminal vesicle graph node to cellstructuremech:multivesicular_body_intraluminal_vesicle.
   llm_assisted: true
+- timestamp: '2027-01-02T02:20:30Z'
+  curator: codex
+  action: UPDATED_LINKS
+  changes: Point multivesicular body intraluminal vesicle links to GO:0097487. (#2745)
+  llm_assisted: true
+- timestamp: '2027-01-02T02:20:44Z'
+  curator: codex
+  action: DEPRECATED_RECORD
+  changes: Deprecate cellstructuremech:multivesicular_body_lumen and link to GO:0097486.
+    (#2746)
+  llm_assisted: true
+- timestamp: '2027-01-02T03:23:15Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3190 Use GO:0032509 for endosomal cargo sorting and update the pathway
+    name.'
+  llm_assisted: true
+- timestamp: '2027-01-02T05:14:53Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3190 Limit the GO:0032509 evidence note to endosomal transport via multivesicular
+    bodies.'
+  llm_assisted: true
 synonyms:
 - synonym_text: Corpuscula multivesicularis lumen
   synonym_type: EXACT_SYNONYM
@@ -58,6 +81,7 @@ part_of:
 - GO:0005771
 xrefs:
 - uniprot.location:SL-0340
+- GO:0097486
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -73,17 +97,18 @@ canonical_examples:
   reference: PMID:12194857
 functions:
 - function_id: multivesicular_body_sorting_pathway
-  label: multivesicular body sorting pathway
-  grounding: GO:0071985
+  label: endosome transport via multivesicular body sorting pathway
+  grounding: GO:0032509
   description: The multivesicular body lumen receives intraluminal vesicles and their
     endosomal membrane cargo during ESCRT-dependent multivesicular body sorting.
   evidence:
-  - reference: GO:0071985
-    notes: GO:0071985 denotes the multivesicular body sorting pathway that targets
-      ubiquitylated transmembrane proteins into luminal vesicles.
+  - reference: GO:0032509
+    notes: GO:0032509 denotes transport from endosomes to lysosomes or vacuoles. Molecules
+      are sorted into multivesicular bodies that fuse with the destination compartment.
   - reference: PMID:11511343
     notes: Katzmann, Babst and Emr 2001 identified ESCRT-I as a conserved yeast endosomal
-      protein-sorting complex needed for MVB cargo sorting.
+      complex that recognizes ubiquitinated cargo and is required for sorting into
+      MVB vesicles.
 evidence:
 - reference: uniprot.location:SL-0340
   notes: UniProt Subcellular Location entry SL-0340 identifies the multivesicular
@@ -96,9 +121,9 @@ evidence:
 - reference: GO:0032585
   notes: Gene Ontology cellular-component term for the multivesicular body membrane
     that bounds this lumen.
-- reference: GO:0071985
-  notes: Gene Ontology biological-process term for the multivesicular body sorting
-    pathway.
+- reference: GO:0032509
+  notes: Gene Ontology names this process “endosome transport via multivesicular body
+    sorting pathway”.
 - reference: PMID:11511343
   notes: Katzmann, Babst and Emr 2001, Ubiquitin-Dependent Sorting into the Multivesicular
     Body Pathway Requires the Function of a Conserved Endosomal Protein Sorting Complex,
@@ -121,7 +146,7 @@ causal_graphs:
   - node_id: multivesicular_body_lumen
     label: multivesicular body lumen
     node_type: CELLULAR_LOCALIZATION
-    grounding: cellstructuremech:multivesicular_body_lumen
+    grounding: GO:0097486
   - node_id: endosome_lumen
     label: endosome lumen
     node_type: CELLULAR_LOCALIZATION
@@ -131,9 +156,9 @@ causal_graphs:
     node_type: STRUCTURE
     grounding: GO:0032585
   - node_id: intraluminal_vesicle
-    label: multivesicular body intraluminal vesicle
+    label: multivesicular body, internal vesicle
     node_type: STRUCTURE
-    grounding: cellstructuremech:multivesicular_body_intraluminal_vesicle
+    grounding: GO:0097487
   - node_id: multivesicular_body
     label: multivesicular body
     node_type: ORGANELLE
