@@ -781,6 +781,28 @@ def test_check_reports_a_stale_or_missing_root_not_found_page(tmp_path):
     assert site._root_files_differ(fresh, published) == []
 
 
+@pytest.mark.parametrize("published,expected", [("current", 0), ("stale", 1), (None, 1)])
+def test_check_command_includes_the_root_404(tmp_path, monkeypatch, capsys, published, expected):
+    def fixture_render(out, *, root_dir):
+        out.mkdir()
+        (out / "index.html").write_bytes(b"same catalogue")
+        (root_dir / "404.html").write_bytes(b"current")
+
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    (pages / "index.html").write_bytes(b"same catalogue")
+    if published is not None:
+        (tmp_path / "404.html").write_text(published, encoding="utf-8")
+    monkeypatch.setattr(site, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(site, "PAGES_DIR", pages)
+    monkeypatch.setattr(site, "render", fixture_render)
+    monkeypatch.setattr(site.sys, "argv", ["render_pages.py", "--check"])
+    assert site.main() == expected
+    if expected:
+        error = capsys.readouterr().err
+        assert "1 file(s) differ" in error and "../404.html" in error
+
+
 # ---------------------------------------------------------- feedback_route --
 
 def test_issue_url_names_the_record_and_its_page():
