@@ -80,3 +80,8 @@ def test_missing_participant_name_does_not_invent_a_name():
     })
     assert "source_name" not in participant
     assert "gene_symbol" not in participant
+
+
+@pytest.mark.parametrize("identifier", ["CPX-123", "ComplexPortal:CPX-123"])
+def test_complete_complex_participant(identifier):
+    assert cp.participant_curie({"identifier": identifier}) == "ComplexPortal:CPX-123"

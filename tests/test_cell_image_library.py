@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 
 import pytest
+from PIL import Image
 
 from scripts import cell_image_library as cil
 
-IMAGE = b"\xff\xd8\xffsource-served-preview"
+
+def raster_bytes(fmt):
+    buf = io.BytesIO()
+    Image.new("RGB", (1, 1)).save(buf, format=fmt)
+    return buf.getvalue()
+
+
+IMAGE = raster_bytes("JPEG")
 HTML = b'''<!doctype html><html><head>
 <script type="application/ld+json">
 {"@context":"http://schema.org","@type":"Dataset",
