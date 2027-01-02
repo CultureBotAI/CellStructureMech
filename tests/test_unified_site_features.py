@@ -536,14 +536,18 @@ def test_a_trait_name_is_printed_once():
 
 # ----------------------------------------------------------------- sorting --
 
-def test_sort_control_offers_a_true_label_order_and_names_the_default_honestly():
-    html = site.template_environment().get_template("browse.html").render(records=[], root="")
+@pytest.mark.parametrize("template,context", [
+    ("browse.html", {"root": ""}),
+    ("browse.html", {"root": "", "page_title": "GO-grounded structures"}),
+    ("category.html", {"root": "../", "category": {"name": "ENVELOPE", "blurb": ""}}),
+])
+def test_sort_control_offers_a_true_label_order_and_names_the_default_honestly(template, context):
+    html = site.template_environment().get_template(template).render(records=[], **context)
     options = re.findall(r'<option value="([^"]*)">([^<]*)</option>',
                          re.search(r'<select id="record-sort".*?</select>', html, re.S).group(0))
     assert ("label-asc", "Label (A–Z)") in options
     assert ("category-asc", "Category") in options
-    default = dict(options)[""]
-    assert "Label" not in default and "Category" in default
+    assert options[0] == ("", "Default order")
     assert 'id="content-filters"' in html
 
 
