@@ -82,6 +82,11 @@ curation_history:
   changes: Connected cytochrome_bc1 to proton_motive_force and rc_lh1_pufx to chromatophore_membrane,
     and aligned PROTEIN_COMPLEX node types.
   llm_assisted: true
+- timestamp: '2027-01-02T02:18:39Z'
+  curator: codex
+  action: CURATED_RECORD
+  changes: Ground chromatophore LH2 and F0F1-ATP synthase complexes. (#2784)
+  llm_assisted: true
 synonyms:
 - synonym_text: cellular chromatophore membrane
   synonym_type: EXACT_SYNONYM
@@ -128,16 +133,15 @@ components:
       in chromatophores.
   grounding: cellstructuremech:rc_lh1_pufx_core_complex
 - component_id: lh2_antenna_complexes
-  label: LH2 peripheral light-harvesting antenna complexes
+  label: LH2 peripheral light-harvesting antenna complex
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: LH2 denotes peripheral bacteriochlorophyll-containing antenna complexes
-    in purple bacterial chromatophore membranes; no exact source-neutral whole-complex
-    CURIE was curated.
-  role: Peripheral antenna complexes that extend the bacteriochlorophyll light-harvesting
-    network and feed excitation energy toward RC-LH1 cores.
+  grounding_notes: The local LH2 record describes the peripheral antenna complex of
+    purple bacterial chromatophores.
+  role: Peripheral antenna complexes in purple bacterial chromatophore membranes extend
+    the bacteriochlorophyll light-harvesting network and feed excitation energy toward
+    RC-LH1 cores.
   evidence:
   - reference: DOI:10.1038/nature02823
     notes: Bahatyrova et al. 2004 imaged LH2 antenna complexes interconnecting and
@@ -186,6 +190,7 @@ components:
         for gene pucB in Cereibacter sphaeroides. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: cellstructuremech:lh2_peripheral_light_harvesting_antenna_complex
 - component_id: cytochrome_bc1_complex
   label: chromatophore cytochrome bc1 complex
   component_type: PROTEIN_COMPLEX
@@ -204,13 +209,12 @@ components:
       between reaction centers and cytochrome bc1.
   grounding: cellstructuremech:chromatophore_cytochrome_bc1_complex
 - component_id: f0f1_atp_synthase
-  label: F0F1-ATP synthase
+  label: proton-transporting ATP synthase complex
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The purple-bacterial chromatophore F0F1-ATP synthase is a bacterial
-    rotary ATP synthase; an exact chromatophore-localized complex CURIE was not curated.
+  grounding_notes: GO:0045259 identifies the F0F1 complex. Its location in the chromatophore
+    membrane is specific to this role.
   role: Proton-driven rotary enzyme that uses the light-generated proton motive force
     across chromatophore membranes to synthesize ATP.
   evidence:
@@ -290,6 +294,7 @@ components:
         for gene atpE in Cereibacter sphaeroides 2.4.1. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: GO:0045259
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2
   taxon_label: Bacteria
@@ -367,9 +372,10 @@ causal_graphs:
     grounding: GO:0042717
     component_ref: chromatophore_lipid_bilayer
   - node_id: lh2
-    label: LH2 peripheral light-harvesting antenna complexes
+    label: LH2 peripheral light-harvesting antenna complex
     node_type: STRUCTURE
     component_ref: lh2_antenna_complexes
+    grounding: cellstructuremech:lh2_peripheral_light_harvesting_antenna_complex
   - node_id: rc_lh1_pufx
     label: RC-LH1-PufX core complex
     node_type: STRUCTURE
@@ -389,9 +395,10 @@ causal_graphs:
     label: chromatophore transmembrane proton motive force
     node_type: STATE
   - node_id: f0f1_atp_synthase
-    label: F0F1-ATP synthase
+    label: proton-transporting ATP synthase complex
     node_type: STRUCTURE
     component_ref: f0f1_atp_synthase
+    grounding: GO:0045259
   - node_id: atp_synthesis
     label: photosynthetic phosphorylation
     node_type: BIOLOGICAL_PROCESS
@@ -493,7 +500,7 @@ discussions:
     notes: GO:0070112 separately denotes an organellar chromatophore membrane.
 - discussion_id: ground_chromatophore_complexes
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   prompt: Resolve exact source-neutral component groundings for LH2 and F0F1-ATP synthase
     complexes in purple-bacterial chromatophore membranes.
   attaches_to:
@@ -503,3 +510,7 @@ discussions:
   rationale: LH2 antennae and F0F1-ATP synthase are supported as chromatophore constituents,
     but remain label-only components until exact source-neutral complex accessions
     are curated or minted.
+  resolution_note: The local LH2 record covers the purple bacterial antenna complex.
+    GO:0045259 covers the F0F1 complex independently of membrane location. Neither
+    grounding establishes assembly requirements or essentiality.
+  resolved_date: '2027-01-02'

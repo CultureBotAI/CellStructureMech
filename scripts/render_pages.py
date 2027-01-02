@@ -17,17 +17,21 @@ is written to the repository root by a default render and checked by `--check`.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import filecmp
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
 import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Mapping
+from contextlib import suppress
 from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
+from typing import TextIO
 from urllib.parse import quote, urlencode, urlsplit
 
 import idna
@@ -44,6 +48,7 @@ except ImportError:  # imported as scripts.render_pages, as the tests do
 from cellstructuremech import site_inputs
 from cellstructuremech.claw_facets.facets import verify
 from cellstructuremech.content_facets import record_vector, template_context
+from cellstructuremech.text_map_site import check_publication_size, prepare_text_map
 
 FACET_ASSETS = REPO_ROOT / "src/cellstructuremech/claw_facets"
 
@@ -340,6 +345,18 @@ def autolink(value: object) -> Markup:
     return Markup("").join(out)
 
 
+def discussion_issues(evidence: list[dict]) -> dict[str, str]:
+    """Return the local issues cited by one discussion, once each in citation order."""
+    issues = {}
+    prefix = f"{GH_REPO}/issues/"
+    for item in evidence:
+        url = (item.get("reference") or "").strip()
+        number = url.removeprefix(prefix)
+        if url.startswith(prefix) and re.fullmatch(r"[1-9][0-9]*", number):
+            issues[url] = number
+    return issues
+
+
 def issue_url(identifier: str, page: str) -> str:
     """A new GitHub issue prefilled with the record it is about.
 
@@ -378,6 +395,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
     env.filters["safe_url"] = safe_url
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
+    env.filters["discussion_issues"] = discussion_issues
     env.filters["projection_name"] = lambda method: PROJECTION_NAMES.get(
         str(method or "").strip().lower(), str(method or "").strip().upper())
     return env
@@ -404,10 +422,12 @@ def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
     view = SchemaView(str(schema_path))
     view.imports_closure()
     module_file = {}
+    module_licenses = {}
     for name, schema in view.schema_map.items():
         source = schema_path.parent / f"{name}.yaml"
         if source.exists():
             module_file[schema.id] = _shown_path(source)
+            module_licenses[module_file[schema.id]] = schema.license or ""
     classes = view.all_classes()
     enums = view.all_enums()
     local = list(view.all_classes(imports=False))
@@ -439,7 +459,8 @@ def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
         "description": view.schema.description or "",
         "license": view.schema.license or "",
         "source": _shown_path(schema_path),
-        "modules": sorted(set(module_file.values())),
+        "modules": sorted(module_licenses),
+        "module_licenses": module_licenses,
         "classes": [{
             "name": name,
             "description": classes[name].description or "",
@@ -476,11 +497,107 @@ def page_name(path: Path, records_root: Path) -> str:
     return "/".join(rel.parts)
 
 
+def _exchange_directories(staged: Path, published: Path) -> None:
+    """Atomically exchange two nonempty directories, leaving both intact on error."""
+    # os.replace cannot replace a nonempty directory. Use the host's exchange
+    # operation so a reader never sees a missing or partly copied site.
+    libc = ctypes.CDLL(None, use_errno=True)
+    old, new = os.fsencode(staged), os.fsencode(published)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        rename_swap = 0x00000002
+        result = libc.renamex_np(old, new, rename_swap)
+    elif sys.platform == "linux" and hasattr(libc, "renameat2"):
+        at_fdcwd, rename_exchange = -100, 2
+        result = libc.renameat2(at_fdcwd, old, at_fdcwd, new, rename_exchange)
+    else:
+        raise OSError("atomic directory exchange unavailable; render to a new --out directory")
+    if result != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(published))
+
+
+def _write_message(stream: TextIO, message: str) -> OSError | ValueError | None:
+    """A failed status write cannot undo publication or mask a build error."""
+    try:
+        print(message, file=stream, flush=True)
+    except (OSError, ValueError) as exc:
+        # Don't let Python retry a failed buffered flush at shutdown and exit 120.
+        if stream is sys.__stdout__ or stream is sys.__stderr__:
+            with suppress(OSError, ValueError):
+                stream.close()
+        return exc
+    return None
+
+
+def _install_site(staged: Path, out_dir: Path, root_dir: Path | None, *, replace: bool) -> None:
+    """Install the root 404 first and restore it if the final pages swap fails."""
+    previous = staged.parent / "previous-404.html"
+    if root_dir is not None:
+        root_dir.mkdir(parents=True, exist_ok=True)
+        target = root_dir / NOT_FOUND
+        if target.is_symlink():
+            raise ValueError("root 404 must not be a symlink")
+        if target.exists():
+            shutil.copy2(target, previous)
+        (staged.parent / NOT_FOUND).replace(target)
+    try:
+        if replace and out_dir.exists():
+            _exchange_directories(staged, out_dir)
+        else:
+            staged.rename(out_dir)
+    except OSError:
+        if root_dir is not None:
+            if previous.exists():
+                previous.replace(target)
+            else:
+                target.unlink()
+        raise
+
+
 def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False) -> None:
-    """Render pages/ into ``out_dir``; with ``root_dir``, also the files GitHub
-    Pages needs at the published root (404.html)."""
+    """Validate the whole build before installing pages and the optional root 404."""
+    if out_dir.is_symlink() or REPO_ROOT.resolve().is_relative_to(out_dir.resolve()):
+        raise ValueError("unsafe site output directory")
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ValueError("site output must be a directory")
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    # Keep the build on the destination filesystem. Own its cleanup explicitly
+    # so a failed removal can be reported with the exact directory left behind.
+    build = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}-build-", dir=out_dir.parent))
+    try:
+        staged = build / "site"
+        staged.mkdir()
+        staged_root = build if root_dir is not None else None
+        with prepare_text_map(REPO_ROOT) as ready:
+            _render(staged, root_dir=staged_root, text_map_enabled=ready is not None)
+            if ready is not None:
+                ready.stage(staged)
+
+        root_file = build / NOT_FOUND if root_dir is not None else None
+        size = check_publication_size(REPO_ROOT, staged, root_file=root_file)
+        message = f"Publication size including tracked root files: {size:,} bytes"
+        if replace:
+            message += f"\nrendered site under {out_dir}"
+        if ready is not None and ready.pipeline.current_bundle(ready.source).name != ready.expected_bundle:
+            raise ValueError("text map generation changed during rendering")
+
+        _install_site(staged, out_dir, root_dir, replace=replace)
+    finally:
+        try:
+            shutil.rmtree(build)
+        except OSError as exc:
+            _write_message(sys.stderr, f"warning: could not remove build directory {build}: {exc}")
+
+    error = _write_message(sys.stdout, message)
+    if error is not None:
+        installed = f"site installed at {out_dir}, " if replace else ""
+        _write_message(sys.stderr, f"warning: {installed}status output failed: {error}")
+
+
+def _render(out_dir: Path, *, text_map_enabled: bool, root_dir: Path | None = None) -> None:
     inputs = load_site_inputs()
     env = template_environment(inputs.references)
+    env.globals["text_map_enabled"] = text_map_enabled
     records = inputs.records
     records_root = REPO_ROOT / "data" / "structures"
     by_category: dict[str, list[dict]] = defaultdict(list)
@@ -529,8 +646,6 @@ def render(out_dir: Path, root_dir: Path | None = None, *, replace: bool = False
     seq_map = inputs.sequence
     seq_method = seq_map and seq_map["method"]
 
-    if replace and out_dir.exists():
-        shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / ".nojekyll").write_text("")
     shutil.copy(TEMPLATES_DIR / "style.css", out_dir / "style.css")
@@ -724,7 +839,7 @@ def main() -> int:
     if args.check:
         with tempfile.TemporaryDirectory() as tmp:
             fresh = Path(tmp) / "pages"
-            render(fresh, root_dir=Path(tmp))
+            render(fresh, root_dir=Path(tmp) if publishes_root else None)
             if not args.out.exists():
                 print(f"{args.out} does not exist; run `just render`", file=sys.stderr)
                 return 1
@@ -735,13 +850,16 @@ def main() -> int:
             print(f"pages/ is stale ({len(diffs)} file(s) differ), e.g. {diffs[:5]}; run `just render`",
                   file=sys.stderr)
             return 1
-        print("pages/ is current")
+        _write_message(sys.stdout, "pages/ is current")
         return 0
 
     render(args.out, root_dir=REPO_ROOT if publishes_root else None, replace=True)
-    print(f"rendered site under {args.out}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as exc:
+        print(f"site build refused: {exc}", file=sys.stderr)
+        sys.exit(1)

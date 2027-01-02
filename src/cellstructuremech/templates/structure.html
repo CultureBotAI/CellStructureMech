@@ -150,7 +150,7 @@ family; these are the specific entries behind it.</small></p>
 
 {% if r.discussions %}
 <h2>Discussions</h2>
-<ul>{% for d in r.discussions %}<li><strong>{{ d.kind }}</strong> ({{ d.status }}): {{ d.prompt | autolink }}{% if d.rationale %} <small>{{ d.rationale | autolink }}</small>{% endif %}</li>{% endfor %}</ul>
+<ul>{% for d in r.discussions %}<li><strong>{{ d.kind }}</strong> ({{ d.status }}): {{ d.prompt | autolink }}{% if d.rationale %} <small>{{ d.rationale | autolink }}</small>{% endif %}{% for url, number in (d.evidence | discussion_issues).items() %} <a href="{{ url }}">Issue #{{ number }}</a>{% endfor %}</li>{% endfor %}</ul>
 {% endif %}
 
 {% if r.images and r.images | length > 1 %}

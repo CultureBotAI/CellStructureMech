@@ -5,11 +5,95 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
+async function checkSkip(page, route, jsEnabled) {
+  await page.goto(route.href);
+  const records = page.locator(".mt-record .mt-id");
+  let ids;
+  if (jsEnabled) {
+    await records.first().waitFor();
+    ids = await records.allTextContents();
+    assert.match(await page.locator(".mt-heading").textContent(), /Page 2 of/);
+  }
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", {name: "Skip to main content", exact: true});
+  assert.ok(await skip.evaluate(link => link === document.activeElement));
+  const nativeURL = await skip.evaluate(link => link.href);
+  await page.keyboard.press("Enter");
+  assert.equal(page.url(), jsEnabled ? route.href : nativeURL);
+  assert.ok(await page.locator("main").evaluate(main => main === document.activeElement));
+  if (jsEnabled) assert.deepEqual(await records.allTextContents(), ids);
+}
+
+// The browser can restore scroll after the hash change and animate the subsequent focus.
+async function settleScroll(page) {
+  await page.evaluate(() => new Promise(resolve => {
+    let last = scrollY, still = 0;
+    function frame() {
+      still = last === scrollY ? still + 1 : 0;
+      last = scrollY;
+      if (still >= 6) resolve();
+      else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }));
+}
+
+async function tabToNext(page) {
+  const next = page.getByRole("link", {name: "Next", exact: true});
+  const limit = await page.locator("a, button, input, summary").count();
+  for (let i = 0; i < limit; i++) {
+    await page.keyboard.press("Tab");
+    if (await next.evaluate(link => link === document.activeElement)) {
+      await settleScroll(page);
+      return;
+    }
+  }
+  assert.fail("Tab did not reach Next");
+}
+
+async function checkRestoredHeading(page, number) {
+  const heading = page.locator(".mt-heading:focus").filter({hasText: "Page " + number + " of"});
+  await heading.waitFor();
+  await settleScroll(page);
+  const box = await heading.boundingBox();
+  assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height,
+    `Page ${number} focused heading is outside the viewport at y=${box.y}`);
+  await page.keyboard.press("Tab");
+  assert.ok(await page.locator(".mt-pane").evaluate(pane =>
+    pane.querySelector(".mt-meta a, .mt-record") === document.activeElement),
+    "Tab should continue from the restored heading");
+}
+
+async function checkKeyboardHistory(page, route) {
+  await page.goto("about:blank");
+  await page.goto(route.href);
+  await page.locator(".mt-record").first().waitFor();
+  await tabToNext(page);
+  await page.keyboard.press("Enter");
+  const next = new URL(route.href.replace("page=2", "page=3"));
+  await page.waitForURL(next.href);
+  await page.locator(".mt-heading:focus").filter({hasText: "Page 3 of"}).waitFor();
+  // Leave both history entries scrolled down to their pager.
+  await tabToNext(page);
+  await page.goBack();
+  assert.equal(page.url(), route.href);
+  await checkRestoredHeading(page, 2);
+  await page.goForward();
+  assert.equal(page.url(), next.href);
+  await checkRestoredHeading(page, 3);
+}
+
 async function check(browser, base, width, checkLocalFiles) {
   const page = await browser.newPage({viewport: {width, height: 850}});
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   try {
+    const selection = new URL("catalogue-tree.html#group=Cell+structures&category=other&page=2", base);
+    await checkSkip(page, selection, true);
+    const fallback = await browser.newPage({javaScriptEnabled: false, viewport: {width, height: 850}});
+    try { await checkSkip(fallback, selection, false); }
+    finally { await fallback.close(); }
+    await checkKeyboardHistory(page, selection);
     const response = await page.request.get(new URL("index.json", base).href);
     assert.ok(response.ok());
     const records = (await response.json()).map(row => ({
@@ -84,7 +168,7 @@ async function main() {
     throw new Error("--local-files requires the URL of the local preview.");
   }
   const browser = await chromium.launch({channel: "chrome"});
-  try { for (const width of [320, 1280]) await check(browser, base, width, checkLocalFiles); }
+  try { for (const width of [320, 390, 1280]) await check(browser, base, width, checkLocalFiles); }
   finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

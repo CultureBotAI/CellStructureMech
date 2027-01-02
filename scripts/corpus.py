@@ -27,5 +27,12 @@ def slugify(label: str) -> str:
     return slug or "record"
 
 
-def record_path(category: str, label: str, root: Path = STRUCTURES_DIR) -> Path:
-    return root / category.lower() / f"{slugify(label)}.yaml"
+def record_path(
+    category: str, label: str, root: Path = STRUCTURES_DIR, *,
+    identifier: str = "", replaces: list[str] | None = None,
+) -> Path:
+    slug = slugify(label)
+    # Preserve the old YAML, history slug and page when GO uses the same label.
+    if identifier.startswith("GO:") and f"cellstructuremech:{slug}" in (replaces or []):
+        slug += "_" + slugify(identifier)
+    return root / category.lower() / f"{slug}.yaml"

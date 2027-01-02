@@ -37,6 +37,10 @@ the cell*, not how many gene products build it.
    organelle would merge every such organelle into one record.
 3. **Never reuse an identifier.** A superseded record stays in place with
    `mapping_status: DEPRECATED`; the successor names it in `replaces`.
+   Link the old record to its exact GO successor in `xrefs`. When both
+   labels give the same slug, append the normalized GO identifier to the
+   new filename (for example, `reservosome_go_0106123.yaml`). This keeps
+   the original page and history at their existing addresses.
 
 **The minted local part is a lowercase slug of the label at minting time** —
 `cellstructuremech:mreb_filament`, the corpus's first mint. A slug needs no

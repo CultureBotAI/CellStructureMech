@@ -5,7 +5,7 @@ structure_kind: MEMBRANE_BOUNDED_ORGANELLE
 definition: A posterior, membrane-bounded endocytic organelle in Trypanosoma cruzi
   epimastigotes that receives internalized macromolecular cargo.
 definition_source: DOI:10.1017/S0031182004005797
-mapping_status: PROPOSED
+mapping_status: DEPRECATED
 curation_history:
 - timestamp: '2026-09-10T11:53:13Z'
   curator: claude
@@ -70,6 +70,22 @@ curation_history:
   changes: '#2798 Keep P25779 as a protein example and move CZP from the gene fields
     to a local label in the evidence note.'
   llm_assisted: true
+- timestamp: '2027-01-02T02:20:18Z'
+  curator: codex
+  action: DEPRECATED_RECORD
+  changes: Deprecate cellstructuremech:reservosome and link to GO:0106123. (#2797)
+  llm_assisted: true
+- timestamp: '2027-01-02T03:23:14Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2798 Keep P25779 as a cruzipain example and remove the unsupported gene
+    assignment.'
+  llm_assisted: true
+- timestamp: '2027-01-02T05:14:54Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Restore CZP as local shorthand for cruzipain in the P25779 evidence note.
+  llm_assisted: true
 components:
 - component_id: reservosome_membrane
   label: reservosome membrane lipids
@@ -120,8 +136,8 @@ components:
     taxon_label: Trypanosoma cruzi
     entry_status: REVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative Trypanosoma cruzi cruzipain. The reservosome study identifies
-      cruzipain without establishing which isoform corresponds to P25779.
+    role: Representative Trypanosoma cruzi cruzipain. The reservosome study detected
+      cruzipain without identifying P25779 as the localized isoform.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/P25779
       notes: Reviewed UniProtKB entry P25779 identifies Trypanosoma cruzi cruzipain
@@ -192,7 +208,7 @@ causal_graphs:
   - node_id: reservosome
     label: reservosome
     node_type: ORGANELLE
-    grounding: cellstructuremech:reservosome
+    grounding: GO:0106123
   - node_id: cruzipain
     label: cruzipain
     node_type: GENE_OR_PROTEIN
@@ -273,3 +289,5 @@ has_part:
 - GO:0106124
 - GO:0106125
 - GO:0106126
+xrefs:
+- GO:0106123

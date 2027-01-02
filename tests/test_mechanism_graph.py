@@ -89,7 +89,7 @@ def test_newer_golgi_record_renders_diagram_alongside_evidence(tmp_path, monkeyp
     document = yaml.safe_load(record.read_text())
     assert document["causal_graphs"]
     monkeypatch.setattr(render_pages, "load_records", lambda: [(record, document)])
-    render_pages.render(tmp_path / "site")
+    render_pages._render(tmp_path / "site", text_map_enabled=False)
     page = (tmp_path / "site/structures/membrane_organelle/golgi_associated_vesicle.html").read_text()
     assert page.count('class="mechanism-svg"') == len(document["causal_graphs"])
     assert 'aria-label="Graph evidence:' in page

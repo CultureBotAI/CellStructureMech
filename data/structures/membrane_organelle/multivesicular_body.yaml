@@ -67,12 +67,34 @@ curation_history:
     grounded the intraluminal-vesicle graph node to the new record, and resolved the
     intraluminal-vesicle grounding TODO.
   llm_assisted: true
+- timestamp: '2027-01-02T02:20:30Z'
+  curator: codex
+  action: UPDATED_LINKS
+  changes: Point multivesicular body intraluminal vesicle links to GO:0097487. (#2745)
+  llm_assisted: true
+- timestamp: '2027-01-02T02:20:44Z'
+  curator: codex
+  action: UPDATED_LINKS
+  changes: Point multivesicular body lumen links to GO:0097486. (#2746)
+  llm_assisted: true
+- timestamp: '2027-01-02T03:23:15Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3190 Use GO:0032509 for endosomal cargo sorting and update the pathway
+    name.'
+  llm_assisted: true
+- timestamp: '2027-01-02T05:14:52Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3190 Limit the GO:0032509 evidence note to endosomal transport via multivesicular
+    bodies.'
+  llm_assisted: true
 parent_structures:
 - GO:0005770
 has_part:
 - GO:0032585
-- cellstructuremech:multivesicular_body_lumen
-- cellstructuremech:multivesicular_body_intraluminal_vesicle
+- GO:0097486
+- GO:0097487
 synonyms:
 - synonym_text: MVB
   synonym_type: EXACT_SYNONYM
@@ -106,17 +128,18 @@ canonical_examples:
   reference: PMID:11511343
 functions:
 - function_id: multivesicular_body_sorting_pathway
-  label: multivesicular body sorting pathway
-  grounding: GO:0071985
+  label: endosome transport via multivesicular body sorting pathway
+  grounding: GO:0032509
   description: Multivesicular bodies receive ubiquitinated transmembrane cargo into
     luminal vesicles through ESCRT-dependent endosomal sorting.
   evidence:
-  - reference: GO:0071985
-    notes: GO:0071985 denotes the multivesicular body sorting pathway that targets
-      ubiquitylated transmembrane proteins into luminal vesicles.
+  - reference: GO:0032509
+    notes: GO:0032509 denotes transport from endosomes to lysosomes or vacuoles. Molecules
+      are sorted into multivesicular bodies that fuse with the destination compartment.
   - reference: PMID:11511343
     notes: Katzmann, Babst and Emr 2001 identified ESCRT-I as a conserved yeast endosomal
-      protein-sorting complex needed for MVB cargo sorting.
+      complex that recognizes ubiquitinated cargo and is required for sorting into
+      MVB vesicles.
 - function_id: vacuolar_cargo_delivery
   label: vacuolar cargo delivery
   description: Yeast multivesicular bodies deliver endosomal membrane cargo into the
@@ -132,9 +155,9 @@ evidence:
   notes: Gene Ontology cellular-component term for the broader late endosome class.
 - reference: GO:0032585
   notes: Gene Ontology cellular-component term for the multivesicular body membrane.
-- reference: GO:0071985
-  notes: Gene Ontology biological-process term for the multivesicular body sorting
-    pathway.
+- reference: GO:0032509
+  notes: Gene Ontology names this process “endosome transport via multivesicular body
+    sorting pathway”.
 - reference: uniprot.location:SL-0174
   notes: UniProt Subcellular Location entry SL-0174 maps to GO:0005771 and lists multivesicular
     body under endosome.
@@ -189,9 +212,9 @@ causal_graphs:
     node_type: STRUCTURE
     grounding: GO:0000815
   - node_id: intraluminal_vesicle
-    label: multivesicular body intraluminal vesicle
+    label: multivesicular body, internal vesicle
     node_type: STRUCTURE
-    grounding: cellstructuremech:multivesicular_body_intraluminal_vesicle
+    grounding: GO:0097487
   - node_id: multivesicular_body
     label: multivesicular body
     node_type: ORGANELLE
