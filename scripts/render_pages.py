@@ -225,7 +225,8 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     if not isinstance(identifier, str) or not identifier.strip():
         return escape(label or ("Reference unavailable" if reference else ""))
     value = identifier.strip()
-    code = Markup("<code>{}</code>").format(value)
+    code_tag = '<code class="web-address">{}</code>' if value.lower().startswith(("https://", "http://")) else "<code>{}</code>"
+    code = Markup(code_tag).format(value)
     routes = context.get("reference_urls") or {}
     external = routes[value] if value in routes else curie_url(value)
     record = context.get("r")
@@ -328,7 +329,8 @@ def autolink(value: object) -> Markup:
             match = AUTOLINK_TOKEN.search(text, match.end())
             continue
         out.append(escape(text[position:match.start()]))
-        out.append(Markup('<a href="{}">{}</a>').format(url, token))
+        link = '<a class="web-address" href="{}">{}</a>' if kind == "url" else '<a href="{}">{}</a>'
+        out.append(Markup(link).format(url, token))
         position = match.start() + len(token)
         match = AUTOLINK_TOKEN.search(text, position)
     out.append(escape(text[position:]))
