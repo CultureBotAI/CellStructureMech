@@ -28,6 +28,12 @@ curation_history:
   action: EDIT
   changes: added 3 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-02T01:07:53Z'
+  curator: codex
+  action: CORRECT_PROTEIN_EXAMPLES
+  changes: Match Skp1.2 to Tb927.9.8370 and distinguish the three TREU927 ORF names
+    from primary gene names. (#2905)
+  llm_assisted: true
 parent_structures:
 - GO:0031461
 components:
@@ -57,16 +63,15 @@ components:
     taxon_id: NCBITaxon:185431
     taxon_label: Trypanosoma brucei brucei TREU927
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene Cul-E, which
-      UniProt lists under the primary name Tb11.01.3260, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: TREU927 reference for Cul-E. UniProt lists Tb11.01.3260 as an ORF name.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/Q383D5
-      notes: UniProtKB unreviewed (TrEMBL) entry Q383D5 for gene Cul-E in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
+      notes: The TriTrypDB cross-reference maps this ORF to Tb927.11.11430. The putative
+        protein name alone cannot distinguish the paralog.
+    - reference: DOI:10.1038/s41598-025-32077-9
+      notes: Table 1 identifies Tb927.11.11430 as TbCul-E. Complex isolation used
+        Lister 427 cells.
 - component_id: rbx1
   label: Rbx1 RING subunit
   component_type: PROTEIN
@@ -95,16 +100,13 @@ components:
     taxon_id: NCBITaxon:185431
     taxon_label: Trypanosoma brucei brucei TREU927
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene Rbx1, which
-      UniProt lists under the primary name Tb10.70.6035, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: TREU927 reference for Rbx1. UniProt lists Tb10.70.6035 as an ORF name.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/Q38C61
-      notes: UniProtKB unreviewed (TrEMBL) entry Q38C61 for gene Rbx1 in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
+      notes: The TriTrypDB cross-reference maps this ORF to Tb927.10.1810.
+    - reference: DOI:10.1038/s41598-025-32077-9
+      notes: Table 1 identifies Tb927.10.1810 as the Rbx1 partner of TbCul-E.
 - component_id: skp1_2
   label: Skp1.2 adaptor subunit
   component_type: PROTEIN
@@ -124,22 +126,20 @@ components:
       as the Skp1.2 constituent. This locus is distinct from the TUSK-associated SkpZ
       lineage, so the two complexes are not conflated.
   protein_examples:
-  - uniprot_id: UniProtKB:Q384S1
-    protein_label: SKP1 component POZ domain-containing protein
-    gene_symbol: Tb11.02.5340
+  - uniprot_id: UniProtKB:Q38ED0
+    protein_label: Elongin-C
+    gene_symbol: Tb09.211.0300
     taxon_id: NCBITaxon:185431
     taxon_label: Trypanosoma brucei brucei TREU927
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene Skp1.2, which
-      UniProt lists under the primary name Tb11.02.5340, in Trypanosoma brucei brucei
-      TREU927. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: TREU927 reference for Skp1.2. UniProt lists Tb09.211.0300 as an ORF name.
     evidence:
-    - reference: https://www.uniprot.org/uniprotkb/Q384S1
-      notes: UniProtKB unreviewed (TrEMBL) entry Q384S1 for gene Skp1.2 in Trypanosoma
-        brucei brucei TREU927. Establishes the accession and gene identity only; the
-        component's membership in this structure rests on the record's own sources.
+    - reference: https://www.uniprot.org/uniprotkb/Q38ED0
+      notes: The 158-residue entry links to TriTrypDB locus Tb927.9.8370. Its predicted
+        Elongin-C label does not establish complex membership.
+    - reference: DOI:10.1038/s41598-025-32077-9
+      notes: Table 1 assigns the name TbSkp-1.2 to Tb927.9.8370 in the TbCul-E row.
 - component_id: kelch_client_recognition
   label: kelch-domain client-recognition subunit
   component_type: PROTEIN
@@ -323,12 +323,12 @@ discussions:
   status: OPEN
   prompt: Resolve exact source-neutral families for the four component classes.
   rationale: Broad domains or family matches cannot establish exact paralog membership.
-  notes: 'InterPro search scopes and declined broader matches are recorded per component.
+  notes: InterPro search scopes and declined broader matches are recorded per component.
     IPR051031 includes broader RING-box machinery; its unchecked LLM description is
-    not experimental evidence. Protein examples are unset: source loci are retained
-    only in evidence notes and no UniProt accession is guessed. Skp1.2 is not TUSK
-    SkpZ. The kelch class represents four enriched proteins, not a tested invariant
-    four-subunit cassette.'
+    not experimental evidence. The Cul-E, Rbx1 and Skp1.2 examples identify TREU927
+    reference loci. Their family assignments remain open. Skp1.2 is not TUSK SkpZ.
+    The kelch class represents four enriched proteins, not a tested invariant four-subunit
+    cassette.
   evidence:
   - reference: DOI:10.1038/s41598-025-32077-9
   - reference: InterPro:IPR051031
