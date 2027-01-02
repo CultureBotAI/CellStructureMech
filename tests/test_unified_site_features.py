@@ -736,7 +736,14 @@ def test_the_root_not_found_page_works_at_any_depth():
     assert not relative, relative
     assert not [ref for ref in references if ref.startswith("https://culturebotai.github.io/CellStructureMech/")]
     local = [ref for ref in references if ref.startswith(site.SITE_PATH)]
-    missing = [ref for ref in local if not (PAGES / ref[len(site.SITE_PATH):].split("#")[0]).is_file()]
+    assert site.SITE_PATH + "text-map/" in local
+    missing = []
+    for ref in local:
+        path = ref[len(site.SITE_PATH):].split("#")[0]
+        if path.endswith("/"):
+            path += "index.html"
+        if not (PAGES / path).is_file():
+            missing.append(ref)
     assert len(local) >= 8 and not missing, missing
     for asset in ("style.css", "theme-toggle.js", "browse.html"):
         assert site.SITE_PATH + asset in local
@@ -1023,7 +1030,7 @@ def test_sequence_map_resolves_structure_ids_against_current_pages(monkeypatch, 
     doc = {"identifier": owner, "label": "Current label", "structure_category": "OTHER",
            "mapping_status": "PROPOSED"}
     monkeypatch.setattr(site, "load_records", lambda: [(path, doc)])
-    site.render(tmp_path)
+    site._render(tmp_path, text_map_enabled=False)
     page = (tmp_path / "sequence-map.html").read_text()
     payload = json.loads(re.search(r'<script id="seq-data"[^>]*>(.*?)</script>', page, re.S)[1])
     rows = [r for p in payload["proteins"] for r in p["records"]]
@@ -1092,7 +1099,7 @@ def test_incomplete_map_rows_render_through_the_site(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "EMBEDDINGS_DIR", fixture)
     monkeypatch.setattr(site, "load_records", lambda: [])
     out = tmp_path / "pages"
-    site.render(out)
+    site._render(out, text_map_enabled=False)
     text_rows = json.loads((out / "data/structure_text_map.json").read_text())["records"]
     assert [(r["label"], r["page"]) for r in text_rows] == [("Text only", None), ("retired:1", None)]
     near = json.loads((out / "data/structure_text_neighbors.json").read_text())["records"][0]["neighbors"]
@@ -1136,7 +1143,7 @@ def test_unavailable_maps_retain_browsable_landing_pages(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "EMBEDDINGS_DIR", tmp_path)
     monkeypatch.setattr(site, "load_records", lambda: [])
     out = tmp_path / "site"
-    site.render(out)
+    site._render(out, text_map_enabled=False)
     for name in ("embedding-map.html", "sequence-map.html"):
         page = Page((out / name).read_text())
         assert "unavailable" in page.plain_text().lower() and "browse.html" in page.hrefs()
