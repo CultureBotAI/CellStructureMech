@@ -345,6 +345,18 @@ def autolink(value: object) -> Markup:
     return Markup("").join(out)
 
 
+def discussion_issues(evidence: list[dict]) -> dict[str, str]:
+    """Return the local issues cited by one discussion, once each in citation order."""
+    issues = {}
+    prefix = f"{GH_REPO}/issues/"
+    for item in evidence:
+        url = (item.get("reference") or "").strip()
+        number = url.removeprefix(prefix)
+        if url.startswith(prefix) and re.fullmatch(r"[1-9][0-9]*", number):
+            issues[url] = number
+    return issues
+
+
 def issue_url(identifier: str, page: str) -> str:
     """A new GitHub issue prefilled with the record it is about.
 
@@ -383,6 +395,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
     env.filters["safe_url"] = safe_url
     env.filters["term_link"] = term_link
     env.filters["autolink"] = autolink
+    env.filters["discussion_issues"] = discussion_issues
     env.filters["projection_name"] = lambda method: PROJECTION_NAMES.get(
         str(method or "").strip().lower(), str(method or "").strip().upper())
     return env

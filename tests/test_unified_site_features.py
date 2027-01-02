@@ -279,6 +279,24 @@ def test_free_text_references_link_in_every_record_context():
     assert not [href for href in expected if href not in hrefs]
 
 
+def test_discussion_links_follow_local_issue_evidence_per_thread():
+    first = "https://github.com/CultureBotAI/CellStructureMech/issues/91"
+    second = "https://github.com/CultureBotAI/CellStructureMech/issues/65"
+    discussions = [
+        {"prompt": "Removed (#91).", "notes": "Narrowed after #65.",
+         "evidence": [{"reference": first}, {"reference": "PMID:1234"},
+                      {"reference": second}, {"reference": first},
+                      {"reference": "https://github.com/CultureBotAI/TraitMech/issues/91"}]},
+        {"prompt": "Separate question (#119)."},
+    ]
+    html = section(render_record({"discussions": discussions}), "Discussions")
+    linked, unlinked, _ = html.split("</li>")
+    assert "Removed (#91)." in Page(linked).plain_text()
+    assert [(a["href"], text) for a, text in Page(linked).anchors] == [
+        (first, "Issue #91"), (second, "Issue #65")]
+    assert not Page(unlinked).anchors
+
+
 def test_the_review_url_evidence_reference_is_linked_in_its_section():
     """archaeal-type flagellum's UniProt URL references printed as plain <code>.
 
