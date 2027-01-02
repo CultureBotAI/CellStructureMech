@@ -32,6 +32,12 @@ curation_history:
   changes: 'Cycle 2 Stage 3 protein_examples curation: disclosed 1 same-gene synonym/locus-tag
     mapping(s) on existing protein_examples.'
   llm_assisted: true
+- timestamp: '2027-01-01T23:58:30Z'
+  curator: codex
+  action: EDIT
+  changes: 'Reconcile the Y-shaped link example with its source and accession caveats
+    (#3136, #3137).'
+  llm_assisted: true
 synonyms:
 - synonym_text: membrane-microtubule complex
   synonym_type: RELATED_SYNONYM
@@ -64,10 +70,9 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   grounding: InterPro:IPR026201
-  grounding_notes: 'The InterPro authority identifies IPR026201 as the CEP290 protein
-    family, not the whole Y-link complex. No organism-specific accession is asserted:
-    current Chlamydomonas UniProt search results require reconciliation with the experimentally
-    studied CEP290/POC3 sequence.'
+  grounding_notes: The InterPro authority identifies IPR026201 as the CEP290 protein
+    family, not the whole Y-link complex. A0A2K3DWT6 is a reference example. Its sequence
+    has yet to be reconciled with the experimentally studied CEP290/POC3 protein.
   gene_symbols:
   - CEP290
   - POC3
@@ -92,15 +97,18 @@ components:
     taxon_label: Chlamydomonas reinhardtii
     entry_status: UNREVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene CEP290, which
-      UniProt lists under the primary name CHLRE_03g167550v5, in Chlamydomonas reinhardtii.
-      Identifier for the component's declared gene symbol; it is not itself evidence
-      that the protein is part of this structure (also declared as synonym POC3).
+    role: Unreviewed Chlamydomonas reinhardtii reference for the CEP290/POC3 locus.
+      UniProt lists CHLRE_03g167550v5 as the ORF name. The exact sequence used in
+      the experiments remains unresolved.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/A0A2K3DWT6
-      notes: UniProtKB unreviewed (TrEMBL) entry A0A2K3DWT6 for gene CEP290 in Chlamydomonas
-        reinhardtii. Establishes the accession and gene identity only; the component's
-        membership in this structure rests on the record's own sources.
+      notes: UniProtKB A0A2K3DWT6 lists CHLRE_03g167550v5 as an ORF name and gives
+        no primary gene name.
+    - reference: https://www.chlamycollection.org/products/clip-strains/page/430/
+      notes: The Chlamydomonas Resource Center CLiP catalogue lists POC3 and CEP290
+        together at Cre03.g167550.
+    - reference: DOI:10.1083/jcb.201006105
+      notes: Craige et al. identify CEP290 and POC3 as names for the same protein.
 canonical_examples:
 - taxon_id: NCBITaxon:3055
   taxon_label: Chlamydomonas reinhardtii
@@ -236,12 +244,15 @@ discussions:
     complete molecular inventory. UniProt text searches yield multiple unreviewed
     Chlamydomonas models without the experimental paper citation; a family match alone
     does not establish the exact protein example.
-  notes: Stoichiometry, organism-specific protein examples and additional constituents
-    remain unset. The verified InterPro family is distinct from the identity of the
-    whole linker complex.
+  notes: 2027-01-01 update. The record includes one unreviewed Chlamydomonas reinhardtii
+    reference (A0A2K3DWT6). Its exact sequence correspondence to the experimental
+    CEP290 protein remains unresolved, as do stoichiometry and the remaining linker
+    inventory. The InterPro family is distinct from the whole linker complex.
   evidence:
   - reference: DOI:10.1083/jcb.201006105
     notes: The authors observe rare Y-connectors without CEP290 and infer other constituents.
+  - reference: https://github.com/CultureBotAI/CellStructureMech/issues/3136
+    notes: 2027-01-01 clarification of the earlier discussion.
   posed_by: codex
   posed_date: '2026-10-04'
 - discussion_id: separate_linker_tethering_from_gating_hypotheses
