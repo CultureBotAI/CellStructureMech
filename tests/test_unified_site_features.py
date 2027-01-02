@@ -660,6 +660,26 @@ def test_schema_page_lists_every_class_and_enum_in_scrollable_regions():
     assert len(regions) == sum(1 for cls in reference["classes"] if cls["slots"])
 
 
+def test_schema_licences_follow_the_defining_module():
+    schema = site.schema_reference()
+    html = site.template_environment().get_template("schema.html").render(schema=schema, root="")
+    intro = Page(html.split('<nav class="schema-contents"', 1)[0])
+    local = yaml.safe_load((SCHEMA_DIR / "cellstructuremech.yaml").read_text(encoding="utf-8"))
+    shared = yaml.safe_load((SCHEMA_DIR / "mech_shared.yaml").read_text(encoding="utf-8"))
+    assert f"The local schema uses {local['license']}" in intro.plain_text()
+    assert intro.anchor(f"{GH_BLOB}/LICENSE-CODE")[1] == local["license"]
+    for kind, group in (("class", "classes"), ("enum", "enums")):
+        imported = shared[group]
+        for entry in schema[group]:
+            block = html.split(f'id="{kind}-{entry["name"]}"', 1)[1].split("</section>", 1)[0]
+            page = Page(block)
+            if entry["name"] in imported:
+                assert "mech_shared.yaml" in page.plain_text()
+                assert page.anchor(shared["license"])[1] == "CC0 1.0"
+            else:
+                assert shared["license"] not in page.hrefs()
+
+
 def test_schema_prose_is_not_autolinked():
     """Schema descriptions carry format examples, which must not become links."""
     schema = {"title": "t", "description": "One record.", "license": "", "source": "s", "modules": [],

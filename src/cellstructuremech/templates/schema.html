@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% block title %}LinkML schema · CellStructureMech{% endblock %}
+{% macro shared_module(source) -%}
+  {% if source and source != schema.source %}
+    {% set licence = schema.module_licenses[source] %}
+    <p class="meta">Defined in the shared module <code>{{ source }}</code>{% if licence == "https://creativecommons.org/publicdomain/zero/1.0/" %} (<a href="{{ licence }}">CC0 1.0</a>){% elif licence %} ({{ licence }}){% endif %}.</p>
+  {% endif %}
+{%- endmacro %}
 {% block content %}
 <p class="crumbs"><a href="{{ root }}index.html">CellStructureMech</a> · Schema</p>
 <h1>{{ schema.title }}</h1>
@@ -10,7 +16,7 @@
   {% for module in schema.modules %}<a href="{{ gh_blob }}/{{ module }}"><code>{{ module }}</code></a>{% if not loop.last %}, {% endif %}{% endfor %}.
   Slots are listed as LinkML resolves them for each class, with imports, attributes and slot usage applied.
   Descriptions are shown as written in the schema, without links: the identifiers in them are often format examples.
-  {% if schema.license %}Schema licence: <a href="{{ gh_blob }}/LICENSE-CODE">{{ schema.license }}</a>.{% endif %}</p>
+  {% if schema.license %}The local schema uses <a href="{{ gh_blob }}/LICENSE-CODE">{{ schema.license }}</a>.{% endif %}</p>
 
 <nav class="schema-contents" aria-label="Schema contents">
   <h2>Contents</h2>
@@ -26,7 +32,7 @@
   <section class="schema-class" id="class-{{ cls.name }}" aria-labelledby="class-{{ cls.name }}-heading">
     <h3 id="class-{{ cls.name }}-heading">{{ cls.name }}{% if cls.is_a %} <small class="meta">is a <a href="#class-{{ cls.is_a }}">{{ cls.is_a }}</a></small>{% endif %}</h3>
     {% if cls.description %}<p>{{ cls.description }}</p>{% endif %}
-    {% if cls.source and cls.source != schema.source %}<p class="meta">Defined in the shared module <code>{{ cls.source }}</code>.</p>{% endif %}
+    {{ shared_module(cls.source) }}
     {% if cls.slots %}
     <div class="table-scroll" role="region" tabindex="0" aria-label="{{ cls.name }} slots">
       <table class="schema-table">
@@ -57,7 +63,7 @@
   <section class="schema-enum" id="enum-{{ enum.name }}" aria-labelledby="enum-{{ enum.name }}-heading">
     <h3 id="enum-{{ enum.name }}-heading">{{ enum.name }}</h3>
     {% if enum.description %}<p>{{ enum.description }}</p>{% endif %}
-    {% if enum.source and enum.source != schema.source %}<p class="meta">Defined in the shared module <code>{{ enum.source }}</code>.</p>{% endif %}
+    {{ shared_module(enum.source) }}
     <dl class="schema-values">
       {% for value in enum.permissible %}
       <dt><code>{{ value.text }}</code>{% if value.meaning %} {{ value.meaning | term_link }}{% endif %}</dt>
