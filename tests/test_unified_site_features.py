@@ -991,12 +991,16 @@ def test_landing_and_map_page_name_the_same_projection():
 
 # ------------------------------------------- cross_mech_links (repair) ---
 
-# Verified routes (fleet route table, 2026-10-25) plus the record routes this
-# site emits: PathwayMech's records/<Source>_<id>.html, and the TraitMech record
-# pages data/website/references.json pins from TraitMech's own published browse.
+# The fleet route table (2026-10-25) lists TraitMech search, not individual records.
+# Live GETs on 2027-01-02 UTC returned 200 without redirects for these three pages.
+# Each heading and trait identifier matched data/website/references.json (#2448).
+TRAIT_RECORDS = {
+    f"https://culturebotai.github.io/TraitMech/pages/traits/morphology/{slug}.html"
+    for slug in ("carboxysome", "magnetosome", "s_layer")
+}
+# Fleet routes plus PathwayMech's records/<Source>_<id>.html links.
 SIBLING_PREFIXES = (
     "https://culturebotai.github.io/PathwayMech/pages/records/",
-    "https://culturebotai.github.io/TraitMech/pages/traits/",
     "https://culturebotai.github.io/TraitMech/pages/browse.html?q=",
     "https://culturebotai.github.io/CultureMech/app/browser.html?q=",
     "https://culturebotai.github.io/MediaIngredientMech/browser.html?q=",
@@ -1017,17 +1021,26 @@ SITE_ROOTS = {f"https://culturebotai.github.io/{name}/" for name in (
     "AntibioticMech")}
 
 
+def verified_sibling_route(href: str) -> bool:
+    return href in SITE_ROOTS or href in TRAIT_RECORDS or href.startswith(SIBLING_PREFIXES)
+
+
+@pytest.mark.parametrize("tail", ["carboxysom.html", "s_layer.html/missing", "unknown.html"])
+def test_trait_record_prefix_alone_does_not_verify_a_route(tail):
+    url = f"https://culturebotai.github.io/TraitMech/pages/traits/morphology/{tail}"
+    assert not verified_sibling_route(url)
+
+
 def test_every_sibling_url_uses_a_verified_route():
     hrefs = set()
     for page in [*PAGES.rglob("*.html"), ROOT / "404.html"]:
         html = page.read_text(encoding="utf-8")
         hrefs |= set(re.findall(r'href="(https://culturebotai\.github\.io/[^"]*)"', html))
     sibling = {href for href in hrefs if not href.startswith("https://culturebotai.github.io/CellStructureMech/")}
-    unverified = sorted(href for href in sibling
-                        if href not in SITE_ROOTS and not href.startswith(SIBLING_PREFIXES))
+    unverified = sorted(href for href in sibling if not verified_sibling_route(href))
     assert not unverified, unverified[:10]
     assert any(href.startswith(SIBLING_PREFIXES[0]) for href in sibling)
-    assert any(href.startswith(SIBLING_PREFIXES[1]) for href in sibling)
+    assert sibling >= TRAIT_RECORDS
 
 
 @pytest.mark.parametrize("url,linked", [
