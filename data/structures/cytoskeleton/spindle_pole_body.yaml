@@ -34,6 +34,12 @@ curation_history:
     protein complex and narrowing the causal graph to an ASSEMBLY-scoped SPB duplication
     graph.'
   llm_assisted: true
+- timestamp: '2027-01-01T23:46:49Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2531 Grounded the gamma-tubulin complex class to GO:0000930. Left plaque-specific
+    assemblies and the spindle pole body core unresolved.'
+  llm_assisted: true
 synonyms:
 - synonym_text: SPB
   synonym_type: EXACT_SYNONYM
@@ -57,7 +63,7 @@ components:
     several unrelated protein families; no single source-neutral complex identifier
     denotes the aggregate.
 - component_id: gamma_tubulin_complexes
-  label: gamma-tubulin complexes
+  label: gamma-tubulin complex
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   role: Microtubule-nucleating complexes associated with SPB inner and outer plaques.
@@ -65,9 +71,14 @@ components:
   - reference: DOI:10.1146/annurev.cellbio.20.022003.114106
     notes: Jaspersen and Winey 2004 reviewed gamma-tubulin complex placement at budding-yeast
       SPB plaques.
-  grounding_status: REVIEWED_LABEL_ONLY
+  - reference: GO:0000930
+    notes: GO defines the general gamma-tubulin complex class and describes its role
+      in microtubule nucleation at microtubule organizing centers.
   grounding_notes: No exact fungal gamma-tubulin small-complex or plaque-bound gamma-tubulin
-    ring-complex identifier was assigned in this pass.
+    ring-complex identifier was assigned in this pass. GO:0000930 identifies the general
+    class. It leaves the small or ring subtype, plaque-specific assembly and stoichiometry
+    unresolved.
+  grounding: GO:0000930
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -134,8 +145,8 @@ causal_graphs:
         for SPB duplication.
 discussions:
 - discussion_id: ground_spb_subassemblies
-  prompt: Resolve exact groundings for SPB plaques, bridge substructures and gamma-tubulin
-    complexes.
+  prompt: Resolve the SPB plaque and bridge substructures and any plaque-specific
+    gamma-tubulin assemblies.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -148,5 +159,9 @@ discussions:
   evidence:
   - reference: DOI:10.1091/mbc.E17-06-0397
   - reference: DOI:10.1146/annurev.cellbio.20.022003.114106
+  - reference: GO:0000930
+    notes: QuickGO lists the small and ring complexes as subtypes of the general class.
   posed_by: claude
   posed_date: '2026-09-10'
+  notes: GO:0000930 covers the general gamma-tubulin complex. The small complex (GO:0008275)
+    and ring complex (GO:0000931) are narrower classes.

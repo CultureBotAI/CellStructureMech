@@ -124,7 +124,7 @@ classes:
       A single microbial cell structure — an organelle, envelope layer,
       appendage, microcompartment, inclusion, cytoskeletal element or
       multi-protein complex — with its composition, taxonomic distribution,
-      functions, and evidence-backed assembly / function mechanisms.
+      functions, and evidence for its relationships and mechanisms.
       One YAML per record.
     attributes:
       identifier:
@@ -321,8 +321,8 @@ classes:
 
       causal_graphs:
         description: >-
-          Evidence-backed mechanism graphs — how the structure assembles, how
-          it does its job, what regulates it. Every edge must carry a citation.
+          Graphs can describe parts, locations and functions or explain a
+          mechanism. Every edge must carry a citation.
         multivalued: true
         inlined_as_list: true
         range: CausalGraph
@@ -810,7 +810,7 @@ classes:
   # ---------------------------------------------------------------
 
   CausalGraph:
-    description: A directed mechanism graph associated with a structure.
+    description: A directed graph of relationships associated with a structure.
     attributes:
       graph_id:
         identifier: true
@@ -821,13 +821,15 @@ classes:
       description:
         range: string
       graph_kind:
-        description: What the graph explains — assembly, function, or regulation.
+        description: The topic of the graph, such as assembly, function or regulation.
         range: GraphKindEnum
         required: true
       scope_status:
+        description: Whether the graph explains a mechanism, describes relationships only, or needs review.
         range: CausalGraphScopeEnum
         required: true
       scope_notes:
+        description: What the graph covers and where its claims apply.
         range: string
       nodes:
         required: true
@@ -842,7 +844,7 @@ classes:
 
   CausalNode:
     description: >-
-      A node in a mechanism graph. GENE_OR_PROTEIN is restricted to proteins,
+      A node in a structure graph. GENE_OR_PROTEIN is restricted to proteins,
       protein families and protein complexes; genes and operons are metadata.
     attributes:
       node_id:
@@ -871,7 +873,7 @@ classes:
         range: string
 
   CausalEdge:
-    description: An evidence-backed directed relationship in a mechanism graph.
+    description: An evidence-backed directed relationship between two nodes.
     attributes:
       subject:
         required: true
@@ -889,8 +891,7 @@ classes:
         range: string
       evidence:
         description: >-
-          `required: true` — every mechanism claim is curator-asserted and
-          must carry at least one citation.
+          Every edge must carry at least one citation.
         required: true
         multivalued: true
         inlined_as_list: true

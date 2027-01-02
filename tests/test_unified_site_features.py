@@ -409,6 +409,57 @@ def graph_record(*groundings: str) -> dict:
     return {"causal_graphs": [{"graph_id": "g", "title": "graph", "nodes": nodes, "edges": edges}]}
 
 
+def test_graph_scope_and_evidence_are_specific_to_each_graph():
+    html = render_record({"causal_graphs": [
+        {"graph_id": "parts", "title": "Parts & places", "graph_kind": "ASSEMBLY",
+         "scope_status": "NONMECHANISTIC", "description": "Two parts.",
+         "scope_notes": "Only the <outer> layer & its location."},
+        {"graph_id": "steps", "title": "Assembly steps", "scope_status": "MECHANISTIC",
+         "nodes": [{"node_id": "part", "label": "Subunit"}]},
+        {"graph_id": "draft", "scope_status": "REVIEW_NEEDED", "scope_notes": "Check location."},
+    ]})
+    graphs = section(html, "Graphs and evidence")
+    page = Page(graphs)
+    assert [key for key in page.ids if key.startswith("causal_graphs-")] == [
+        "causal_graphs-parts", "causal_graphs-steps", "causal_graphs-draft"]
+    assert [attrs["aria-label"] for _, attrs in page.focusable
+            if attrs.get("role") == "region" and "graph-evidence" in attrs.get("class", "").split()] == [
+        "Graph evidence: Parts & places", "Graph evidence: Assembly steps", "Graph evidence: draft"]
+    parts, steps, draft = re.split(r'(?=<h3 id="causal_graphs-)', graphs)[1:]
+    text = Page(parts.split("<table>")[0]).plain_text()
+    assert "ASSEMBLY" in text and "Two parts." in text and "Non-mechanistic graph" in text
+    assert text.count("Only the <outer> layer & its location.") == 1
+    assert "<outer>" not in graphs
+    assert "Mechanistic graph" in Page(steps).plain_text() and "None" not in steps
+    figure = steps.index("<figure")
+    assert steps.index("Mechanistic graph") < figure < steps.index("Graph evidence: Assembly steps")
+    draft_text = Page(draft).plain_text()
+    assert "Scope needs review" in draft_text and "Check location." in draft_text
+
+
+@pytest.mark.parametrize(
+    "description", ["", "The diagram shows parts.", "Overview. The diagram shows parts."]
+)
+def test_graph_scope_note_appears_once_even_when_already_in_the_description(description):
+    note = "The diagram shows parts."
+    html = render_record({"causal_graphs": [
+        {"graph_id": "g", "scope_status": "NONMECHANISTIC", "scope_notes": note,
+         "description": description},
+    ]})
+    assert Page(html).plain_text().count(note) == 1
+    if description:
+        assert description in Page(html).plain_text()
+
+
+def test_schema_and_readme_do_not_call_every_graph_a_mechanism():
+    template = site.template_environment().get_template("schema.html")
+    html = template.render(schema=site.schema_reference(), root="")
+    assert "mechanism graph" not in Page(html).plain_text().lower()
+    readme = committed("README.md")
+    assert "mechanism graphs" not in readme.lower()
+    assert "carry causal graphs" not in readme
+
+
 def test_entity_groundings_naming_a_record_open_its_page():
     html = render_record(graph_record(
         "GO:0005930",                  # another record, GO identity
@@ -418,7 +469,7 @@ def test_entity_groundings_naming_a_record_open_its_page():
         "cellstructuremech:retired",   # names no record: stays text, never "#"
         "NCIT:C1",                     # unknown prefix
     ), local_records=LOCAL)
-    graph = Page(section(html, "Mechanism graphs"))
+    graph = Page(section(html, "Graphs and evidence"))
     hrefs = graph.hrefs()
     assert "../../structures/cytoskeleton/axoneme.html" in hrefs
     assert "../../structures/appendage/prostheca.html" in hrefs
@@ -465,7 +516,7 @@ def test_own_identifier_links_its_yaml_or_its_ontology_term():
 
 def test_a_real_cross_record_graph_grounding_opens_that_record():
     html = committed("pages/structures/appendage/archaeal_type_flagellum_motor.html")
-    graph = Page(section(html, "Mechanism graphs"))
+    graph = Page(section(html, "Graphs and evidence"))
     assert graph.anchor("../../structures/appendage/archaeal_type_flagellum_filament.html")[1] == (
         "cellstructuremech:archaeal_type_flagellum_filament")
 

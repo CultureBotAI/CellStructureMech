@@ -48,8 +48,10 @@ footer strong{color:var(--ink)}
 
 code{font-size:.9em;background:var(--code);padding:0 .25em;border-radius:3px}
 
-table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem;font-size:.93rem;
+table{border-collapse:collapse;width:100%;overflow-wrap:normal;margin:.5rem 0 1rem;font-size:.93rem;
       background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table code{white-space:nowrap}
+table .web-address{white-space:normal;overflow-wrap:anywhere}
 th,td{text-align:left;vertical-align:top;padding:.4rem .6rem;border-bottom:1px solid var(--line)}
 th{background:var(--pastel-a);font-weight:700}
 tbody tr:hover{background:rgba(82,87,201,.06)}
@@ -154,7 +156,8 @@ figure.hero figcaption{font-size:.85rem;color:var(--muted);margin-top:.3rem}
 .record-filters :focus-visible, .record-table-scroll:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .record-table-scroll, .table-scroll { max-width: 100%; overflow-x: auto; }
 .record-table-scroll table { min-width: 42rem; }
-.record-definition { margin: .35rem 0 0; font-size: .9rem; max-width: 48rem; overflow-wrap: anywhere; }
+.graph-evidence th { white-space: nowrap; }
+.record-definition { margin: .35rem 0 0; font-size: .9rem; max-width: 48rem; }
 
 /* Keep complete source paths readable without widening the record page. */
 .source code { overflow-wrap: anywhere; }
@@ -226,3 +229,23 @@ main.wide { max-width: 1320px; }
 .map-table .table-scroll { max-height: 26rem; overflow-y: auto; }
 .map-table table { min-width: 36rem; }
 .map-table caption { text-align: left; padding: .4rem .6rem; color: var(--muted); font-size: .85rem; }
+
+/* A pending smooth page scroll can carry keyboard focus past the diagram on reverse Tab. */
+html:has(.mechanism-diagram:focus-within, .graph-evidence:focus-within) { scroll-behavior: auto; }
+
+/* Keep labels at reading size on phones. Only the diagram scrolls. */
+.mechanism-diagram { margin: 1rem 0; }
+.mechanism-diagram > div {
+  width: fit-content; max-width: 100%; overflow: auto; max-height: 70vh; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--card);
+}
+.mechanism-diagram input:checked ~ div { max-height: none; }
+.mechanism-diagram input:checked ~ div svg { max-width: 100%; height: auto; }
+.mechanism-svg { display: block; font: 13px ui-monospace, monospace; fill: var(--ink); }
+.mechanism-svg .graph-node rect { fill: var(--card); stroke: var(--accent); }
+.mechanism-svg .node-type { font-size: 10px; fill: var(--muted); }
+.mechanism-svg .graph-edge text { font-size: 12px; scroll-margin: .5rem; }
+.mechanism-svg .graph-edge path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.mechanism-svg marker path { fill: var(--muted); }
+.mechanism-svg .graph-edge:is(:focus-within, :hover) path,
+.mechanism-svg .graph-node:is(:focus, :hover) rect { stroke: var(--accent); stroke-width: 3; }

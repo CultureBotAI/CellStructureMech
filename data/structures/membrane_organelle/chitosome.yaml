@@ -53,19 +53,26 @@ curation_history:
   action: UPDATED_CAUSAL_GRAPHS
   changes: Connected isolated causal node(s) with 1 source-backed edge(s).
   llm_assisted: true
+- timestamp: '2027-01-01T23:46:38Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2656 Added GO:0030661 as a structural part and grounded the membrane
+    node. Kept its lipids separate and left the fungal cargo question open.'
+  llm_assisted: true
 parent_structures:
 - GO:0031410
 components:
 - component_id: chitosome_membrane
-  label: chitosome membrane
+  label: chitosome membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
   essentiality: ESSENTIAL
   grounding_status: REVIEWED_LABEL_ONLY
   grounding_notes: No exact GO cellular-component term for the membrane of a chitosome
-    was found during this pass.
-  role: Lipid-bilayer boundary of the intracellular chitosome microvesicle that carries
-    latent fungal chitin synthase.
+    was found during this pass. The earlier search is superseded. GO:0030661 identifies
+    the membrane as a structure. The lipid constituents remain unspecified.
+  role: Lipids form the bilayer boundary of the intracellular chitosome microvesicle
+    that carries latent fungal chitin synthase.
   evidence:
   - reference: GO:0045009
     notes: GO:0045009 defines the chitosome as an intracellular membrane-bounded fungal
@@ -210,7 +217,7 @@ causal_graphs:
   - node_id: chitosome_membrane
     label: chitosome membrane
     node_type: STRUCTURE
-    component_ref: chitosome_membrane
+    grounding: GO:0030661
   - node_id: chitosome
     label: chitosome
     node_type: ORGANELLE
@@ -242,6 +249,9 @@ causal_graphs:
     - reference: DOI:10.1073/pnas.85.22.8516
       notes: Leal-Morales et al. 1988 resolved Saccharomyces chitosomes as low-density
         microvesicles distinct from plasma membrane vesicles.
+    - reference: GO:0030661
+      notes: The chitosome membrane is the bilayer that surrounds a chitosome. GO
+        records it as part of GO:0045009.
   - subject: fungal_chitin_synthases
     predicate: are stored in
     object: chitosome
@@ -296,9 +306,8 @@ causal_graphs:
       notes: Chitosome microvesicles mobilize chitin synthase to the plasma membrane.
 discussions:
 - discussion_id: ground_chitosome_components
-  prompt: Resolve exact source-neutral identifiers for the fungal chitin synthase
-    cargo class and for any chitosome-specific membrane term before grounding these
-    reviewed labels.
+  prompt: Which source-neutral identifier, if any, covers the fungal chitin synthase
+    cargo class?
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -306,7 +315,9 @@ discussions:
   - components#fungal_chitin_synthases
   rationale: GO provides an exact whole-chitosome term but no exact chitosome-membrane
     child term, and the chitosome literature spans several chitin synthase isoenzymes
-    rather than one curated universal cargo family.
+    rather than one curated universal cargo family. The original membrane assessment
+    is superseded. QuickGO confirms that GO:0030661 is the chitosome membrane and
+    is part of GO:0045009.
   evidence:
   - reference: GO:0045009
     notes: GO:0045009 identifies the whole fungal chitosome.
@@ -314,8 +325,12 @@ discussions:
     notes: Bartnicki-Garcia 2006 highlights chitosome ontogeny and the relationship
       of reported chitin synthetase genes to chitosome structure/function as unresolved
       work.
+  - reference: GO:0030661
+    notes: QuickGO lists the chitosome membrane as a part of the chitosome.
   posed_by: codex
   posed_date: '2026-09-23'
+  notes: The membrane is identified by GO:0030661. The scope of the fungal chitin
+    synthase cargo class remains open.
 - discussion_id: chitin_product_boundary
   prompt: Keep chitin microfibrils as the synthesis product, not as resident chitosome
     components.
@@ -356,3 +371,5 @@ related_records:
     notes: Ziman et al. 1998 show Chs6p-dependent transport of Chs3p from the chitosome
       to the plasma membrane in S. cerevisiae. Abstract read through Europe PMC on
       2026-10-05.
+has_part:
+- GO:0030661
