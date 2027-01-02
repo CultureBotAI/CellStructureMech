@@ -26,6 +26,11 @@ curation_history:
   changes: 'Softened AP-4 cargo-sorting wording to match the Hirst et al. 1999 discovery
     evidence; addresses PR #1100 review issue #1101.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2849 Added exact component identifiers for AP-4 epsilon subunit (InterPro:IPR017109).'
+  llm_assisted: true
 parent_structures:
 - GO:0030119
 components:
@@ -52,9 +57,10 @@ components:
   - reference: GO:0030124
     notes: GO:0030124 defines the AP-4 adaptor complex as consisting of beta4, epsilon,
       mu4 and sigma4 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-4 epsilon subunit is a subtype-specific AP-4 subunit class;
-    no exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR017109
+    notes: InterPro family “Adaptor protein complex AP-4, epsilon subunit” identifies
+      this component.
+  grounding: InterPro:IPR017109
 - component_id: ap4_mu4_subunit
   label: AP-4 mu4 subunit
   component_type: PROTEIN
@@ -100,6 +106,9 @@ evidence:
 - reference: DOI:10.1091/mbc.10.8.2787
   notes: Hirst, Bright, Rous and Robinson 1999, Characterization of a Fourth Adaptor-related
     Protein Complex, Molecular Biology of the Cell.
+- reference: InterPro:IPR017109
+  notes: InterPro family “Adaptor protein complex AP-4, epsilon subunit” identifies
+    this component.
 causal_graphs:
 - graph_id: ap4_adaptor_complex_topology
   title: Beta4, epsilon, mu4 and sigma4 subunits form AP-4
@@ -118,6 +127,7 @@ causal_graphs:
     label: AP-4 epsilon subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap4_epsilon_subunit
+    grounding: InterPro:IPR017109
   - node_id: ap4_mu4_subunit
     label: AP-4 mu4 subunit
     node_type: GENE_OR_PROTEIN
@@ -205,13 +215,12 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_ap4_subunit_groundings
-  prompt: Resolve exact source-neutral groundings for the AP-4 beta4, epsilon, mu4
-    and sigma4 subunit classes.
+  prompt: Find exact identifiers for AP-4 beta4 subunit, AP-4 mu4 subunit, and AP-4
+    sigma4 subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#ap4_beta4_subunit
-  - components#ap4_epsilon_subunit
   - components#ap4_mu4_subunit
   - components#ap4_sigma4_subunit
   rationale: GO gives the exact AP-4 complex identity and names its subunit classes,
@@ -220,5 +229,8 @@ discussions:
   evidence:
   - reference: GO:0030124
     notes: GO definition for AP-4-specific subunit classes.
+  - reference: InterPro:IPR017109
+    notes: InterPro family “Adaptor protein complex AP-4, epsilon subunit” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-16'

@@ -39,6 +39,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2943 Added exact component identifiers for DnaA replication initiation
+    protein (InterPro:IPR001957), oriC (SO:0000953).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DnaA-DNA complex
   synonym_type: BROAD_SYNONYM
@@ -53,10 +59,6 @@ components:
   gene_symbols:
   - dnaA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaA is represented as the initiator protein constituent named
-    by GO:1990101; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Initiator protein bound to high-affinity recognition sites in oriC.
   evidence:
   - reference: GO:1990101
@@ -65,6 +67,9 @@ components:
   - reference: PMID:19833870
     notes: Miller et al. 2009 analyzed DnaA binding to high- and lower-affinity sites
       in the E. coli oriC origin.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P03004
     protein_label: Chromosomal replication initiator protein DnaA
@@ -93,15 +98,12 @@ components:
         of a distinct region of the protein into the lipid bilayer.’, J Biol Chem.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cell inner membrane'
         localisation of P03004.
+  grounding: InterPro:IPR001957
 - component_id: oric_origin_dna
-  label: oriC origin DNA
+  label: oriC
   component_type: DNA
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: oriC is the bacterial chromosomal origin sequence scaffold bound
-    by DnaA in GO:1990101; no exact source-neutral SO sequence-feature CURIE was curated
-    in this pass.
   role: Unique chromosomal replication-origin DNA carrying the high-affinity DnaA
     recognition sites.
   evidence:
@@ -111,6 +113,10 @@ components:
   - reference: PMID:19833870
     notes: Miller et al. 2009 mutated E. coli high-affinity DnaA recognition sites
       in oriC and assayed DnaA binding at that origin.
+  - reference: SO:0000953
+    notes: SO sequence feature “oriC” identifies this component. This class denotes
+      the bacterial chromosome replication origin.
+  grounding: SO:0000953
 taxonomic_distribution:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -160,6 +166,12 @@ evidence:
 - reference: DOI:10.1073/pnas.0909472106
   notes: DOI for Miller et al. 2009, 'Bacterial origin recognition complexes direct
     assembly of higher-order DnaA oligomeric structures', as reported by PubMed.
+- reference: InterPro:IPR001957
+  notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+    this component.
+- reference: SO:0000953
+  notes: SO sequence feature “oriC” identifies this component. This class denotes
+    the bacterial chromosome replication origin.
 causal_graphs:
 - graph_id: dnaa_oric_initiation
   title: DnaA-oriC seeds initiation
@@ -175,10 +187,12 @@ causal_graphs:
     label: DnaA replication initiation protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnaa_initiator
+    grounding: InterPro:IPR001957
   - node_id: oric_origin_dna
-    label: oriC origin DNA
+    label: oriC
     node_type: GENETIC_ELEMENT
     component_ref: oric_origin_dna
+    grounding: SO:0000953
   - node_id: dnaa_oric_complex
     label: DnaA-oriC complex
     node_type: STRUCTURE
@@ -219,10 +233,10 @@ causal_graphs:
       notes: GO:0006270 is the DNA replication initiation process term.
 discussions:
 - discussion_id: resolve_dnaa_oric_component_groundings
-  prompt: Resolve exact source-neutral DnaA and oriC origin DNA groundings for the
-    DnaA-oriC complex.
+  prompt: Verified the exact identifiers for DnaA replication initiation protein,
+    oriC.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnaa_initiator
   - components#oric_origin_dna
@@ -233,8 +247,16 @@ discussions:
   evidence:
   - reference: GO:1990101
     notes: GO:1990101 names DnaA and oriC DNA as the scoped complex constituents.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
+  - reference: SO:0000953
+    notes: SO sequence feature “oriC” identifies this component. This class denotes
+      the bacterial chromosome replication origin.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR001957, SO:0000953.
 - discussion_id: exclude_later_initiation_factors
   prompt: Leave DiaA and DnaB-DnaC out of the scoped GO:1990101 DnaA-oriC complex.
   kind: INTERPRETATION

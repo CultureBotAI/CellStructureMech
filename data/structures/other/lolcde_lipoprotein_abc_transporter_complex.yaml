@@ -35,6 +35,14 @@ curation_history:
     with verified Escherichia coli K-12 Swiss-Prot accessions UniProtKB:P69776 (lpp)
     and UniProtKB:P0A912 (pal) assayed in Yakushi et al. 2000 (PMID:10783239).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:38Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3039 Added exact component identifiers for Lipoprotein-releasing system
+    transmembrane protein LolC (NCBIfam:NF008076), Lipoprotein-releasing system ATP-binding
+    protein LolD (InterPro:IPR011924), Lipoprotein-releasing system transmembrane
+    protein LolE (NCBIfam:NF008357).'
+  llm_assisted: true
 synonyms:
 - synonym_text: LolCDE complex
   synonym_type: EXACT_SYNONYM
@@ -49,10 +57,6 @@ components:
   gene_symbols:
   - lolC
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt entry is exact, but the available
-    InterPro cross-references are shared LolC/LolE families or broader membrane-transporter
-    entries rather than an exact LolC source-neutral family.
   role: Inner-membrane transmembrane subunit that recognizes mature outer-membrane
     lipoproteins with LolE on the periplasmic side of the membrane.
   stoichiometry: 1 copy in the E. coli K-12 Complex Portal CPX-4262 entry
@@ -78,6 +82,10 @@ components:
   - reference: PDB:7MDY
     notes: RCSB PDB:7MDY is an E. coli LolCDE nucleotide-bound electron-microscopy
       structure.
+  - reference: NCBIfam:NF008076
+    notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit
+      LolC” identifies this component.
+  grounding: NCBIfam:NF008076
 - component_id: lold_atp_binding_subunit
   label: Lipoprotein-releasing system ATP-binding protein LolD
   component_type: PROTEIN
@@ -85,10 +93,6 @@ components:
   gene_symbols:
   - lolD
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt entry is exact, but the available
-    InterPro cross-references are ABC-transporter nucleotide-binding domains or superfamilies
-    rather than an exact LolD source-neutral family.
   role: Cytoplasmic ATP-binding subunit that forms a two-copy nucleotide-binding dimer
     and drives lipoprotein release by ATP hydrolysis.
   stoichiometry: 2 copies in the E. coli K-12 Complex Portal CPX-4262 entry
@@ -114,6 +118,10 @@ components:
   - reference: PDB:7MDY
     notes: RCSB PDB:7MDY is an E. coli LolCDE nucleotide-bound electron-microscopy
       structure.
+  - reference: InterPro:IPR011924
+    notes: InterPro family “Lipoprotein releasing system, ATP-binding protein” identifies
+      this component.
+  grounding: InterPro:IPR011924
 - component_id: lole_transmembrane_subunit
   label: Lipoprotein-releasing system transmembrane protein LolE
   component_type: PROTEIN
@@ -121,10 +129,6 @@ components:
   gene_symbols:
   - lolE
   essentiality: ESSENTIAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The reviewed E. coli K-12 UniProt entry is exact, but the available
-    InterPro cross-references are shared LolC/LolE families or broader membrane-transporter
-    entries rather than an exact LolE source-neutral family.
   role: Inner-membrane transmembrane subunit that cooperates with LolC in periplasmic-side
     recognition and release of mature outer-membrane lipoproteins.
   stoichiometry: 1 copy in the E. coli K-12 Complex Portal CPX-4262 entry
@@ -150,6 +154,10 @@ components:
   - reference: PDB:7MDY
     notes: RCSB PDB:7MDY is an E. coli LolCDE nucleotide-bound electron-microscopy
       structure.
+  - reference: NCBIfam:NF008357
+    notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit
+      LolE” identifies this component.
+  grounding: NCBIfam:NF008357
 canonical_examples:
 - taxon_id: NCBITaxon:83333
   taxon_label: Escherichia coli K-12
@@ -210,6 +218,15 @@ evidence:
 - reference: DOI:10.1016/j.bbamem.2008.06.009
   notes: DOI for Moussatova et al. 2008, ATP-binding cassette transporters in Escherichia
     coli.
+- reference: NCBIfam:NF008076
+  notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit LolC”
+    identifies this component.
+- reference: InterPro:IPR011924
+  notes: InterPro family “Lipoprotein releasing system, ATP-binding protein” identifies
+    this component.
+- reference: NCBIfam:NF008357
+  notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit LolE”
+    identifies this component.
 causal_graphs:
 - graph_id: lolcde_lipoprotein_release
   title: LolCDE releases outer-membrane lipoproteins from the inner membrane
@@ -229,14 +246,17 @@ causal_graphs:
     label: Lipoprotein-releasing system transmembrane protein LolC
     node_type: GENE_OR_PROTEIN
     component_ref: lolc_transmembrane_subunit
+    grounding: NCBIfam:NF008076
   - node_id: lold
     label: Lipoprotein-releasing system ATP-binding protein LolD
     node_type: GENE_OR_PROTEIN
     component_ref: lold_atp_binding_subunit
+    grounding: InterPro:IPR011924
   - node_id: lole
     label: Lipoprotein-releasing system transmembrane protein LolE
     node_type: GENE_OR_PROTEIN
     component_ref: lole_transmembrane_subunit
+    grounding: NCBIfam:NF008357
   - node_id: lipoprotein_release
     label: lipoprotein releasing activity
     node_type: MOLECULAR_FUNCTION
@@ -367,10 +387,11 @@ causal_graphs:
         by LolCDE release.
 discussions:
 - discussion_id: resolve_lolcde_component_family_groundings
-  prompt: Resolve exact source-neutral protein-family groundings for LolC, LolD, and
-    LolE before replacing their reviewed-label-only component rows.
+  prompt: Verified the exact identifiers for Lipoprotein-releasing system transmembrane
+    protein LolC, Lipoprotein-releasing system ATP-binding protein LolD, Lipoprotein-releasing
+    system transmembrane protein LolE.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#lolc_transmembrane_subunit
   - components#lold_atp_binding_subunit
@@ -382,8 +403,20 @@ discussions:
   evidence:
   - reference: ComplexPortal:CPX-4262
     notes: CPX-4262 curates the E. coli K-12 LolC, LolD, and LolE participants.
+  - reference: NCBIfam:NF008076
+    notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit
+      LolC” identifies this component.
+  - reference: InterPro:IPR011924
+    notes: InterPro family “Lipoprotein releasing system, ATP-binding protein” identifies
+      this component.
+  - reference: NCBIfam:NF008357
+    notes: NCBIfam family “lipoprotein-releasing ABC transporter permease subunit
+      LolE” identifies this component.
   posed_by: codex
   posed_date: '2026-10-02'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers NCBIfam:NF008076, InterPro:IPR011924,
+    NCBIfam:NF008357.
 complex_compositions:
 - composition_id: complex_portal_cpx_4262
   source: COMPLEX_PORTAL

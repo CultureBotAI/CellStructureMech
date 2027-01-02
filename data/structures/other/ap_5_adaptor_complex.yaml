@@ -35,6 +35,13 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2857 Added exact component identifiers for AP-5 beta5 subunit (InterPro:IPR038741),
+    AP-5 zeta subunit (InterPro:IPR028222), AP-5 mu5 subunit (InterPro:IPR039591),
+    AP-5 sigma5 subunit (InterPro:IPR029392).'
+  llm_assisted: true
 parent_structures:
 - GO:0030119
 synonyms:
@@ -52,9 +59,8 @@ components:
   - reference: GO:0044599
     notes: GO:0044599 defines human AP-5 as consisting of beta5, zeta, mu5 and sigma5
       subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-5 beta5 subunit is a subtype-specific AP-5 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR038741
+    notes: InterPro family “AP-5 complex subunit beta-1” identifies this component.
   gene_symbols:
   - AP5B1
   protein_examples:
@@ -74,6 +80,7 @@ components:
         for gene AP5B1 in Homo sapiens. Establishes the accession and gene identity
         only; the component's membership in this structure rests on the record's own
         sources.
+  grounding: InterPro:IPR038741
 - component_id: ap5_zeta_subunit
   label: AP-5 zeta subunit
   component_type: PROTEIN
@@ -84,9 +91,8 @@ components:
   - reference: GO:0044599
     notes: GO:0044599 defines human AP-5 as consisting of beta5, zeta, mu5 and sigma5
       subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-5 zeta subunit is a subtype-specific AP-5 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR028222
+    notes: InterPro family “AP-5 complex subunit zeta-1” identifies this component.
   gene_symbols:
   - AP5Z1
   protein_examples:
@@ -106,6 +112,7 @@ components:
         SPG48 as a novel gene associated with hereditary spastic paraplegia.’, PLoS
         Biol. ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm'
         localisation of O43299.
+  grounding: InterPro:IPR028222
 - component_id: ap5_mu5_subunit
   label: AP-5 mu5 subunit
   component_type: PROTEIN
@@ -116,9 +123,8 @@ components:
   - reference: GO:0044599
     notes: GO:0044599 defines human AP-5 as consisting of beta5, zeta, mu5 and sigma5
       subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-5 mu5 subunit is a subtype-specific AP-5 subunit class; no exact
-    source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR039591
+    notes: InterPro family “AP-5 complex subunit mu-1” identifies this component.
   gene_symbols:
   - AP5M1
   protein_examples:
@@ -137,6 +143,7 @@ components:
       notes: Hirst J et al. 2011, ‘The fifth adaptor protein complex.’, PLoS Biol.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm, cytosol'
         localisation of Q9H0R1.
+  grounding: InterPro:IPR039591
 - component_id: ap5_sigma5_subunit
   label: AP-5 sigma5 subunit
   component_type: PROTEIN
@@ -147,9 +154,8 @@ components:
   - reference: GO:0044599
     notes: GO:0044599 defines human AP-5 as consisting of beta5, zeta, mu5 and sigma5
       subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-5 sigma5 subunit is a subtype-specific AP-5 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR029392
+    notes: InterPro family “AP-5 complex subunit sigma-1” identifies this component.
   gene_symbols:
   - AP5S1
   protein_examples:
@@ -168,6 +174,7 @@ components:
       notes: Hirst J et al. 2011, ‘The fifth adaptor protein complex.’, PLoS Biol.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm, cytosol'
         localisation of Q9NUS5.
+  grounding: InterPro:IPR029392
 taxonomic_distribution:
 - taxon_id: NCBITaxon:9606
   taxon_label: Homo sapiens
@@ -200,6 +207,14 @@ evidence:
     complexes.
 - reference: DOI:10.1371/journal.pbio.1001170
   notes: Hirst et al. 2011, The Fifth Adaptor Protein Complex, PLoS Biology.
+- reference: InterPro:IPR038741
+  notes: InterPro family “AP-5 complex subunit beta-1” identifies this component.
+- reference: InterPro:IPR028222
+  notes: InterPro family “AP-5 complex subunit zeta-1” identifies this component.
+- reference: InterPro:IPR039591
+  notes: InterPro family “AP-5 complex subunit mu-1” identifies this component.
+- reference: InterPro:IPR029392
+  notes: InterPro family “AP-5 complex subunit sigma-1” identifies this component.
 causal_graphs:
 - graph_id: ap5_adaptor_complex_topology
   title: Beta5, zeta, mu5 and sigma5 subunits form AP-5
@@ -214,18 +229,22 @@ causal_graphs:
     label: AP-5 beta5 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap5_beta5_subunit
+    grounding: InterPro:IPR038741
   - node_id: ap5_zeta_subunit
     label: AP-5 zeta subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap5_zeta_subunit
+    grounding: InterPro:IPR028222
   - node_id: ap5_mu5_subunit
     label: AP-5 mu5 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap5_mu5_subunit
+    grounding: InterPro:IPR039591
   - node_id: ap5_sigma5_subunit
     label: AP-5 sigma5 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap5_sigma5_subunit
+    grounding: InterPro:IPR029392
   - node_id: ap5_adaptor_complex
     label: AP-5 adaptor complex
     node_type: STRUCTURE
@@ -304,10 +323,10 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_ap5_subunit_groundings
-  prompt: Resolve exact source-neutral groundings for the AP-5 beta5, zeta, mu5 and
-    sigma5 subunit classes.
+  prompt: Verified the exact identifiers for AP-5 beta5 subunit, AP-5 zeta subunit,
+    AP-5 mu5 subunit, AP-5 sigma5 subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#ap5_beta5_subunit
   - components#ap5_zeta_subunit
@@ -319,5 +338,16 @@ discussions:
   evidence:
   - reference: GO:0044599
     notes: GO definition for AP-5-specific subunit classes.
+  - reference: InterPro:IPR038741
+    notes: InterPro family “AP-5 complex subunit beta-1” identifies this component.
+  - reference: InterPro:IPR028222
+    notes: InterPro family “AP-5 complex subunit zeta-1” identifies this component.
+  - reference: InterPro:IPR039591
+    notes: InterPro family “AP-5 complex subunit mu-1” identifies this component.
+  - reference: InterPro:IPR029392
+    notes: InterPro family “AP-5 complex subunit sigma-1” identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR038741, InterPro:IPR028222,
+    InterPro:IPR039591, InterPro:IPR029392.

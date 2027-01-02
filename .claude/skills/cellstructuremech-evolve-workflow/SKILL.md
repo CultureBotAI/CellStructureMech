@@ -205,11 +205,15 @@ workflow and must be rechecked against current source before changing a binding:
 Verified local inspection: ddac0ed5452b06780be31666e6ea22e8623c1bd1. This records an inspected
 local revision, not a claim about the current published default branch.
 
-Run profile validation from the verified CLAW checkout, with its interpreter
-and current source on PYTHONPATH (do not assume a global console command exists):
+Set `CLAW_ROOT` to the verified CLAW checkout. From the CellStructureMech
+repository root, run profile validation with that checkout’s interpreter and source.
 
 ```bash
-PYTHONPATH="/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/culturebotai-claw/src" "/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/culturebotai-claw/.venv/bin/python" -m kg_microbe_workflows validate --profile "/Users/marcin/Documents/VIMSS/ontology/Mechs/CellStructureMech/workflow/mech-workflow.yaml" --parent "/Users/marcin/Documents/VIMSS/ontology/Mechs/CellStructureMech/workflow/parent/mech-cycle.yaml" --schema "/Users/marcin/Documents/VIMSS/ontology/Mechs/CellStructureMech/workflow/parent/workflow.yaml"
+: "${CLAW_ROOT:?Set CLAW_ROOT to the verified CLAW checkout}"
+PYTHONPATH="$CLAW_ROOT/src" "$CLAW_ROOT/.venv/bin/python" -m kg_microbe_workflows validate \
+  --profile workflow/mech-workflow.yaml \
+  --parent workflow/parent/mech-cycle.yaml \
+  --schema workflow/parent/workflow.yaml
 ```
 
 After deployment, use the installed reviewed CLAW source path recorded in the

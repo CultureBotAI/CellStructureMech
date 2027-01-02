@@ -46,11 +46,11 @@ evidence:
     as bibliographic corroboration for the GO definition xref.
 causal_graphs:
 - graph_id: transverse_flagellum_mechanism
-  title: Transverse flagellum assembly and functional mechanism
-  description: Directed causal graph linking constituent components and compartmental
-    context of transverse flagellum (GO:0097608) to its biological functions.
-  graph_kind: ASSEMBLY
-  scope_status: MECHANISTIC
+  title: Transverse flagellum and cingulum in dinoflagellates
+  description: In dinoflagellates the transverse flagellum often lies in the cingulum,
+    a groove around the cell.
+  graph_kind: FUNCTION
+  scope_status: NONMECHANISTIC
   nodes:
   - node_id: transverse_flagellum
     label: transverse flagellum
@@ -61,19 +61,21 @@ causal_graphs:
     label: dinoflagellate cingulum
     node_type: STRUCTURE
     grounding: GO:0097611
-    description: Equatorial transverse cell surface furrow of dinoflagellates that
-      houses the ribbon-like transverse flagellum.
+    description: Cell surface furrow that wraps around a dinoflagellate cell.
   edges:
   - subject: transverse_flagellum
-    predicate: lies within
+    predicate: often lies within
     object: dinoflagellate_cingulum
-    description: The dinoflagellate transverse flagellum encircles the cell inside
-      the equatorial cingulum furrow to impart rotational propulsion.
+    description: The transverse flagellum often lies in the cingulum, a groove around
+      the cell.
     evidence:
-    - reference: PMID:7002229
-      notes: PubMed record for Taylor 1980, the subscription Biosystems dinoflagellate-evolution
-        review cited by GO:0097611; EuropePMC reported no PMC, open-access, full-text,
-        or PDF route in this pass.
+    - reference: GO:0097608
+      notes: The transverse flagellum is often contained in the cingulum.
+    - reference: GO:0097611
+      notes: The cingulum is the furrow around the cell in which the transverse flagellum
+        can lie.
+  scope_notes: The single spatial link describes conditional occupancy of the groove.
+    It gives no assembly sequence.
 curation_history:
 - timestamp: '2026-10-19T05:27:40Z'
   curator: claude-opus-4-7
@@ -81,4 +83,16 @@ curation_history:
   changes: Initial curation of transverse flagellum (GO:0097608) in category APPENDAGE
     with verified GO hierarchy, compartmental context, causal mechanism graph, and
     literature evidence.
+  llm_assisted: true
+- timestamp: '2027-01-01T23:21:43Z'
+  curator: codex
+  action: CURATED_CAUSAL_GRAPH
+  changes: Classified the single location edge as NONMECHANISTIC functional context
+    and revised the graph title, description and scope note. Preserved all nodes and
+    edges in transverse_flagellum_mechanism (#2563).
+  llm_assisted: true
+- timestamp: '2027-01-01T23:59:18Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2563 Cite GO directly for conditional occupancy of the cingulum.'
   llm_assisted: true

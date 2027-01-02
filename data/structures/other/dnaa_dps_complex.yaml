@@ -27,6 +27,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2935 Added exact component identifiers for DnaA replication initiation
+    protein (InterPro:IPR001957), Dps DNA-binding protein (InterPro:IPR002177).'
+  llm_assisted: true
 parent_structures:
 - GO:1990078
 components:
@@ -37,10 +43,6 @@ components:
   gene_symbols:
   - dnaA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaA is represented as the initiator constituent named by GO:1990084;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: Replication initiator constituent bound by Dps in the DnaA-Dps complex.
   evidence:
   - reference: GO:1990084
@@ -49,6 +51,9 @@ components:
   - reference: PMID:18284581
     notes: Chodavarapu et al. 2008 reported that E. coli Dps specifically interacts
       with DnaA protein.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P03004
     protein_label: Chromosomal replication initiator protein DnaA
@@ -77,6 +82,7 @@ components:
         of a distinct region of the protein into the lipid bilayer.’, J Biol Chem.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cell inner membrane'
         localisation of P03004.
+  grounding: InterPro:IPR001957
 - component_id: dps_protein
   label: Dps DNA-binding protein
   component_type: PROTEIN
@@ -84,10 +90,6 @@ components:
   gene_symbols:
   - dps
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dps is represented as the DNA-binding constituent named by GO:1990084;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: Oxidative-stress-induced DNA-binding protein that interacts with DnaA and
     impedes replication initiation.
   evidence:
@@ -97,6 +99,8 @@ components:
   - reference: PMID:18284581
     notes: Chodavarapu et al. 2008 studied E. coli Dps interaction with DnaA in replication
       initiation control.
+  - reference: InterPro:IPR002177
+    notes: InterPro family “DNA-binding protein Dps” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P0ABT2
     protein_label: DNA protection during starvation protein
@@ -114,6 +118,7 @@ components:
         for gene dps in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR002177
 taxonomic_distribution:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -164,6 +169,11 @@ evidence:
 - reference: DOI:10.1111/j.1365-2958.2008.06127.x
   notes: 'DOI for Chodavarapu et al. 2008, ''Escherichia coli Dps interacts with DnaA
     protein to impede initiation: a model of adaptive mutation'', as reported by PubMed.'
+- reference: InterPro:IPR001957
+  notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+    this component.
+- reference: InterPro:IPR002177
+  notes: InterPro family “DNA-binding protein Dps” identifies this component.
 causal_graphs:
 - graph_id: dnaa_dps_inhibition
   title: Dps inhibits DnaA initiation activity
@@ -179,10 +189,12 @@ causal_graphs:
     label: DnaA replication initiation protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnaa_initiator
+    grounding: InterPro:IPR001957
   - node_id: dps_protein
     label: Dps DNA-binding protein
     node_type: GENE_OR_PROTEIN
     component_ref: dps_protein
+    grounding: InterPro:IPR002177
   - node_id: dnaa_dps_complex
     label: DnaA-Dps complex
     node_type: STRUCTURE
@@ -224,10 +236,10 @@ causal_graphs:
         by interfering with origin strand opening.
 discussions:
 - discussion_id: resolve_dnaa_dps_component_groundings
-  prompt: Resolve exact source-neutral DnaA and Dps family groundings for the DnaA-Dps
-    complex.
+  prompt: Verified the exact identifiers for DnaA replication initiation protein,
+    Dps DNA-binding protein.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnaa_initiator
   - components#dps_protein
@@ -237,8 +249,15 @@ discussions:
   evidence:
   - reference: GO:1990084
     notes: GO:1990084 defines the DnaA-Dps complex around DnaA and Dps constituents.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
+  - reference: InterPro:IPR002177
+    notes: InterPro family “DNA-binding protein Dps” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR001957, InterPro:IPR002177.
 - discussion_id: distinguish_dps_and_rida_complexes
   prompt: Keep the DnaA-Dps complex distinct from DnaA/Hda RIDA complexes.
   kind: INTERPRETATION

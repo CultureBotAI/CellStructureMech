@@ -32,6 +32,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2864 Added exact component identifiers for DnaA replication initiation
+    protein (InterPro:IPR001957).'
+  llm_assisted: true
 synonyms:
 - synonym_text: bacterial pre-RC
   synonym_type: EXACT_SYNONYM
@@ -46,10 +52,6 @@ components:
   gene_symbols:
   - dnaA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaA is represented as the bacterial initiator constituent that
-    assembles on oriC during pre-RC formation; exact source-neutral InterPro, Pfam,
-    NCBIfam or UniProt family boundaries were not curated in this pass.
   role: Replication initiator that occupies oriC recognition sites during bacterial
     pre-RC assembly.
   evidence:
@@ -59,6 +61,9 @@ components:
   - reference: PMID:19833870
     notes: Miller et al. 2009 analyzed how E. coli DnaA bound at high-affinity oriC
       sites assists loading of additional DnaA during pre-RC assembly.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P03004
     protein_label: Chromosomal replication initiator protein DnaA
@@ -87,6 +92,7 @@ components:
         of a distinct region of the protein into the lipid bilayer.’, J Biol Chem.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cell inner membrane'
         localisation of P03004.
+  grounding: InterPro:IPR001957
 - component_id: oric_origin_dna
   label: oriC origin DNA
   component_type: DNA
@@ -158,6 +164,9 @@ evidence:
 - reference: DOI:10.1016/j.mib.2010.10.001
   notes: 'DOI for Leonard and Grimwade 2010, ''Regulating DnaA complex assembly: it
     is time to fill the gaps'', as reported by PubMed.'
+- reference: InterPro:IPR001957
+  notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+    this component.
 causal_graphs:
 - graph_id: bacterial_prerc_assembly
   title: DnaA and oriC form the bacterial pre-RC
@@ -173,6 +182,7 @@ causal_graphs:
     label: DnaA replication initiation protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnaa_initiator
+    grounding: InterPro:IPR001957
   - node_id: oric_origin_dna
     label: oriC origin DNA
     node_type: GENETIC_ELEMENT
@@ -218,12 +228,10 @@ causal_graphs:
       notes: GO:0006270 is the DNA replication initiation process term.
 discussions:
 - discussion_id: resolve_bacterial_prerc_component_groundings
-  prompt: Resolve exact source-neutral DnaA and oriC origin DNA groundings for the
-    bacterial pre-replicative complex.
+  prompt: Find an exact identifier for oriC origin DNA.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#dnaa_initiator
   - components#oric_origin_dna
   rationale: GO:0036389 defines the bacterial pre-RC as a protein-DNA complex at oriC,
     and GO:1990101 identifies DnaA-oriC binding as the first step in bacterial pre-RC
@@ -235,6 +243,9 @@ discussions:
   - reference: GO:1990101
     notes: GO:1990101 defines DnaA-oriC binding as the first step in bacterial pre-RC
       assembly.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-10-01'
 - discussion_id: distinguish_prerc_substates

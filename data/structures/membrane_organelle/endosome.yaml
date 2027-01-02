@@ -55,18 +55,23 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0010008) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
 has_part:
 - GO:0010008
 - GO:0031904
 components:
 - component_id: endosome_membrane
-  label: endosome membrane
+  label: endosome membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0010008
   essentiality: ESSENTIAL
-  role: Lipid bilayer that encloses the endosome lumen and carries sorting machinery
-    and membrane cargo.
+  role: Lipid constituent of the membrane enclosing the endosome lumen.
   evidence:
   - reference: GO:0010008
     notes: GO:0010008 defines the endosome membrane as the lipid bilayer surrounding
@@ -74,6 +79,9 @@ components:
   - reference: DOI:10.1083/jcb.200302136
     notes: Katzmann et al. 2003 localized yeast Vps27 and ESCRT-I recruitment to endosomal
       membranes during MVB sorting.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0010008 identifies the endosome membrane. The evidence describes
+    the membrane lipids collectively and does not establish a specific chemical identity.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -153,7 +161,6 @@ causal_graphs:
     label: endosome membrane
     node_type: STRUCTURE
     grounding: GO:0010008
-    component_ref: endosome_membrane
   - node_id: endosome_lumen
     label: endosome lumen
     node_type: CELLULAR_LOCALIZATION

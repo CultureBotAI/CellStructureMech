@@ -35,6 +35,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2883 Added exact component identifiers for CPSF-100 (InterPro:IPR027075).'
+  llm_assisted: true
 parent_structures:
 - GO:0016604
 part_of:
@@ -90,10 +95,6 @@ components:
   gene_symbols:
   - CPSF2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: CPSF-100 is curated as the cleavage and polyadenylation specificity
-    factor subunit enriched in cleavage bodies; no exact reviewed source-neutral InterPro,
-    Pfam or NCBIfam accession was assigned in this first record.
   role: mRNA 3'-end cleavage/polyadenylation factor that marks cleavage bodies with
     CstF-64 and can persist in these foci into G2 phase.
   evidence:
@@ -103,6 +104,9 @@ components:
   - reference: DOI:10.1091/mbc.e05-08-0768
     notes: Li et al. 2006 followed CPSF-100-positive cleavage bodies in synchronized
       HeLa cells and their relationship to DDX1 bodies and Cajal bodies.
+  - reference: InterPro:IPR027075
+    notes: InterPro family “Cleavage and polyadenylation specificity factor subunit
+      2” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q9P2I0
     protein_label: Cleavage and polyadenylation specificity factor subunit 2
@@ -120,6 +124,7 @@ components:
         for gene CPSF2 in Homo sapiens. Establishes the accession and gene identity
         only; the component's membership in this structure rests on the record's own
         sources.
+  grounding: InterPro:IPR027075
 taxonomic_distribution:
 - taxon_id: NCBITaxon:9606
   taxon_label: Homo sapiens
@@ -175,6 +180,9 @@ evidence:
 - reference: DOI:10.1091/mbc.12.10.3046
   notes: Bleoo et al. 2001 connected human DDX1 with CstF in pre-mRNA 3'-end processing,
     informing the open DDX1 boundary question for cleavage-body curation.
+- reference: InterPro:IPR027075
+  notes: InterPro family “Cleavage and polyadenylation specificity factor subunit
+    2” identifies this component.
 causal_graphs:
 - graph_id: cstf_cpsf_cleavage_body_positioning
   title: CstF/CPSF concentrate in dynamic cleavage bodies
@@ -195,6 +203,7 @@ causal_graphs:
     label: CPSF-100
     node_type: GENE_OR_PROTEIN
     component_ref: cpsf100
+    grounding: InterPro:IPR027075
   - node_id: cleavage_body
     label: cleavage body
     node_type: STRUCTURE
@@ -256,13 +265,12 @@ causal_graphs:
         pre-mRNA 3'-end cleavage and polyadenylation.
 discussions:
 - discussion_id: resolve_cleavage_body_component_boundaries
-  prompt: Resolve exact source-neutral protein families and additional resident versus
-    neighboring factors of cleavage bodies.
+  prompt: Find an exact family for CstF-64 and distinguish additional resident factors
+    from neighboring factors.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#cstf64
-  - components#cpsf100
   - causal_graphs#cstf_cpsf_cleavage_body_positioning
   rationale: This first GO:0071920 record captures the repeatedly imaged CstF-64 and
     CPSF-100 cleavage-factor markers while leaving exact family groundings and the
@@ -272,5 +280,8 @@ discussions:
   - reference: GO:0071920
   - reference: DOI:10.1091/mbc.e05-08-0768
   - reference: DOI:10.1091/mbc.12.10.3046
+  - reference: InterPro:IPR027075
+    notes: InterPro family “Cleavage and polyadenylation specificity factor subunit
+      2” identifies this component.
   posed_by: codex
   posed_date: '2026-09-28'

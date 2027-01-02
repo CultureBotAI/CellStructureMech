@@ -27,6 +27,12 @@ curation_history:
   changes: 'Resolved issue #209 by changing metabolosome from BROAD_SYNONYM to NARROW_SYNONYM
     because metabolosomes are the catabolic subset of bacterial microcompartments.'
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:47Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2824 Added exact component identifiers for BMC-P vertex shell proteins
+    (InterPro:IPR004992).'
+  llm_assisted: true
 synonyms:
 - synonym_text: BMC
   synonym_type: EXACT_SYNONYM
@@ -78,10 +84,6 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: CONDITIONAL
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The BMV/Pfam03319 family covers BMC vertex proteins across carboxysomes
-    and metabolosomes but does not by itself denote a single lineage-neutral assembled
-    vertex component.
   role: Pentameric shell proteins that cap polyhedral vertices and help close the
     proteinaceous organelle shell.
   evidence:
@@ -91,6 +93,12 @@ components:
   - reference: DOI:10.1126/science.aan3289
     notes: Sutter et al. 2017 extracted the BMC-P vertex protein structure from the
       intact Haliangium ochraceum shell.
+  - reference: InterPro:IPR004992
+    notes: InterPro family “Ethanolamine utilization protein EutN/carboxysome shell
+      vertex protein CcmL” identifies this component. This identifies the generic
+      BMC-P protein class. Vertex assembly and lineage-specific roles require separate
+      evidence.
+  grounding: InterPro:IPR004992
 - component_id: encapsulated_lumen_enzyme_cargo
   label: encapsulated lumen enzyme cargo
   component_type: PROTEIN
@@ -154,6 +162,10 @@ evidence:
 - reference: DOI:10.1016/j.str.2019.01.017
   notes: Greber BJ, Sutter M and Kerfeld CA 2019, The Plasticity of Molecular Interactions
     Governs Bacterial Microcompartment Shell Assembly, Structure.
+- reference: InterPro:IPR004992
+  notes: InterPro family “Ethanolamine utilization protein EutN/carboxysome shell
+    vertex protein CcmL” identifies this component. This identifies the generic BMC-P
+    protein class. Vertex assembly and lineage-specific roles require separate evidence.
 causal_graphs:
 - graph_id: protein_shell_encapsulation
   title: BMC shell proteins close a selectively permeable enzyme compartment
@@ -175,6 +187,7 @@ causal_graphs:
     label: BMC-P vertex shell proteins
     node_type: GENE_OR_PROTEIN
     component_ref: bmc_p_vertex_shell_proteins
+    grounding: InterPro:IPR004992
   - node_id: enzyme_cargo
     label: encapsulated lumen enzyme cargo
     node_type: GENE_OR_PROTEIN

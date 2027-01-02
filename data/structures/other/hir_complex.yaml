@@ -33,6 +33,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3017 Added exact component identifiers for Hir3 HIR subunit (InterPro:IPR033053).'
+  llm_assisted: true
 synonyms:
 - synonym_text: HIRA complex
   synonym_type: EXACT_SYNONYM
@@ -126,10 +131,6 @@ components:
   gene_symbols:
   - HIR3
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: GO:0000417 follows Saccharomyces cerevisiae Hir3p naming; no exact
-    source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for this HIR
-    complex subunit class was curated in this pass.
   role: Protein constituent of the budding-yeast HIR histone deposition complex.
   evidence:
   - reference: GO:0000417
@@ -137,6 +138,9 @@ components:
   - reference: DOI:10.1016/j.cub.2005.10.053
     notes: Green et al. 2005 reported that Hir1, Hir2, Hir3 and Hpc2 comprise the
       budding-yeast HIR complex.
+  - reference: InterPro:IPR033053
+    notes: InterPro family “Histone transcription regulator 3/CABIN1” identifies this
+      component.
   protein_examples:
   - uniprot_id: UniProtKB:P47171
     protein_label: Histone transcription regulator 3
@@ -159,6 +163,7 @@ components:
         roles for histone chaperones and a chromatin boundary regulator in histone
         gene repression.’, Mol Cell. ECO:0000269 experimental evidence cited by UniProt
         for the 'Chromosome' localisation of P47171.
+  grounding: InterPro:IPR033053
 - component_id: hpc2_hir_subunit
   label: Hpc2 HIR subunit
   component_type: PROTEIN
@@ -247,6 +252,9 @@ evidence:
 - reference: DOI:10.1007/s00412-006-0087-z
   notes: DOI for Mousson et al. 2007, 'The histone chaperone Asf1 at the crossroads
     of chromatin and DNA checkpoint pathways', verified through NCBI E-utilities.
+- reference: InterPro:IPR033053
+  notes: InterPro family “Histone transcription regulator 3/CABIN1” identifies this
+    component.
 causal_graphs:
 - graph_id: yeast_hir_nucleosome_assembly
   title: HIR carries yeast replication-independent histone deposition
@@ -271,6 +279,7 @@ causal_graphs:
     label: Hir3 HIR subunit
     node_type: GENE_OR_PROTEIN
     component_ref: hir3_hir_subunit
+    grounding: InterPro:IPR033053
   - node_id: hpc2_hir_subunit
     label: Hpc2 HIR subunit
     node_type: GENE_OR_PROTEIN
@@ -345,13 +354,12 @@ discussions:
   posed_date: '2026-09-26'
   resolved_date: '2026-09-26'
 - discussion_id: resolve_hir_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the HIR complex constituents.
+  prompt: Find separate exact families for Hir1, Hir2 and Hpc2.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#hir1_hir_subunit
   - components#hir2_hir_subunit
-  - components#hir3_hir_subunit
   - components#hpc2_hir_subunit
   rationale: GO:0000417 defines the Saccharomyces Hir1p, Hir2p, Hir3p and Hpc2p proteins
     as HIR complex constituents. Exact cross-eukaryotic InterPro, Pfam, NCBIfam or
@@ -360,5 +368,8 @@ discussions:
   evidence:
   - reference: GO:0000417
     notes: GO:0000417 defines the budding-yeast HIR complex subunits.
+  - reference: InterPro:IPR033053
+    notes: InterPro family “Histone transcription regulator 3/CABIN1” identifies this
+      component.
   posed_by: codex
   posed_date: '2026-09-26'

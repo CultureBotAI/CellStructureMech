@@ -35,6 +35,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T14:49:48Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2843 Added exact component identifiers for DNA polymerase alpha small
+    subunit (InterPro:IPR016722), DNA primase large subunit (InterPro:IPR016558).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DNA polymerase alpha:primase complex
   synonym_type: EXACT_SYNONYM
@@ -87,16 +93,14 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DNA polymerase alpha small subunit is modeled as a constituent
-    class of the eukaryotic alpha DNA polymerase:primase complex; no exact source-neutral
-    InterPro, Pfam, NCBIfam or UniProtKB family CURIE was curated in this pass.
   role: Small DNA polymerase alpha constituent class of the four-subunit complex.
   evidence:
   - reference: GO:0005658
     notes: GO:0005658 defines the alpha DNA polymerase:primase complex as a four-polypeptide
       complex comprising large and small DNA polymerase alpha subunits plus two primase
       subunits.
+  - reference: InterPro:IPR016722
+    notes: InterPro family “DNA polymerase alpha, subunit B” identifies this component.
   gene_symbols:
   - POL12
   protein_examples:
@@ -116,21 +120,21 @@ components:
         for gene POL12 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016722
 - component_id: dna_primase_large_subunit
   label: DNA primase large subunit
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DNA primase large subunit is modeled as a constituent class of
-    the eukaryotic alpha DNA polymerase:primase complex; no exact source-neutral InterPro,
-    Pfam, NCBIfam or UniProtKB family CURIE was curated in this pass.
   role: Large DNA primase constituent class of the four-subunit complex.
   evidence:
   - reference: GO:0005658
     notes: GO:0005658 defines the alpha DNA polymerase:primase complex as a four-polypeptide
       complex comprising large and small DNA polymerase alpha subunits plus two primase
       subunits.
+  - reference: InterPro:IPR016558
+    notes: InterPro family “DNA primase, large subunit, eukaryotic” identifies this
+      component.
   gene_symbols:
   - PRI2
   protein_examples:
@@ -150,6 +154,7 @@ components:
         for gene PRI2 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016558
 - component_id: dna_primase_small_subunit
   label: DNA primase small subunit
   component_type: PROTEIN
@@ -231,6 +236,11 @@ evidence:
 - reference: PMID:8621497
   notes: PubMed record for a Saccharomyces cerevisiae DNA polymerase alpha-primase
     B-subunit paper reporting four-subunit assembly.
+- reference: InterPro:IPR016722
+  notes: InterPro family “DNA polymerase alpha, subunit B” identifies this component.
+- reference: InterPro:IPR016558
+  notes: InterPro family “DNA primase, large subunit, eukaryotic” identifies this
+    component.
 causal_graphs:
 - graph_id: pol_alpha_primase_synthesizes_primers
   title: DNA polymerase alpha-primase synthesizes primers
@@ -250,10 +260,12 @@ causal_graphs:
     label: DNA polymerase alpha small subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dna_polymerase_alpha_small_subunit
+    grounding: InterPro:IPR016722
   - node_id: dna_primase_large_subunit
     label: DNA primase large subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dna_primase_large_subunit
+    grounding: InterPro:IPR016558
   - node_id: dna_primase_small_subunit
     label: DNA primase small subunit
     node_type: GENE_OR_PROTEIN
@@ -320,14 +332,12 @@ causal_graphs:
       notes: GO:0006269 defines DNA replication primer synthesis.
 discussions:
 - discussion_id: resolve_pol_alpha_primase_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the alpha DNA polymerase
-    and primase subunit classes.
+  prompt: Find exact identifiers for DNA polymerase alpha large subunit and DNA primase
+    small subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#dna_polymerase_alpha_large_subunit
-  - components#dna_polymerase_alpha_small_subunit
-  - components#dna_primase_large_subunit
   - components#dna_primase_small_subunit
   rationale: GO:0005658 exactly identifies the four-polypeptide alpha DNA polymerase:primase
     complex and names large and small DNA polymerase alpha subunits plus two primase
@@ -337,5 +347,10 @@ discussions:
   - reference: GO:0005658
     notes: GO:0005658 defines the complex as containing large and small DNA polymerase
       alpha subunits plus two primase subunits.
+  - reference: InterPro:IPR016722
+    notes: InterPro family “DNA polymerase alpha, subunit B” identifies this component.
+  - reference: InterPro:IPR016558
+    notes: InterPro family “DNA primase, large subunit, eukaryotic” identifies this
+      component.
   posed_by: codex
   posed_date: '2026-09-27'

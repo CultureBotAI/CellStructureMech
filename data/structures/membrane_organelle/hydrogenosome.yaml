@@ -39,6 +39,24 @@ curation_history:
   changes: Connected hydrogenosome_lumen to hydrogenosome and hydrogenosomal_fe_s_machinery
     to hydrogenosome_lumen.
   llm_assisted: true
+- timestamp: '2027-01-01T13:23:54Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2711 Corrected the title and credited all three authors of the 2022 review
+    by Tachezy, Makki and Hrdý.'
+  llm_assisted: true
+- timestamp: '2027-01-01T15:45:51Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2710 Separated the membrane lipids from the structural parts of the hydrogenosome
+    (GO:0046859). Removed the lipid references from the structure nodes.'
+  llm_assisted: true
+- timestamp: '2027-01-02T00:23:12Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2713 Limit the Sutak localization claim to TvIscS-2 and cite Schneider
+    separately for IscU in the hydrogenosomal fraction.'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -48,20 +66,22 @@ has_part:
 - GO:0046859
 components:
 - component_id: hydrogenosomal_membrane
-  label: hydrogenosomal membrane
+  label: hydrogenosomal membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0046859
   essentiality: ESSENTIAL
-  role: Double bounding membrane that encloses the hydrogenosome matrix and separates
-    ATP- and hydrogen-producing enzymes from the cytosol.
+  role: Lipid constituent of the double membrane enclosing the hydrogenosome matrix.
   evidence:
   - reference: PMID:4750424
     notes: Lindmark and Muller 1973 described a particulate hydrogen-producing organelle
       in Tritrichomonas foetus.
   - reference: DOI:10.1111/jeu.12922
-    notes: Tachezy 2022 reviews hydrogenosomes as mitochondrion-related organelles
+    notes: Tachezy et al. 2022 review hydrogenosomes as mitochondrion-related organelles
       of anaerobic eukaryotes.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0046859 identifies the whole hydrogenosomal membrane. The lipid
+    constituent is described collectively, without evidence for an exact chemical
+    identity.
 - component_id: pyruvate_metabolism_enzymes
   label: hydrogenosomal pyruvate metabolism and hydrogen-production enzymes
   component_type: PROTEIN
@@ -179,8 +199,8 @@ evidence:
     highly reduced relative to mitochondria, yet complex compared with mitosomes,
     International Journal for Parasitology.
 - reference: DOI:10.1111/jeu.12922
-  notes: 'Tachezy 2022, Hydrogenosomes and mitosomes: Mitochondria of anaerobic eukaryotes,
-    Journal of Eukaryotic Microbiology.'
+  notes: Tachezy J, Makki A and Hrdý I 2022, The hydrogenosome of Trichomonas vaginalis,
+    Journal of Eukaryotic Microbiology.
 causal_graphs:
 - graph_id: hydrogenosomal_pyruvate_to_atp_and_hydrogen
   title: Hydrogenosomal enzymes convert pyruvate into ATP and molecular hydrogen
@@ -194,7 +214,6 @@ causal_graphs:
     label: hydrogenosomal membrane
     node_type: STRUCTURE
     grounding: GO:0046859
-    component_ref: hydrogenosomal_membrane
   - node_id: hydrogenosome
     label: hydrogenosome
     node_type: ORGANELLE
@@ -234,7 +253,7 @@ causal_graphs:
     description: The hydrogenosomal membrane encloses the organelle matrix.
     evidence:
     - reference: DOI:10.1111/jeu.12922
-      notes: Tachezy 2022 reviews hydrogenosomes as membrane-bounded mitochondrion-related
+      notes: Tachezy et al. 2022 review hydrogenosomes as membrane-bounded mitochondrion-related
         organelles.
   - subject: hydrogenosomal_import_machinery
     predicate: imports
@@ -259,8 +278,8 @@ causal_graphs:
       in Trichomonas vaginalis hydrogenosomes.
     evidence:
     - reference: DOI:10.1073/pnas.0401319101
-      notes: Sutak et al. 2004 localized mitochondrial-type iron-sulfur assembly proteins
-        to hydrogenosomes.
+      notes: Sutak et al. (2004) showed that Trichomonas vaginalis hydrogenosomal
+        lysate supports iron-sulfur cluster reconstitution.
   - subject: pyruvate_metabolism_enzymes
     predicate: convert
     object: pyruvate
@@ -300,12 +319,18 @@ causal_graphs:
   - subject: hydrogenosomal_fe_s_machinery
     predicate: localizes to
     object: hydrogenosome_lumen
-    description: The mitochondrial-type IscS/IscU iron-sulfur cluster assembly machinery
-      resides in the hydrogenosome lumen where it matures [Fe-S] proteins.
+    description: The model places iron-sulfur cluster assembly in the hydrogenosome
+      lumen. The evidence places TvIscS-2 in hydrogenosomes and identifies IscU in
+      a hydrogenosomal fraction. It does not resolve the position of each protein
+      within the organelle.
     evidence:
     - reference: DOI:10.1073/pnas.0401319101
-      notes: Sutak et al. 2004 demonstrated that Trichomonas vaginalis hydrogenosomes
-        house the lumenal IscS/IscU iron-sulfur cluster assembly machinery.
+      notes: Sutak et al. (2004) detected TvIscS-2 in the hydrogenosomal fraction
+        and localized tagged TvIscS-2 to hydrogenosomes. They measured cluster assembly
+        in lysate. The IscU discussion draws on yeast and bacterial work.
+    - reference: DOI:10.1016/j.ijpara.2011.10.001
+      notes: Schneider et al. (2011) detected IscU in the Trichomonas vaginalis hydrogenosome
+        proteome. Fraction data alone cannot establish lumenal localization.
 discussions:
 - discussion_id: hydrogenosomal_import_grounding
   prompt: Resolve exact source-neutral groundings for hydrogenosomal protein-import

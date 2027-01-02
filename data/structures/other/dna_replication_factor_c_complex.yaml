@@ -34,6 +34,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2927 Added exact component identifiers for Rfc1 large subunit (InterPro:IPR012178).'
+  llm_assisted: true
 synonyms:
 - synonym_text: RFC complex
   synonym_type: EXACT_SYNONYM
@@ -53,10 +58,6 @@ components:
   gene_symbols:
   - RFC1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Rfc1 large subunit is modeled as a named budding-yeast RFC-complex
-    constituent; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family
-    CURIE was curated in this pass.
   role: Named Saccharomyces cerevisiae constituent of the five-subunit DNA replication
     factor C complex.
   evidence:
@@ -66,6 +67,8 @@ components:
   - reference: DOI:10.1128/MCB.15.9.4661
     notes: Cullmann et al. 1995 characterized the five Saccharomyces cerevisiae replication
       factor C genes.
+  - reference: InterPro:IPR012178
+    notes: InterPro family “Replication factor C subunit 1” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P38630
     protein_label: Replication factor C subunit 1
@@ -83,6 +86,7 @@ components:
         for gene RFC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR012178
 - component_id: rfc2_subunit
   label: Rfc2 subunit
   component_type: PROTEIN
@@ -307,6 +311,8 @@ evidence:
     sources.
 - reference: DOI:10.1266/ggs.80.83
   notes: DOI for Nishida et al. 2005, verified through PubMed.
+- reference: InterPro:IPR012178
+  notes: InterPro family “Replication factor C subunit 1” identifies this component.
 causal_graphs:
 - graph_id: rfc_pcna_loading
   title: RFC loads the PCNA sliding clamp
@@ -322,6 +328,7 @@ causal_graphs:
     label: Rfc1 large subunit
     node_type: GENE_OR_PROTEIN
     component_ref: rfc1_large_subunit
+    grounding: InterPro:IPR012178
   - node_id: rfc2_subunit
     label: Rfc2 subunit
     node_type: GENE_OR_PROTEIN
@@ -427,12 +434,10 @@ causal_graphs:
       notes: GO:0006260 is the biological-process term for DNA replication.
 discussions:
 - discussion_id: resolve_rfc_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the Rfc1, Rfc2, Rfc3,
-    Rfc4, and Rfc5 constituents of the DNA replication factor C complex.
+  prompt: Find separate exact families for Rfc2, Rfc3, Rfc4 and Rfc5.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#rfc1_large_subunit
   - components#rfc2_subunit
   - components#rfc3_subunit
   - components#rfc4_subunit
@@ -448,5 +453,7 @@ discussions:
   - reference: DOI:10.1128/MCB.15.9.4661
     notes: Cullmann et al. 1995 characterized the five Saccharomyces cerevisiae RFC
       genes.
+  - reference: InterPro:IPR012178
+    notes: InterPro family “Replication factor C subunit 1” identifies this component.
   posed_by: codex
   posed_date: '2026-09-27'

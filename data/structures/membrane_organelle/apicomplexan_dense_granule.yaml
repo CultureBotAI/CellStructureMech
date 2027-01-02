@@ -57,6 +57,13 @@ curation_history:
   changes: Linked exported_dense_granule_effectors component and host_cell_effector_delivery
     process into dense_granule_cargo_pvm_permeability causal graph.
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:30Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0030668) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
 parent_structures:
 - GO:0030141
 has_part:
@@ -67,16 +74,20 @@ synonyms:
   source: GO:0020026
 components:
 - component_id: dense_granule_membrane
-  label: apicomplexan dense granule membrane
+  label: apicomplexan dense granule membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0030668
   essentiality: ESSENTIAL
-  role: Lipid bilayer that bounds the dense granule and encloses its secretory cargo.
+  role: Lipid constituent of the membrane enclosing the dense granule and its secretory
+    cargo.
   evidence:
   - reference: DOI:10.1111/jeu.12904
     notes: Griffith et al. 2022 review dense-granule biogenesis, secretion, and function
       in Toxoplasma gondii.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0030668 identifies the apicomplexan dense granule membrane.
+    The evidence describes the membrane lipids collectively and does not establish
+    a specific chemical identity.
 - component_id: dense_granule_proteins
   label: dense granule proteins
   component_type: PROTEIN
@@ -302,7 +313,6 @@ causal_graphs:
     label: apicomplexan dense granule membrane
     node_type: STRUCTURE
     grounding: GO:0030668
-    component_ref: dense_granule_membrane
   - node_id: dense_granule_lumen
     label: dense granule lumen
     node_type: STRUCTURE

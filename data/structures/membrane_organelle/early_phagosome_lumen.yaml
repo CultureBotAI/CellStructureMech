@@ -16,6 +16,18 @@ curation_history:
     with verified GO hierarchy, compartmental context, causal mechanism graph, and
     literature evidence.
   llm_assisted: true
+- timestamp: '2027-01-01T22:55:58Z'
+  curator: codex
+  action: CURATED_CAUSAL_GRAPH
+  changes: Marked the graph for early phagosome lumen as NONMECHANISTIC and revised
+    its title and description. Preserved all nodes and edges in early_phagosome_lumen_mechanism
+    (#2685).
+  llm_assisted: true
+- timestamp: '2027-01-01T23:58:29Z'
+  curator: codex
+  action: EDIT
+  changes: Describe the early phagosome lumen graph as recorded (#2686).
+  llm_assisted: true
 parent_structures:
 - GO:0097013
 part_of:
@@ -71,11 +83,11 @@ evidence:
     reveals distinct membrane trafficking phases, Molecular Biology of the Cell.
 causal_graphs:
 - graph_id: early_phagosome_lumen_mechanism
-  title: Early phagosome lumen assembly and functional mechanism
-  description: Directed causal graph linking constituent components and compartmental
-    context of early phagosome lumen (GO:0062113) to its biological functions.
+  title: Early phagosome lumen and phagosome acidification
+  description: The lumen is part of the early phagosome. The graph links this compartment
+    to phagosome acidification.
   graph_kind: FUNCTION
-  scope_status: MECHANISTIC
+  scope_status: NONMECHANISTIC
   nodes:
   - node_id: early_phagosome_lumen
     label: early phagosome lumen
@@ -113,6 +125,8 @@ causal_graphs:
     - reference: GO:0090383
       notes: GO:0090383 defines phagosome acidification as the reduction of phagosome
         pH.
+  scope_notes: The acidification link identifies the process associated with the lumen.
+    It leaves the molecular steps unspecified.
 discussions:
 - discussion_id: boundary_membrane_not_lumen_component
   prompt: Represent the phagocytic vesicle membrane as the boundary of the lumen rather
@@ -124,14 +138,20 @@ discussions:
   - causal_graphs#early_phagosome_lumen_mechanism
   rationale: GO:0097013 denotes the lumenal volume enclosed by the phagocytic vesicle
     membrane, not a stable molecular constituent table. The membrane is therefore
-    modeled as a boundary node in the topology graph.
+    modeled as a boundary node in the topology graph. 2027-01-01 correction. The definition
+    locates the lumen inside the early phagosome membrane. The maintained graph contains
+    only the early phagosome lumen, the early phagosome and phagosome acidification.
   resolution_note: Curated the membrane as a boundary node and left the lumen record
-    without constituent components.
+    without constituent components. 2027-01-01 correction. The lumen is part of the
+    early phagosome and mediates phagosome acidification. There is no membrane node
+    or enclosure edge. The lumen still has no listed molecular components.
   evidence:
   - reference: GO:0097013
     notes: GO:0097013 identifies the phagocytic vesicle lumen.
   - reference: GO:0030670
     notes: GO:0030670 identifies the membrane that bounds the lumen.
+  - reference: https://github.com/CultureBotAI/CellStructureMech/issues/2686
+    notes: 2027-01-01 clarification of the earlier discussion.
   posed_by: codex
   posed_date: '2026-09-23'
   resolved_date: '2026-09-23'

@@ -33,6 +33,13 @@ curation_history:
   action: ADDRESSED_REVIEW
   changes: Retyped the chloroplast TOC-TIC import supercomplex graph node as STRUCTURE.
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:30Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0009707, GO:0009706, GO:0009535) on the
+    structural parts and graph nodes. Removed the links from those nodes to lipid
+    components and described the lipids by label without assigning a chemical identity.
+  llm_assisted: true
 parent_structures:
 - GO:0009536
 has_part:
@@ -46,41 +53,48 @@ has_part:
 - GO:0031897
 components:
 - component_id: chloroplast_outer_membrane
-  label: chloroplast outer membrane
+  label: chloroplast outer membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0009707
   essentiality: UNKNOWN
-  role: Cytoplasm-facing lipid bilayer of the chloroplast envelope and outer-membrane
-    platform for TOC-dependent preprotein import.
+  role: Lipid constituent of the cytoplasm-facing membrane of the chloroplast envelope.
   evidence:
   - reference: GO:0009707
     notes: GO:0009707 defines the chloroplast outer membrane as the cytoplasm-facing
       lipid bilayer of the chloroplast envelope.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0009707 identifies the chloroplast outer membrane. The evidence
+    describes the membrane lipids collectively and does not establish a specific chemical
+    identity.
 - component_id: chloroplast_inner_membrane
-  label: chloroplast inner membrane
+  label: chloroplast inner membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0009706
   essentiality: UNKNOWN
-  role: Stroma-facing lipid bilayer of the chloroplast envelope that participates
-    with the outer envelope in delimiting the chloroplast compartment.
+  role: Lipid constituent of the stroma-facing membrane of the chloroplast envelope.
   evidence:
   - reference: GO:0009706
     notes: GO:0009706 defines the chloroplast inner membrane as the inner lipid bilayer
       of the chloroplast envelope facing the stroma.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0009706 identifies the chloroplast inner membrane. The evidence
+    describes the membrane lipids collectively and does not establish a specific chemical
+    identity.
 - component_id: chloroplast_thylakoid_membrane
-  label: chloroplast thylakoid membrane
+  label: chloroplast thylakoid membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0009535
   essentiality: UNKNOWN
-  role: Pigmented membrane that bounds chloroplast thylakoid cisternae in the chloroplast
-    stroma.
+  role: Lipid constituent of the pigmented membrane enclosing the chloroplast thylakoid
+    lumen.
   evidence:
   - reference: GO:0009535
     notes: GO:0009535 defines the chloroplast thylakoid membrane as the pigmented
       membrane of a chloroplast thylakoid.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0009535 identifies the chloroplast thylakoid membrane. The evidence
+    describes the membrane lipids collectively and does not establish a specific chemical
+    identity.
 - component_id: toc_tic_supercomplex
   label: TOC-TIC import supercomplex
   component_type: PROTEIN_COMPLEX
@@ -204,12 +218,10 @@ causal_graphs:
     label: chloroplast outer membrane
     node_type: STRUCTURE
     grounding: GO:0009707
-    component_ref: chloroplast_outer_membrane
   - node_id: chloroplast_inner_membrane
     label: chloroplast inner membrane
     node_type: STRUCTURE
     grounding: GO:0009706
-    component_ref: chloroplast_inner_membrane
   - node_id: chloroplast_stroma
     label: chloroplast stroma
     node_type: CELLULAR_LOCALIZATION
@@ -222,7 +234,6 @@ causal_graphs:
     label: chloroplast thylakoid membrane
     node_type: STRUCTURE
     grounding: GO:0009535
-    component_ref: chloroplast_thylakoid_membrane
   - node_id: toc_tic_supercomplex
     label: TOC-TIC import supercomplex
     node_type: STRUCTURE

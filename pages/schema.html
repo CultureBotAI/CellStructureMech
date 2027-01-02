@@ -126,7 +126,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
   </section>
   <section class="schema-class" id="class-CellStructureRecord" aria-labelledby="class-CellStructureRecord-heading">
     <h3 id="class-CellStructureRecord-heading">CellStructureRecord</h3>
-<p>A single microbial cell structure — an organelle, envelope layer, appendage, microcompartment, inclusion, cytoskeletal element or multi-protein complex — with its composition, taxonomic distribution, functions, and evidence-backed assembly / function mechanisms. One YAML per record.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CellStructureRecord slots">
+<p>A single microbial cell structure — an organelle, envelope layer, appendage, microcompartment, inclusion, cytoskeletal element or multi-protein complex — with its composition, taxonomic distribution, functions, and evidence for its relationships and mechanisms. One YAML per record.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CellStructureRecord slots">
       <table class="schema-table">
         <caption>CellStructureRecord slots (28)</caption>
         <thead><tr><th scope="col">Slot</th><th scope="col">Range</th><th scope="col">Cardinality</th><th scope="col">Description</th></tr></thead>
@@ -261,7 +261,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
             <th scope="row"><code>causal_graphs</code></th>
             <td><a href="#class-CausalGraph"><code>CausalGraph</code></a></td>
             <td>Optional, multivalued</td>
-            <td>Evidence-backed mechanism graphs — how the structure assembles, how it does its job, what regulates it. Every edge must carry a citation.</td>
+            <td>Graphs can describe parts, locations and functions or explain a mechanism. Every edge must carry a citation.</td>
           </tr>
           <tr id="class-CellStructureRecord-discussions">
             <th scope="row"><code>discussions</code></th>
@@ -1078,7 +1078,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
   </section>
   <section class="schema-class" id="class-CausalGraph" aria-labelledby="class-CausalGraph-heading">
     <h3 id="class-CausalGraph-heading">CausalGraph</h3>
-<p>A directed mechanism graph associated with a structure.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalGraph slots">
+<p>A directed graph of relationships associated with a structure.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalGraph slots">
       <table class="schema-table">
         <caption>CausalGraph slots (8)</caption>
         <thead><tr><th scope="col">Slot</th><th scope="col">Range</th><th scope="col">Cardinality</th><th scope="col">Description</th></tr></thead>
@@ -1105,19 +1105,19 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
             <th scope="row"><code>graph_kind</code></th>
             <td><a href="#enum-GraphKindEnum"><code>GraphKindEnum</code></a></td>
             <td>Required</td>
-            <td>What the graph explains — assembly, function, or regulation.</td>
+            <td>The topic of the graph, such as assembly, function or regulation.</td>
           </tr>
           <tr id="class-CausalGraph-scope_status">
             <th scope="row"><code>scope_status</code></th>
             <td><a href="#enum-CausalGraphScopeEnum"><code>CausalGraphScopeEnum</code></a></td>
             <td>Required</td>
-            <td></td>
+            <td>Whether the graph explains a mechanism, describes relationships only, or needs review.</td>
           </tr>
           <tr id="class-CausalGraph-scope_notes">
             <th scope="row"><code>scope_notes</code></th>
             <td><code>string</code></td>
             <td>Optional</td>
-            <td></td>
+            <td>What the graph covers and where its claims apply.</td>
           </tr>
           <tr id="class-CausalGraph-nodes">
             <th scope="row"><code>nodes</code></th>
@@ -1137,7 +1137,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
   </section>
   <section class="schema-class" id="class-CausalNode" aria-labelledby="class-CausalNode-heading">
     <h3 id="class-CausalNode-heading">CausalNode</h3>
-<p>A node in a mechanism graph. GENE_OR_PROTEIN is restricted to proteins, protein families and protein complexes; genes and operons are metadata.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalNode slots">
+<p>A node in a structure graph. GENE_OR_PROTEIN is restricted to proteins, protein families and protein complexes; genes and operons are metadata.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalNode slots">
       <table class="schema-table">
         <caption>CausalNode slots (7)</caption>
         <thead><tr><th scope="col">Slot</th><th scope="col">Range</th><th scope="col">Cardinality</th><th scope="col">Description</th></tr></thead>
@@ -1190,7 +1190,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
   </section>
   <section class="schema-class" id="class-CausalEdge" aria-labelledby="class-CausalEdge-heading">
     <h3 id="class-CausalEdge-heading">CausalEdge</h3>
-<p>An evidence-backed directed relationship in a mechanism graph.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalEdge slots">
+<p>An evidence-backed directed relationship between two nodes.</p>    <div class="table-scroll" role="region" tabindex="0" aria-label="CausalEdge slots">
       <table class="schema-table">
         <caption>CausalEdge slots (6)</caption>
         <thead><tr><th scope="col">Slot</th><th scope="col">Range</th><th scope="col">Cardinality</th><th scope="col">Description</th></tr></thead>
@@ -1229,7 +1229,7 @@ Schema licence: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/
             <th scope="row"><code>evidence</code></th>
             <td><a href="#class-EvidenceItem"><code>EvidenceItem</code></a></td>
             <td>Required, multivalued</td>
-            <td>`required: true` — every mechanism claim is curator-asserted and must carry at least one citation.</td>
+            <td>Every edge must carry at least one citation.</td>
           </tr>
         </tbody>
       </table>
@@ -2220,7 +2220,7 @@ CC BY-SA is deliberately NOT hostable (#93). Attribution is a label this corpus 
 </section>
 </main>
 <footer>
-  <p><strong>CellStructureMech</strong> · <a href="corpus.json">corpus JSON</a> · <a href="index.json">index JSON</a> · <a href="schema.html">LinkML schema</a> (<a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/src/cellstructuremech/schema/cellstructuremech.yaml">YAML</a>) · generated by <code>scripts/render_pages.py</code> · corpus as of <code>2026-12-01 05:43:16 UTC</code> (digest <code>74dca7bfc39c</code>, 1022 records)</p>
+  <p><strong>CellStructureMech</strong> · <a href="corpus.json">corpus JSON</a> · <a href="index.json">index JSON</a> · <a href="schema.html">LinkML schema</a> (<a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/src/cellstructuremech/schema/cellstructuremech.yaml">YAML</a>) · generated by <code>scripts/render_pages.py</code> · corpus as of <code>2027-01-02 01:24:24 UTC</code> (digest <code>24fb77f32ede</code>, 1022 records)</p>
   <p class="license">Project data: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/LICENSE-DATA">CC BY 4.0</a>. Code: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/LICENSE-CODE">BSD-3-Clause</a>. Third-party source material keeps its own terms (<a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/LICENSE">licence scope</a>).</p>
   <p class="fam"><a href="https://culturebotai.github.io/CultureMech/">CultureMech</a> · <a href="https://culturebotai.github.io/MediaIngredientMech/">MediaIngredientMech</a> · <a href="https://culturebotai.github.io/CommunityMech/">CommunityMech</a> · <a href="https://culturebotai.github.io/TraitMech/">TraitMech</a> · <a href="https://culturebotai.github.io/proteintraitsmech/">ProteinTraitsMech</a> · <a href="https://culturebotai.github.io/AntibioticMech/">AntibioticMech</a> · <span class="self">CellStructureMech</span></p>
   <p class="fam">

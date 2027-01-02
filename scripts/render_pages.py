@@ -40,8 +40,10 @@ from markupsafe import Markup, escape
 
 try:
     from corpus import REPO_ROOT, SCHEMA_PATH, load_records
+    from mechanism_graph import graph_svg
 except ImportError:  # imported as scripts.render_pages, as the tests do
     from scripts.corpus import REPO_ROOT, SCHEMA_PATH, load_records
+    from scripts.mechanism_graph import graph_svg
 
 from cellstructuremech import site_inputs
 from cellstructuremech.claw_facets.facets import verify
@@ -228,7 +230,11 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     if not isinstance(identifier, str) or not identifier.strip():
         return escape(label or ("Reference unavailable" if reference else ""))
     value = identifier.strip()
-    code = Markup("<code>{}</code>").format(value)
+    code_tag = (
+        '<code class="web-address">{}</code>' if value.lower().startswith(("https://", "http://"))
+        else "<code>{}</code>"
+    )
+    code = Markup(code_tag).format(value)
     routes = context.get("reference_urls") or {}
     external = routes[value] if value in routes else curie_url(value)
     record = context.get("r")
@@ -331,7 +337,8 @@ def autolink(value: object) -> Markup:
             match = AUTOLINK_TOKEN.search(text, match.end())
             continue
         out.append(escape(text[position:match.start()]))
-        out.append(Markup('<a href="{}">{}</a>').format(url, token))
+        link = '<a class="web-address" href="{}">{}</a>' if kind == "url" else '<a href="{}">{}</a>'
+        out.append(Markup(link).format(url, token))
         position = match.start() + len(token)
         match = AUTOLINK_TOKEN.search(text, position)
     out.append(escape(text[position:]))
@@ -363,6 +370,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.filters["graph_svg"] = graph_svg
     env.globals.update(template_context())
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()
                                        if item.get("label") and item["label"] != key}

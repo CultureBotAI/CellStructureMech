@@ -68,3 +68,15 @@ def test_only_redistributable_licences_are_hosted(path, index, image):
         assert image.get("licence") in HOSTED, (
             f"{path.name} image {index} hosts a file under {image.get('licence')}, which is not "
             f"a redistributable licence")
+
+
+def test_published_images_omit_local_folders():
+    # Some XMP packets are truncated. Scan both XML forms without parsing the
+    # packet, and allow references that give just a filename (#3179).
+    folder = re.compile(rb"""(?:<stRef:filePath\s*>|stRef:filePath\s*=\s*["'])[^<"']*[/\\]""")
+    offenders = [
+        path.name
+        for path in sorted((REPO_ROOT / "data" / "images").rglob("*"))
+        if path.is_file() and folder.search(path.read_bytes())
+    ]
+    assert not offenders, f"Embedded XMP folder references in {offenders}"

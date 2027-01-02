@@ -53,6 +53,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:33Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2925 Added exact component identifiers for DNA polymerase III theta subunit
+    (InterPro:IPR009052).'
+  llm_assisted: true
 parent_structures:
 - GO:0042575
 part_of:
@@ -137,10 +143,6 @@ components:
   gene_symbols:
   - holE
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The E. coli theta subunit is represented by label and gene symbol;
-    no exact source-neutral InterPro, Pfam, or NCBIfam family was assigned for this
-    first DNA polymerase III core-complex split.
   role: Named theta subunit of the Escherichia coli DNA polymerase III core.
   evidence:
   - reference: GO:0044776
@@ -149,6 +151,8 @@ components:
   - reference: PMID:3283127
     notes: Maki and Kornberg 1988 described partial assemblies of the Pol III core
       containing alpha, epsilon and theta subunits.
+  - reference: InterPro:IPR009052
+    notes: InterPro family “DNA polymerase III-theta, bacterial” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P0ABS8
     protein_label: DNA polymerase III subunit theta
@@ -166,6 +170,7 @@ components:
         for gene holE in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR009052
 canonical_examples:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -200,6 +205,8 @@ evidence:
   notes: PubMed identifier for Maki and Kornberg 1988, DNA polymerase III holoenzyme
     of Escherichia coli. III. Distinctive processive polymerases reconstituted from
     purified subunits.
+- reference: InterPro:IPR009052
+  notes: InterPro family “DNA polymerase III-theta, bacterial” identifies this component.
 causal_graphs:
 - graph_id: pol_iii_core_catalysis
   title: DNA polymerase III core provides polymerase and proofreading activities
@@ -208,8 +215,8 @@ causal_graphs:
   graph_kind: FUNCTION
   scope_status: NONMECHANISTIC
   scope_notes: This graph captures core subunit membership and the core's catalogued
-    activities without assigning full alpha/epsilon/theta protein-family boundaries
-    or modelling how the beta clamp and clamp loader confer processivity.
+    activities without assigning full alpha or epsilon protein-family boundaries or
+    modelling how the beta clamp and clamp loader confer processivity.
   nodes:
   - node_id: alpha_subunit
     label: DNA polymerase III alpha subunit
@@ -223,6 +230,7 @@ causal_graphs:
     label: DNA polymerase III theta subunit
     node_type: GENE_OR_PROTEIN
     component_ref: theta_subunit
+    grounding: InterPro:IPR009052
   - node_id: pol_iii_core
     label: DNA polymerase III, core complex
     node_type: STRUCTURE
@@ -280,14 +288,12 @@ causal_graphs:
         activity.
 discussions:
 - discussion_id: resolve_pol_iii_core_subunit_groundings
-  prompt: Resolve exact source-neutral DnaE, DnaQ and HolE family groundings for DNA
-    polymerase III core components.
+  prompt: Find exact families for DnaE (alpha) and DnaQ (epsilon).
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#alpha_subunit
   - components#epsilon_subunit
-  - components#theta_subunit
   - causal_graphs#pol_iii_core_catalysis
   rationale: This first GO:0044776 split captures the E. coli alpha, epsilon and theta
     subunits named by GO and Maki/Kornberg while leaving exact source-neutral protein-family
@@ -295,5 +301,7 @@ discussions:
   evidence:
   - reference: GO:0044776
   - reference: PMID:3283127
+  - reference: InterPro:IPR009052
+    notes: InterPro family “DNA polymerase III-theta, bacterial” identifies this component.
   posed_by: codex
   posed_date: '2026-09-28'

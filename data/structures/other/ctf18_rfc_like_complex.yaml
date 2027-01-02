@@ -29,6 +29,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2897 Added exact component identifiers for Ctf18 subunit (InterPro:IPR053016),
+    Dcc1 subunit (InterPro:IPR019128), Ctf8 subunit (InterPro:IPR018607).'
+  llm_assisted: true
 synonyms:
 - synonym_text: Ctf18-RFC
   synonym_type: EXACT_SYNONYM
@@ -49,16 +55,16 @@ components:
   gene_symbols:
   - CTF18
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Ctf18 subunit is modeled as a named budding-yeast Ctf18 RFC-like
-    complex constituent; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB
-    family CURIE was curated in this pass.
   role: Named Saccharomyces cerevisiae constituent of the heptameric Ctf18 RFC-like
     complex.
   evidence:
   - reference: GO:0031390
     notes: GO:0031390 defines the Saccharomyces Ctf18 RFC-like complex as containing
       Ctf18p, Rfc2p, Rfc3p, Rfc4p, Rfc5p, Dcc1p and Ctf8p.
+  - reference: InterPro:IPR053016
+    notes: InterPro family “Chromosome transmission fidelity protein 18” identifies
+      this component. The named Ctf18 family and its reviewed orthologs establish
+      this class. The yeast example P49956 does not carry this cross-reference.
   protein_examples:
   - uniprot_id: UniProtKB:P49956
     protein_label: Chromosome transmission fidelity protein 18
@@ -76,6 +82,7 @@ components:
         for gene CTF18 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR053016
 - component_id: rfc2_subunit
   label: Rfc2 subunit
   component_type: PROTEIN
@@ -219,16 +226,15 @@ components:
   gene_symbols:
   - DCC1
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Dcc1 subunit is modeled as a named budding-yeast Ctf18 RFC-like
-    complex constituent; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB
-    family CURIE was curated in this pass.
   role: Named Saccharomyces cerevisiae constituent of the heptameric Ctf18 RFC-like
     complex.
   evidence:
   - reference: GO:0031390
     notes: GO:0031390 defines the Saccharomyces Ctf18 RFC-like complex as containing
       Ctf18p, Rfc2p, Rfc3p, Rfc4p, Rfc5p, Dcc1p and Ctf8p.
+  - reference: InterPro:IPR019128
+    notes: InterPro family “Sister chromatid cohesion protein Dcc1” identifies this
+      component.
   protein_examples:
   - uniprot_id: UniProtKB:P25559
     protein_label: Sister chromatid cohesion protein DCC1
@@ -246,6 +252,7 @@ components:
         for gene DCC1 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR019128
 - component_id: ctf8_subunit
   label: Ctf8 subunit
   component_type: PROTEIN
@@ -253,16 +260,15 @@ components:
   gene_symbols:
   - CTF8
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Ctf8 subunit is modeled as a named budding-yeast Ctf18 RFC-like
-    complex constituent; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB
-    family CURIE was curated in this pass.
   role: Named Saccharomyces cerevisiae constituent of the heptameric Ctf18 RFC-like
     complex.
   evidence:
   - reference: GO:0031390
     notes: GO:0031390 defines the Saccharomyces Ctf18 RFC-like complex as containing
       Ctf18p, Rfc2p, Rfc3p, Rfc4p, Rfc5p, Dcc1p and Ctf8p.
+  - reference: InterPro:IPR018607
+    notes: InterPro family “Chromosome transmission fidelity protein 8” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P38877
     protein_label: Chromosome transmission fidelity protein 8
@@ -280,6 +286,7 @@ components:
         an alternative RFC complex required for sister chromatid cohesion in S. cerevisiae.’,
         Mol Cell. ECO:0000269 experimental evidence cited by UniProt for the ''Nucleus''
         localisation of P38877.'
+  grounding: InterPro:IPR018607
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -331,6 +338,16 @@ evidence:
 - reference: DOI:10.1016/j.cub.2003.10.048
   notes: DOI for Kim and MacNeill 2003, verified through PubMed as the GO:0031390
     definition-source review.
+- reference: InterPro:IPR053016
+  notes: InterPro family “Chromosome transmission fidelity protein 18” identifies
+    this component. The named Ctf18 family and its reviewed orthologs establish this
+    class. The yeast example P49956 does not carry this cross-reference.
+- reference: InterPro:IPR019128
+  notes: InterPro family “Sister chromatid cohesion protein Dcc1” identifies this
+    component.
+- reference: InterPro:IPR018607
+  notes: InterPro family “Chromosome transmission fidelity protein 8” identifies this
+    component.
 causal_graphs:
 - graph_id: ctf18_rfc_clamp_loading_and_cohesion
   title: Ctf18-RFC loads PCNA and supports cohesion
@@ -347,6 +364,7 @@ causal_graphs:
     label: Ctf18 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ctf18_subunit
+    grounding: InterPro:IPR053016
   - node_id: rfc2_subunit
     label: Rfc2 subunit
     node_type: GENE_OR_PROTEIN
@@ -367,10 +385,12 @@ causal_graphs:
     label: Dcc1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dcc1_subunit
+    grounding: InterPro:IPR019128
   - node_id: ctf8_subunit
     label: Ctf8 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ctf8_subunit
+    grounding: InterPro:IPR018607
   - node_id: ctf18_rfc_like_complex
     label: Ctf18 RFC-like complex
     node_type: STRUCTURE
@@ -468,18 +488,14 @@ causal_graphs:
       notes: GO:0007062 is the biological-process term for sister chromatid cohesion.
 discussions:
 - discussion_id: resolve_ctf18_rfc_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the Ctf18, Rfc2, Rfc3,
-    Rfc4, Rfc5, Dcc1 and Ctf8 constituents of the Ctf18 RFC-like complex.
+  prompt: Find separate exact families for Rfc2, Rfc3, Rfc4 and Rfc5.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#ctf18_subunit
   - components#rfc2_subunit
   - components#rfc3_subunit
   - components#rfc4_subunit
   - components#rfc5_subunit
-  - components#dcc1_subunit
-  - components#ctf8_subunit
   rationale: GO:0031390 exactly identifies the Ctf18 RFC-like complex and names the
     budding-yeast Ctf18p, Rfc2p, Rfc3p, Rfc4p, Rfc5p, Dcc1p and Ctf8p constituents,
     but exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family CURIEs for
@@ -488,5 +504,15 @@ discussions:
   - reference: GO:0031390
     notes: GO:0031390 defines Saccharomyces Ctf18-RFC as a heptameric complex with
       seven named subunits.
+  - reference: InterPro:IPR053016
+    notes: InterPro family “Chromosome transmission fidelity protein 18” identifies
+      this component. The named Ctf18 family and its reviewed orthologs establish
+      this class. The yeast example P49956 does not carry this cross-reference.
+  - reference: InterPro:IPR019128
+    notes: InterPro family “Sister chromatid cohesion protein Dcc1” identifies this
+      component.
+  - reference: InterPro:IPR018607
+    notes: InterPro family “Chromosome transmission fidelity protein 8” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-27'

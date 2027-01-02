@@ -30,6 +30,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2985 Added exact component identifiers for DNA polymerase gamma catalytic
+    subunit (InterPro:IPR002297).'
+  llm_assisted: true
 parent_structures:
 - GO:0042575
 - GO:0098798
@@ -43,10 +49,6 @@ components:
   gene_symbols:
   - POLG
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DNA polymerase gamma catalytic subunit is modeled as a constituent
-    class of the eukaryotic gamma DNA polymerase complex; no exact source-neutral
-    InterPro, Pfam, NCBIfam or UniProtKB family CURIE was curated in this pass.
   role: Catalytic DNA polymerase gamma constituent that carries the polymerase and
     exonuclease activities of the mitochondrial DNA polymerase.
   evidence:
@@ -57,6 +59,9 @@ components:
   - reference: PMID:10608893
     notes: Lim et al. reconstituted human Hp140 with the p55 accessory subunit as
       an active DNA polymerase gamma complex.
+  - reference: InterPro:IPR002297
+    notes: InterPro family “DNA-directed DNA-polymerase, family A, mitochondria” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P54098
     protein_label: DNA polymerase subunit gamma-1
@@ -78,6 +83,7 @@ components:
       notes: Bogenhagen DF et al. 2008, ‘The layered structure of human mitochondrial
         DNA nucleoids.’, J Biol Chem. ECO:0000269 experimental evidence cited by UniProt
         for the 'Mitochondrion' localisation of P54098.
+  grounding: InterPro:IPR002297
 - component_id: pol_gamma_accessory_subunit
   label: DNA polymerase gamma accessory subunit
   component_type: PROTEIN
@@ -171,6 +177,9 @@ evidence:
 - reference: PMID:11172710
   notes: PubMed record for Carrodeguas et al. 2001, the Molecular Cell paper showing
     that mammalian Pol gamma B functions as a homodimer.
+- reference: InterPro:IPR002297
+  notes: InterPro family “DNA-directed DNA-polymerase, family A, mitochondria” identifies
+    this component.
 causal_graphs:
 - graph_id: pol_gamma_supports_mtdna_replication
   title: DNA polymerase gamma supports mitochondrial DNA replication
@@ -186,6 +195,7 @@ causal_graphs:
     label: DNA polymerase gamma catalytic subunit
     node_type: GENE_OR_PROTEIN
     component_ref: pol_gamma_catalytic_subunit
+    grounding: InterPro:IPR002297
   - node_id: pol_gamma_accessory_subunit
     label: DNA polymerase gamma accessory subunit
     node_type: GENE_OR_PROTEIN
@@ -239,12 +249,10 @@ causal_graphs:
       notes: GO:0006264 defines mitochondrial DNA replication.
 discussions:
 - discussion_id: resolve_pol_gamma_subunit_groundings
-  prompt: Resolve exact source-neutral family groundings for the DNA polymerase gamma
-    catalytic and accessory subunit classes.
+  prompt: Find an exact family for the accessory subunit of DNA polymerase gamma.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#pol_gamma_catalytic_subunit
   - components#pol_gamma_accessory_subunit
   rationale: GO:0005760 exactly identifies the gamma DNA polymerase complex and primary
     human and mammalian evidence directly supports the catalytic and accessory subunit
@@ -258,6 +266,9 @@ discussions:
   - reference: PMID:10608893
     notes: Lim et al. reconstituted human DNA polymerase gamma from catalytic p140
       and accessory p55 subunits.
+  - reference: InterPro:IPR002297
+    notes: InterPro family “DNA-directed DNA-polymerase, family A, mitochondria” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-27'
 - discussion_id: model_accessory_subunit_homodimer

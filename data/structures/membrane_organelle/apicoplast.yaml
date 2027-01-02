@@ -56,19 +56,37 @@ curation_history:
   changes: 'Cycle 2 Stage 3 protein_examples curation: added 1 verified UniProtKB
     protein_example(s).'
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:47Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2647 Added exact component identifiers for apicoplast Tic20 inner-membrane
+    translocon (InterPro:IPR005691).'
+  llm_assisted: true
+- timestamp: '2027-01-01T22:11:30Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0160211) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
+- timestamp: '2027-01-02T00:20:18Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2646 Use C9WWW6 for Toxoplasma apicoplast Der1. ENA names FJ976520 (ACU32855.1)
+    Der1Ap and FJ976521 (ACU32856.1, B9PY98) Der1ER1. UniProt supplies no gene name
+    for C9WWW6.'
+  llm_assisted: true
 parent_structures:
 - GO:0009536
 has_part:
 - GO:0160211
 components:
 - component_id: apicoplast_membranes
-  label: apicoplast membrane
+  label: apicoplast membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0160211
   essentiality: ESSENTIAL
-  role: The multiple lipid bilayers that form the apicoplast envelope and separate
-    the plastid from the surrounding parasite cytoplasm.
+  role: Lipid constituent of the bilayers that form the apicoplast envelope.
   evidence:
   - reference: DOI:10.1186/1475-2875-12-25
     notes: Lemgruber et al. 2013 used cryo-electron tomography to resolve four membranes
@@ -76,21 +94,24 @@ components:
   - reference: DOI:10.1098/rstb.2009.0273
     notes: Lim et al. 2010 review the four-membrane apicoplast envelope and protein
       targeting across it.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0160211 identifies the apicoplast membrane. The evidence describes
+    the membrane lipids collectively and does not establish a specific chemical identity.
 - component_id: tic20_inner_membrane_translocon
   label: apicoplast Tic20 inner-membrane translocon
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Tic20 is curated as a protein-import component of the apicoplast
-    inner membrane. No exact reviewed family or Toxoplasma gondii Swiss-Prot accession
-    was resolved for the apicoplast Tic20 protein.
   role: Innermost-membrane translocon required for import of nuclear-encoded proteins
     into the apicoplast.
   evidence:
   - reference: DOI:10.1073/pnas.0803862105
     notes: van Dooren et al. 2008 localized Toxoplasma gondii Tic20 to the apicoplast
       and showed that TgTic20 disruption blocks apicoplast protein import.
+  - reference: InterPro:IPR005691
+    notes: InterPro family “Chloroplast protein import component Tic20” identifies
+      this component. The family identifies Tic20 alone. Its apicoplast location and
+      role are supported separately.
   gene_symbols:
   - TIC20
   protein_examples:
@@ -109,6 +130,7 @@ components:
       notes: UniProtKB unreviewed (TrEMBL) entry S8GBF3 for gene TIC20 in Toxoplasma
         gondii ME49. Establishes the accession and gene identity only; the component's
         membership in this structure rests on the record's own sources.
+  grounding: InterPro:IPR005691
 - component_id: selma_erad_import_machinery
   label: apicoplast SELMA/ERAD-derived import machinery
   component_type: PROTEIN
@@ -144,22 +166,21 @@ components:
       notes: UniProtKB unreviewed (TrEMBL) entry O97275 for gene DER1 in Plasmodium
         falciparum 3D7. Establishes the accession and gene identity only; the component's
         membership in this structure rests on the record's own sources.
-  - uniprot_id: UniProtKB:B9PY98
-    protein_label: Derlin
-    gene_symbol: DER1
+  - uniprot_id: UniProtKB:C9WWW6
+    protein_label: Apicoplast Der1
     taxon_id: NCBITaxon:5811
     taxon_label: Toxoplasma gondii
     entry_status: UNREVIEWED
-    retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene DER1, which
-      UniProt lists without a gene symbol, in Toxoplasma gondii. Identifier for the
-      component's declared gene symbol; it is not itself evidence that the protein
-      is part of this structure.
+    retrieved_on: '2027-01-02'
+    role: Toxoplasma gondii apicoplast Der1 (Der1Ap), one representative protein of
+      the import machinery.
     evidence:
-    - reference: https://www.uniprot.org/uniprotkb/B9PY98
-      notes: UniProtKB unreviewed (TrEMBL) entry B9PY98 for gene DER1 in Toxoplasma
-        gondii. Establishes the accession and gene identity only; the component's
-        membership in this structure rests on the record's own sources.
+    - reference: UniProtKB:C9WWW6
+      notes: UniProt lists apicoplast Der1 for Toxoplasma gondii without a gene name.
+        The unreviewed entry cross-references FJ976520 and ACU32855.1.
+    - reference: https://www.ebi.ac.uk/ena/browser/view/FJ976520
+      notes: ENA identifies the product ACU32855.1 as apicoplast Der1 and records
+        Der1Ap as a note.
 - component_id: nuclear_encoded_metabolic_enzymes
   label: nuclear-encoded apicoplast metabolic enzymes
   component_type: PROTEIN
@@ -313,6 +334,10 @@ evidence:
 - reference: DOI:10.1016/j.ijpara.2016.08.005
   notes: 'McFadden and Yeh 2017, The apicoplast: now you see it, now you don''t, International
     Journal for Parasitology.'
+- reference: InterPro:IPR005691
+  notes: InterPro family “Chloroplast protein import component Tic20” identifies this
+    component. The family identifies Tic20 alone. Its apicoplast location and role
+    are supported separately.
 causal_graphs:
 - graph_id: bipartite_leader_apicoplast_import
   title: Bipartite leaders route nuclear-encoded cargo into the apicoplast
@@ -340,11 +365,11 @@ causal_graphs:
     label: Tic20 inner-membrane translocon
     node_type: GENE_OR_PROTEIN
     component_ref: tic20_inner_membrane_translocon
+    grounding: InterPro:IPR005691
   - node_id: apicoplast_membranes
     label: apicoplast membrane
     node_type: STRUCTURE
     grounding: GO:0160211
-    component_ref: apicoplast_membranes
   - node_id: apicoplast
     label: apicoplast
     node_type: ORGANELLE
@@ -413,15 +438,18 @@ causal_graphs:
         tomography.
 discussions:
 - discussion_id: protein_import_grounding
-  prompt: Resolve exact source-neutral protein-family groundings for the Tic20 and
-    SELMA/ERAD-derived apicoplast import components.
+  prompt: Find an exact identifier for apicoplast SELMA/ERAD-derived import machinery.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#tic20_inner_membrane_translocon
   - components#selma_erad_import_machinery
   rationale: The curated papers identify organism-specific apicoplast import proteins,
     while exact source-neutral CURIEs for those apicoplast import component classes
     were not resolved.
   posed_by: claude
   posed_date: '2026-09-10'
+  evidence:
+  - reference: InterPro:IPR005691
+    notes: InterPro family “Chloroplast protein import component Tic20” identifies
+      this component. The family identifies Tic20 alone. Its apicoplast location and
+      role are supported separately.

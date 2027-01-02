@@ -32,6 +32,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2944 Added exact component identifiers for DnaB helicase (InterPro:IPR007692),
+    DnaC helicase loader (NCBIfam:NF005931).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DnaB6-DnaC3 complex
   synonym_type: NARROW_SYNONYM
@@ -53,10 +59,6 @@ components:
   - dnaB
   stoichiometry: 6 copies per DnaB homohexamer
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaB is represented as the GO-defined homohexameric helicase constituent
-    of the DnaB-DnaC complex; exact source-neutral InterPro, Pfam, NCBIfam or UniProt
-    family boundaries were not curated in this pass.
   role: Homohexameric DNA helicase constituent of the DnaB-DnaC helicase-loading complex.
   evidence:
   - reference: GO:1990100
@@ -65,6 +67,8 @@ components:
   - reference: PMID:20129058
     notes: Makowska-Grzyska and Kaguni 2010 reported quantitative analysis of the
       DnaB-DnaC complex relative to the DnaB hexamer.
+  - reference: InterPro:IPR007692
+    notes: InterPro family “DNA helicase, DnaB type” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P0ACB0
     protein_label: Replicative DNA helicase DnaB
@@ -82,6 +86,7 @@ components:
         for gene dnaB in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR007692
 - component_id: dnac_helicase_loader
   label: DnaC helicase loader
   component_type: PROTEIN
@@ -89,10 +94,6 @@ components:
   gene_symbols:
   - dnaC
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaC is represented as the helicase-loader constituent named by
-    GO:1990100; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries
-    were not curated in this pass.
   role: Helicase-loader constituent that delivers DnaB to the chromosomal origin.
   evidence:
   - reference: GO:1990100
@@ -101,6 +102,8 @@ components:
   - reference: PMID:20129058
     notes: Makowska-Grzyska and Kaguni 2010 studied DnaC-dependent delivery and release
       of DnaB at the E. coli chromosomal origin.
+  - reference: NCBIfam:NF005931
+    notes: NCBIfam family “replicative helicase loader DnaC” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P0AEF0
     protein_label: Replicative helicase loader DnaC
@@ -118,6 +121,7 @@ components:
         for gene dnaC in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: NCBIfam:NF005931
 taxonomic_distribution:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -163,6 +167,10 @@ evidence:
 - reference: DOI:10.1016/j.molcel.2009.12.031
   notes: DOI for Makowska-Grzyska and Kaguni 2010, 'Primase directs the release of
     DnaC from DnaB', as reported by PubMed.
+- reference: InterPro:IPR007692
+  notes: InterPro family “DNA helicase, DnaB type” identifies this component.
+- reference: NCBIfam:NF005931
+  notes: NCBIfam family “replicative helicase loader DnaC” identifies this component.
 causal_graphs:
 - graph_id: dnab_dnac_helicase_loading
   title: DnaC delivers DnaB to oriC
@@ -178,10 +186,12 @@ causal_graphs:
     label: DnaB helicase
     node_type: GENE_OR_PROTEIN
     component_ref: dnab_helicase
+    grounding: InterPro:IPR007692
   - node_id: dnac_helicase_loader
     label: DnaC helicase loader
     node_type: GENE_OR_PROTEIN
     component_ref: dnac_helicase_loader
+    grounding: NCBIfam:NF005931
   - node_id: dnab_dnac_complex
     label: DnaB-DnaC complex
     node_type: STRUCTURE
@@ -234,10 +244,9 @@ causal_graphs:
       notes: GO:0006270 is the DNA replication initiation process term.
 discussions:
 - discussion_id: resolve_dnab_dnac_family_groundings
-  prompt: Resolve exact source-neutral DnaB and DnaC family groundings for the DnaB-DnaC
-    complex.
+  prompt: Verified the exact identifiers for DnaB helicase, DnaC helicase loader.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnab_helicase
   - components#dnac_helicase_loader
@@ -247,8 +256,14 @@ discussions:
   evidence:
   - reference: GO:1990100
     notes: GO:1990100 defines the DnaB-DnaC complex around DnaB and DnaC constituents.
+  - reference: InterPro:IPR007692
+    notes: InterPro family “DNA helicase, DnaB type” identifies this component.
+  - reference: NCBIfam:NF005931
+    notes: NCBIfam family “replicative helicase loader DnaC” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR007692, NCBIfam:NF005931.
 - discussion_id: defer_dnac_stoichiometry
   prompt: Leave DnaC stoichiometry unresolved rather than choosing a DnaB6-DnaC3 or
     DnaB6-DnaC6 narrow subcomplex.

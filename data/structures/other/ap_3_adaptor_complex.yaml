@@ -31,6 +31,12 @@ curation_history:
     to a mucocyst formation and maturation BIOLOGICAL_PROCESS node; addresses PR #1094
     review issue #1095.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:30Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2848 Added exact component identifiers for AP-3 beta3 subunit (InterPro:IPR026740),
+    AP-3 delta subunit (InterPro:IPR017105), AP-3 sigma3 subunit (InterPro:IPR027155).'
+  llm_assisted: true
 parent_structures:
 - GO:0030119
 components:
@@ -44,9 +50,9 @@ components:
   - reference: GO:0030123
     notes: GO:0030123 defines the AP-3 adaptor complex as consisting of beta3, delta,
       mu3 and sigma3 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-3 beta3 subunit is a subtype-specific AP-3 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR026740
+    notes: InterPro family “AP-3 complex subunit beta” identifies this component.
+  grounding: InterPro:IPR026740
 - component_id: ap3_delta_subunit
   label: AP-3 delta subunit
   component_type: PROTEIN
@@ -57,9 +63,10 @@ components:
   - reference: GO:0030123
     notes: GO:0030123 defines the AP-3 adaptor complex as consisting of beta3, delta,
       mu3 and sigma3 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-3 delta subunit is a subtype-specific AP-3 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR017105
+    notes: InterPro family “Adaptor protein complex AP-3, delta subunit” identifies
+      this component.
+  grounding: InterPro:IPR017105
 - component_id: ap3_mu3_subunit
   label: AP-3 mu3 subunit
   component_type: PROTEIN
@@ -83,9 +90,9 @@ components:
   - reference: GO:0030123
     notes: GO:0030123 defines the AP-3 adaptor complex as consisting of beta3, delta,
       mu3 and sigma3 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-3 sigma3 subunit is a subtype-specific AP-3 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR027155
+    notes: InterPro family “AP-3 complex subunit sigma” identifies this component.
+  grounding: InterPro:IPR027155
 taxonomic_distribution:
 - taxon_id: NCBITaxon:5911
   taxon_label: Tetrahymena thermophila
@@ -118,6 +125,13 @@ evidence:
   notes: Kaur et al. 2017, An endosomal syntaxin and the AP-3 complex are required
     for formation and maturation of candidate lysosome-related secretory organelles
     (mucocysts) in Tetrahymena thermophila, Molecular Biology of the Cell.
+- reference: InterPro:IPR026740
+  notes: InterPro family “AP-3 complex subunit beta” identifies this component.
+- reference: InterPro:IPR017105
+  notes: InterPro family “Adaptor protein complex AP-3, delta subunit” identifies
+    this component.
+- reference: InterPro:IPR027155
+  notes: InterPro family “AP-3 complex subunit sigma” identifies this component.
 causal_graphs:
 - graph_id: ap3_adaptor_complex_topology
   title: Beta3, delta, mu3 and sigma3 subunits form AP-3
@@ -133,10 +147,12 @@ causal_graphs:
     label: AP-3 beta3 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap3_beta3_subunit
+    grounding: InterPro:IPR026740
   - node_id: ap3_delta_subunit
     label: AP-3 delta subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap3_delta_subunit
+    grounding: InterPro:IPR017105
   - node_id: ap3_mu3_subunit
     label: AP-3 mu3 subunit
     node_type: GENE_OR_PROTEIN
@@ -145,6 +161,7 @@ causal_graphs:
     label: AP-3 sigma3 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap3_sigma3_subunit
+    grounding: InterPro:IPR027155
   - node_id: ap3_adaptor_complex
     label: AP-3 adaptor complex
     node_type: STRUCTURE
@@ -239,20 +256,23 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_ap3_subunit_groundings
-  prompt: Resolve exact source-neutral groundings for the AP-3 beta3, delta, mu3 and
-    sigma3 subunit classes.
+  prompt: Find an exact identifier for AP-3 mu3 subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#ap3_beta3_subunit
-  - components#ap3_delta_subunit
   - components#ap3_mu3_subunit
-  - components#ap3_sigma3_subunit
   rationale: GO gives the exact AP-3 complex identity and names its subunit classes,
     but exact source-neutral InterPro, Pfam or NCBIfam CURIEs for those AP-3-specific
     classes were not curated in this pass.
   evidence:
   - reference: GO:0030123
     notes: GO definition for AP-3-specific subunit classes.
+  - reference: InterPro:IPR026740
+    notes: InterPro family “AP-3 complex subunit beta” identifies this component.
+  - reference: InterPro:IPR017105
+    notes: InterPro family “Adaptor protein complex AP-3, delta subunit” identifies
+      this component.
+  - reference: InterPro:IPR027155
+    notes: InterPro family “AP-3 complex subunit sigma” identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'

@@ -45,6 +45,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3018 Added exact component identifiers for Vps11 HOPS subunit (InterPro:IPR016528),
+    Vps16 HOPS subunit (InterPro:IPR016534), Vps41/Vam2 HOPS subunit (InterPro:IPR016902).'
+  llm_assisted: true
 parent_structures:
 - GO:0098796
 synonyms:
@@ -59,15 +65,14 @@ components:
   gene_symbols:
   - VPS11
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps11 HOPS subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this HOPS subunit
-    class was curated in this pass.
   role: Class C Vps scaffold subunit of the yeast HOPS complex.
   evidence:
   - reference: DOI:10.1073/pnas.97.17.9402
     notes: Seals et al. 2000 showed that class C Vps11p is part of the six-protein
       yeast HOPS complex.
+  - reference: InterPro:IPR016528
+    notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P12868
     protein_label: E3 ubiquitin-protein ligase PEP5
@@ -86,6 +91,7 @@ components:
         homolog Vps33p is required for homotypic vacuole fusion.’, Proc Natl Acad
         Sci U S A. ECO:0000269 experimental evidence cited by UniProt for the 'Vacuole
         membrane' localisation of P12868.
+  grounding: InterPro:IPR016528
 - component_id: vps16_hops_subunit
   label: Vps16 HOPS subunit
   component_type: PROTEIN
@@ -93,15 +99,14 @@ components:
   gene_symbols:
   - VPS16
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps16 HOPS subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this HOPS subunit
-    class was curated in this pass.
   role: Class C Vps scaffold subunit of the yeast HOPS complex.
   evidence:
   - reference: DOI:10.1073/pnas.97.17.9402
     notes: Seals et al. 2000 showed that class C Vps16p is part of the six-protein
       yeast HOPS complex.
+  - reference: InterPro:IPR016534
+    notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q03308
     protein_label: Vacuolar protein sorting-associated protein 16
@@ -119,6 +124,7 @@ components:
         for gene VPS16 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016534
 - component_id: vps18_hops_subunit
   label: Vps18 HOPS subunit
   component_type: PROTEIN
@@ -229,15 +235,14 @@ components:
   - VPS41
   - VAM2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps41/Vam2 HOPS
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this HOPS
-    subunit class was curated in this pass.
   role: HOPS-specific Vam2/Vps41 subunit in the yeast vacuolar tethering complex.
   evidence:
   - reference: DOI:10.1073/pnas.97.17.9402
     notes: Seals et al. 2000 identified Vam2p/Vps41p as a vacuole-associated subunit
       of yeast HOPS.
+  - reference: InterPro:IPR016902
+    notes: InterPro family “Vacuolar protein sorting-associated protein 41” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P38959
     protein_label: Vacuolar protein sorting-associated protein 41
@@ -256,6 +261,7 @@ components:
         for gene VPS41 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016902
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -297,6 +303,15 @@ evidence:
   notes: Seals, Eitzen, Margolis, Wickner and Price 2000, A Ypt/Rab effector complex
     containing the Sec1 homolog Vps33p is required for homotypic vacuole fusion, Proceedings
     of the National Academy of Sciences of the United States of America.
+- reference: InterPro:IPR016528
+  notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+    this component.
+- reference: InterPro:IPR016534
+  notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+    this component.
+- reference: InterPro:IPR016902
+  notes: InterPro family “Vacuolar protein sorting-associated protein 41” identifies
+    this component.
 causal_graphs:
 - graph_id: yeast_hops_vacuole_fusion
   title: HOPS supports yeast homotypic vacuole fusion
@@ -313,10 +328,12 @@ causal_graphs:
     label: Vps11 HOPS subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps11_hops_subunit
+    grounding: InterPro:IPR016528
   - node_id: vps16_hops_subunit
     label: Vps16 HOPS subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps16_hops_subunit
+    grounding: InterPro:IPR016534
   - node_id: vps18_hops_subunit
     label: Vps18 HOPS subunit
     node_type: GENE_OR_PROTEIN
@@ -333,6 +350,7 @@ causal_graphs:
     label: Vps41/Vam2 HOPS subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps41_vam2_hops_subunit
+    grounding: InterPro:IPR016902
   - node_id: hops_complex
     label: HOPS complex
     node_type: STRUCTURE
@@ -434,23 +452,28 @@ causal_graphs:
         block the homotypic vacuole fusion assay.
 discussions:
 - discussion_id: resolve_hops_component_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or Complex Portal groundings
-    for the six HOPS subunit classes.
+  prompt: Find exact families for Vps18, Vps33 and Vps39.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#vps11_hops_subunit
-  - components#vps16_hops_subunit
   - components#vps18_hops_subunit
   - components#vps33_hops_subunit
   - components#vps39_vam6_hops_subunit
-  - components#vps41_vam2_hops_subunit
   rationale: This first HOPS record records the named Saccharomyces cerevisiae subunits
     without asserting paralogy boundaries or source-neutral family identifiers unless
     those identifiers are reviewed exactly.
   evidence:
   - reference: DOI:10.1073/pnas.97.17.9402
     notes: Seals et al. 2000 identified the six named yeast HOPS subunits.
+  - reference: InterPro:IPR016528
+    notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+      this component.
+  - reference: InterPro:IPR016534
+    notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+      this component.
+  - reference: InterPro:IPR016902
+    notes: InterPro family “Vacuolar protein sorting-associated protein 41” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: hops_interactor_boundary

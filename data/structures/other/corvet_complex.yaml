@@ -43,6 +43,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:33Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2901 Added exact component identifiers for Vps11/Pep5 CORVET subunit
+    (InterPro:IPR016528), Vps16 CORVET subunit (InterPro:IPR016534).'
+  llm_assisted: true
 parent_structures:
 - GO:0099023
 synonyms:
@@ -122,14 +128,13 @@ components:
   - VPS11
   - PEP5
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps11/Pep5 CORVET
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this CORVET
-    subunit class was curated in this pass.
   role: Class C Vps subunit shared between the CORVET and HOPS complexes.
   evidence:
   - reference: DOI:10.1016/j.devcel.2007.03.006
     notes: Peplowska et al. 2007 placed Vps11 in the shared class C Vps core.
+  - reference: InterPro:IPR016528
+    notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P12868
     protein_label: E3 ubiquitin-protein ligase PEP5
@@ -148,6 +153,7 @@ components:
         homolog Vps33p is required for homotypic vacuole fusion.’, Proc Natl Acad
         Sci U S A. ECO:0000269 experimental evidence cited by UniProt for the 'Vacuole
         membrane' localisation of P12868.
+  grounding: InterPro:IPR016528
 - component_id: vps16_corvet_subunit
   label: Vps16 CORVET subunit
   component_type: PROTEIN
@@ -155,14 +161,13 @@ components:
   gene_symbols:
   - VPS16
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps16 CORVET subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this CORVET subunit
-    class was curated in this pass.
   role: Class C Vps subunit shared between the CORVET and HOPS complexes.
   evidence:
   - reference: DOI:10.1016/j.devcel.2007.03.006
     notes: Peplowska et al. 2007 placed Vps16 in the shared class C Vps core.
+  - reference: InterPro:IPR016534
+    notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q03308
     protein_label: Vacuolar protein sorting-associated protein 16
@@ -180,6 +185,7 @@ components:
         for gene VPS16 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR016534
 - component_id: vps18_pep3_corvet_subunit
   label: Vps18/Pep3 CORVET subunit
   component_type: PROTEIN
@@ -277,6 +283,12 @@ evidence:
   notes: Peplowska, Markgraf, Ostrowicz, Bange and Ungermann 2007, The CORVET tethering
     complex interacts with the yeast Rab5 homolog Vps21 and is involved in endo-lysosomal
     biogenesis, Developmental Cell.
+- reference: InterPro:IPR016528
+  notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+    this component.
+- reference: InterPro:IPR016534
+  notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+    this component.
 causal_graphs:
 - graph_id: yeast_corvet_endosomal_tethering
   title: CORVET supports yeast endosomal tethering
@@ -301,10 +313,12 @@ causal_graphs:
     label: Vps11/Pep5 CORVET subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps11_pep5_corvet_subunit
+    grounding: InterPro:IPR016528
   - node_id: vps16_corvet_subunit
     label: Vps16 CORVET subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps16_corvet_subunit
+    grounding: InterPro:IPR016534
   - node_id: vps18_pep3_corvet_subunit
     label: Vps18/Pep3 CORVET subunit
     node_type: GENE_OR_PROTEIN
@@ -412,15 +426,12 @@ causal_graphs:
       notes: Peplowska et al. 2007 connected CORVET to endo-lysosomal biogenesis.
 discussions:
 - discussion_id: resolve_corvet_component_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or Complex Portal groundings
-    for the six CORVET subunit classes.
+  prompt: Find exact families for Vps3, Vps8, Vps18 and Vps33 in CORVET.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#vps3_corvet_subunit
   - components#vps8_corvet_subunit
-  - components#vps11_pep5_corvet_subunit
-  - components#vps16_corvet_subunit
   - components#vps18_pep3_corvet_subunit
   - components#vps33_corvet_subunit
   rationale: This first CORVET record records the named Saccharomyces cerevisiae subunits
@@ -429,6 +440,12 @@ discussions:
   evidence:
   - reference: DOI:10.1016/j.devcel.2007.03.006
     notes: Peplowska et al. 2007 identified the six named yeast CORVET subunits.
+  - reference: InterPro:IPR016528
+    notes: InterPro family “Vacuolar protein sorting-associated protein 11” identifies
+      this component.
+  - reference: InterPro:IPR016534
+    notes: InterPro family “Vacuolar protein sorting-associated protein 16” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: corvet_hops_conversion_boundary

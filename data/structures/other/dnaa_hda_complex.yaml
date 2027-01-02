@@ -32,6 +32,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:34Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2940 Added exact component identifiers for DnaA replication initiation
+    protein (InterPro:IPR001957), Hda DnaA-related protein (InterPro:IPR017788).'
+  llm_assisted: true
 parent_structures:
 - GO:1990078
 components:
@@ -42,10 +48,6 @@ components:
   gene_symbols:
   - dnaA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaA is represented as the initiator constituent named by GO:1990083;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: Replication initiator constituent bound by Hda during regulatory inactivation
     of DnaA.
   evidence:
@@ -55,6 +57,9 @@ components:
   - reference: PMID:21708944
     notes: Keyamura and Katayama 2011 tested DnaA residues needed for E. coli DnaA-Hda
       interaction during regulatory inactivation of DnaA.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P03004
     protein_label: Chromosomal replication initiator protein DnaA
@@ -83,6 +88,7 @@ components:
         of a distinct region of the protein into the lipid bilayer.’, J Biol Chem.
         ECO:0000269 experimental evidence cited by UniProt for the 'Cell inner membrane'
         localisation of P03004.
+  grounding: InterPro:IPR001957
 - component_id: hda_regulator
   label: Hda DnaA-related protein
   component_type: PROTEIN
@@ -90,10 +96,6 @@ components:
   gene_symbols:
   - hda
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Hda is represented as the DnaA-related constituent named by GO:1990083;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: DnaA-related regulatory inactivation factor that binds DnaA in the DnaA-Hda
     complex.
   evidence:
@@ -102,6 +104,8 @@ components:
   - reference: PMID:21708944
     notes: Keyamura and Katayama 2011 modeled and tested Hda interactions with the
       DnaA DNA-binding and AAA+ domains.
+  - reference: InterPro:IPR017788
+    notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P69931
     protein_label: DnaA regulatory inactivator Hda
@@ -120,6 +124,7 @@ components:
         relationship to the DnaA host initiation protein.’, J Bacteriol. ECO:0000269
         experimental evidence cited by UniProt for the 'Cell inner membrane' localisation
         of P69931.
+  grounding: InterPro:IPR017788
 taxonomic_distribution:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -175,6 +180,11 @@ evidence:
 - reference: DOI:10.1128/JB.186.11.3508-3515.2004
   notes: DOI for Kurz et al. 2004, 'Interaction of the sliding clamp beta-subunit
     and Hda, a DnaA-related protein', as reported by PubMed.
+- reference: InterPro:IPR001957
+  notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+    this component.
+- reference: InterPro:IPR017788
+  notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
 causal_graphs:
 - graph_id: dnaa_hda_rida
   title: Hda binds DnaA for RIDA
@@ -190,10 +200,12 @@ causal_graphs:
     label: DnaA replication initiation protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnaa_initiator
+    grounding: InterPro:IPR001957
   - node_id: hda_regulator
     label: Hda DnaA-related protein
     node_type: GENE_OR_PROTEIN
     component_ref: hda_regulator
+    grounding: InterPro:IPR017788
   - node_id: dnaa_hda_complex
     label: DnaA-Hda complex
     node_type: STRUCTURE
@@ -233,10 +245,10 @@ causal_graphs:
         are needed for regulatory inactivation of DnaA.
 discussions:
 - discussion_id: resolve_dnaa_hda_component_groundings
-  prompt: Resolve exact source-neutral DnaA and Hda family groundings for the DnaA-Hda
-    complex.
+  prompt: Verified the exact identifiers for DnaA replication initiation protein,
+    Hda DnaA-related protein.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnaa_initiator
   - components#hda_regulator
@@ -246,8 +258,15 @@ discussions:
   evidence:
   - reference: GO:1990083
     notes: GO:1990083 defines the DnaA-Hda complex around DnaA and Hda constituents.
+  - reference: InterPro:IPR001957
+    notes: InterPro family “Chromosomal replication control, initiator DnaA” identifies
+      this component.
+  - reference: InterPro:IPR017788
+    notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR001957, InterPro:IPR017788.
 - discussion_id: distinguish_hda_bound_states
   prompt: Keep the DnaA-Hda complex distinct from the Hda-beta clamp complex.
   kind: INTERPRETATION

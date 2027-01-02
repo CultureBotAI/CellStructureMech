@@ -39,6 +39,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:52Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2789 Separated the membrane lipids from the structural parts of the recycling
+    endosome (GO:0055038). Removed the lipid references from the structure nodes.'
+  llm_assisted: true
 parent_structures:
 - GO:0005768
 has_part:
@@ -58,19 +64,21 @@ xrefs:
 - uniprot.location:SL-0232
 components:
 - component_id: recycling_endosome_membrane
-  label: recycling endosome membrane
+  label: recycling endosome membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0055038
   essentiality: ESSENTIAL
-  role: Lipid-bilayer boundary that surrounds the recycling endosome and carries cargo
-    and trafficking machinery during plasma-membrane recycling.
+  role: Lipid constituent of the membrane surrounding the recycling endosome.
   evidence:
   - reference: GO:0055038
     notes: GO:0055038 identifies the lipid bilayer surrounding a recycling endosome.
   - reference: GO:0055037
     notes: GO:0055037 defines the recycling endosome as an organelle that targets
       molecules back to the plasma membrane.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0055038 identifies the whole recycling endosome membrane. The
+    lipid constituent is described collectively, without evidence for an exact chemical
+    identity.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:5691
   taxon_label: Trypanosoma brucei
@@ -147,7 +155,6 @@ causal_graphs:
     label: recycling endosome membrane
     node_type: STRUCTURE
     grounding: GO:0055038
-    component_ref: recycling_endosome_membrane
   - node_id: recycling_endosome_lumen
     label: recycling endosome lumen
     node_type: CELLULAR_LOCALIZATION

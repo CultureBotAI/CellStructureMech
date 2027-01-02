@@ -123,11 +123,21 @@ family; these are the specific entries behind it.</small></p>
 {% endif %}
 
 {% if r.causal_graphs %}
-<h2>Mechanism graphs</h2>
+<h2>Graphs and evidence</h2>
+{% set scope_labels = {"MECHANISTIC": "Mechanistic graph", "NONMECHANISTIC": "Non-mechanistic graph",
+                       "REVIEW_NEEDED": "Scope needs review"} %}
 {% for g in r.causal_graphs %}
 <h3 id="causal_graphs-{{ g.graph_id }}">{{ g.title or g.graph_id }}{% if g.graph_kind %} <small>({{ g.graph_kind }})</small>{% endif %}</h3>
 {% if g.description %}<p>{{ g.description | autolink }}</p>{% endif %}
-<div class="table-scroll" role="region" tabindex="0" aria-label="Mechanism evidence: {{ g.title or g.graph_id }}">
+{% set scope = scope_labels.get(g.scope_status) %}
+{% set note = (g.scope_notes or "") | trim %}
+{# Some descriptions already include the full scope note. #}
+{% if note in (g.description or "") %}{% set note = "" %}{% endif %}
+{% if scope or note %}
+<p>{% if scope %}<strong>{{ scope }}.</strong>{% endif %}{% if note %} {{ note | autolink }}{% endif %}</p>
+{% endif %}
+{{ g | graph_svg(loop.index) }}
+<div class="table-scroll graph-evidence" role="region" tabindex="0" aria-label="Graph evidence: {{ g.title or g.graph_id }}">
 <table><thead><tr><th>Subject</th><th>Predicate</th><th>Object</th><th>Evidence</th></tr></thead><tbody>
 {% set nodes = {} %}{% for n in g.nodes %}{% set _ = nodes.update({n.node_id: n}) %}{% endfor %}
 {% for e in g.edges %}
