@@ -36,8 +36,10 @@ from markupsafe import Markup, escape
 
 try:
     from corpus import REPO_ROOT, SCHEMA_PATH, load_records
+    from mechanism_graph import graph_svg
 except ImportError:  # imported as scripts.render_pages, as the tests do
     from scripts.corpus import REPO_ROOT, SCHEMA_PATH, load_records
+    from scripts.mechanism_graph import graph_svg
 
 from cellstructuremech import site_inputs
 from cellstructuremech.claw_facets.facets import verify
@@ -358,6 +360,7 @@ def template_environment(references: Mapping | None = None) -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.filters["graph_svg"] = graph_svg
     env.globals.update(template_context())
     env.globals["reference_labels"] = {key: item["label"] for key, item in references.items()
                                        if item.get("label") and item["label"] != key}

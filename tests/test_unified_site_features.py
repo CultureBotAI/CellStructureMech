@@ -418,7 +418,7 @@ def test_entity_groundings_naming_a_record_open_its_page():
         "cellstructuremech:retired",   # names no record: stays text, never "#"
         "NCIT:C1",                     # unknown prefix
     ), local_records=LOCAL)
-    graph = Page(section(html, "Mechanism graphs"))
+    graph = Page(section(html, "Relationship graphs"))
     hrefs = graph.hrefs()
     assert "../../structures/cytoskeleton/axoneme.html" in hrefs
     assert "../../structures/appendage/prostheca.html" in hrefs
@@ -465,7 +465,7 @@ def test_own_identifier_links_its_yaml_or_its_ontology_term():
 
 def test_a_real_cross_record_graph_grounding_opens_that_record():
     html = committed("pages/structures/appendage/archaeal_type_flagellum_motor.html")
-    graph = Page(section(html, "Mechanism graphs"))
+    graph = Page(section(html, "Relationship graphs"))
     assert graph.anchor("../../structures/appendage/archaeal_type_flagellum_filament.html")[1] == (
         "cellstructuremech:archaeal_type_flagellum_filament")
 
