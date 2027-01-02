@@ -536,14 +536,18 @@ def test_a_trait_name_is_printed_once():
 
 # ----------------------------------------------------------------- sorting --
 
-def test_sort_control_offers_a_true_label_order_and_names_the_default_honestly():
-    html = site.template_environment().get_template("browse.html").render(records=[], root="")
+@pytest.mark.parametrize("template,context", [
+    ("browse.html", {"root": ""}),
+    ("browse.html", {"root": "", "page_title": "GO-grounded structures"}),
+    ("category.html", {"root": "../", "category": {"name": "ENVELOPE", "blurb": ""}}),
+])
+def test_sort_control_offers_a_true_label_order_and_names_the_default_honestly(template, context):
+    html = site.template_environment().get_template(template).render(records=[], **context)
     options = re.findall(r'<option value="([^"]*)">([^<]*)</option>',
                          re.search(r'<select id="record-sort".*?</select>', html, re.S).group(0))
     assert ("label-asc", "Label (A–Z)") in options
     assert ("category-asc", "Category") in options
-    default = dict(options)[""]
-    assert "Label" not in default and "Category" in default
+    assert options[0] == ("", "Default order")
     assert 'id="content-filters"' in html
 
 
@@ -656,6 +660,26 @@ def test_schema_page_lists_every_class_and_enum_in_scrollable_regions():
     assert len(regions) == sum(1 for cls in reference["classes"] if cls["slots"])
 
 
+def test_schema_licences_follow_the_defining_module():
+    schema = site.schema_reference()
+    html = site.template_environment().get_template("schema.html").render(schema=schema, root="")
+    intro = Page(html.split('<nav class="schema-contents"', 1)[0])
+    local = yaml.safe_load((SCHEMA_DIR / "cellstructuremech.yaml").read_text(encoding="utf-8"))
+    shared = yaml.safe_load((SCHEMA_DIR / "mech_shared.yaml").read_text(encoding="utf-8"))
+    assert f"The local schema uses {local['license']}" in intro.plain_text()
+    assert intro.anchor(f"{GH_BLOB}/LICENSE-CODE")[1] == local["license"]
+    for kind, group in (("class", "classes"), ("enum", "enums")):
+        imported = shared[group]
+        for entry in schema[group]:
+            block = html.split(f'id="{kind}-{entry["name"]}"', 1)[1].split("</section>", 1)[0]
+            page = Page(block)
+            if entry["name"] in imported:
+                assert "mech_shared.yaml" in page.plain_text()
+                assert page.anchor(shared["license"])[1] == "CC0 1.0"
+            else:
+                assert shared["license"] not in page.hrefs()
+
+
 def test_schema_prose_is_not_autolinked():
     """Schema descriptions carry format examples, which must not become links."""
     schema = {"title": "t", "description": "One record.", "license": "", "source": "s", "modules": [],
@@ -762,6 +786,28 @@ def test_check_reports_a_stale_or_missing_root_not_found_page(tmp_path):
     assert site._root_files_differ(fresh, published) == ["../404.html"]
     (published / "404.html").write_text("new")
     assert site._root_files_differ(fresh, published) == []
+
+
+@pytest.mark.parametrize("published,expected", [("current", 0), ("stale", 1), (None, 1)])
+def test_check_command_includes_the_root_404(tmp_path, monkeypatch, capsys, published, expected):
+    def fixture_render(out, *, root_dir):
+        out.mkdir()
+        (out / "index.html").write_bytes(b"same catalogue")
+        (root_dir / "404.html").write_bytes(b"current")
+
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    (pages / "index.html").write_bytes(b"same catalogue")
+    if published is not None:
+        (tmp_path / "404.html").write_text(published, encoding="utf-8")
+    monkeypatch.setattr(site, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(site, "PAGES_DIR", pages)
+    monkeypatch.setattr(site, "render", fixture_render)
+    monkeypatch.setattr(site.sys, "argv", ["render_pages.py", "--check"])
+    assert site.main() == expected
+    if expected:
+        error = capsys.readouterr().err
+        assert "1 file(s) differ" in error and "../404.html" in error
 
 
 # ---------------------------------------------------------- feedback_route --
@@ -952,12 +998,16 @@ def test_landing_and_map_page_name_the_same_projection():
 
 # ------------------------------------------- cross_mech_links (repair) ---
 
-# Verified routes (fleet route table, 2026-10-25) plus the record routes this
-# site emits: PathwayMech's records/<Source>_<id>.html, and the TraitMech record
-# pages data/website/references.json pins from TraitMech's own published browse.
+# The fleet route table (2026-10-25) lists TraitMech search, not individual records.
+# Live GETs on 2027-01-02 UTC returned 200 without redirects for these three pages.
+# Each heading and trait identifier matched data/website/references.json (#2448).
+TRAIT_RECORDS = {
+    f"https://culturebotai.github.io/TraitMech/pages/traits/morphology/{slug}.html"
+    for slug in ("carboxysome", "magnetosome", "s_layer")
+}
+# Fleet routes plus PathwayMech's records/<Source>_<id>.html links.
 SIBLING_PREFIXES = (
     "https://culturebotai.github.io/PathwayMech/pages/records/",
-    "https://culturebotai.github.io/TraitMech/pages/traits/",
     "https://culturebotai.github.io/TraitMech/pages/browse.html?q=",
     "https://culturebotai.github.io/CultureMech/app/browser.html?q=",
     "https://culturebotai.github.io/MediaIngredientMech/browser.html?q=",
@@ -978,17 +1028,26 @@ SITE_ROOTS = {f"https://culturebotai.github.io/{name}/" for name in (
     "AntibioticMech")}
 
 
+def verified_sibling_route(href: str) -> bool:
+    return href in SITE_ROOTS or href in TRAIT_RECORDS or href.startswith(SIBLING_PREFIXES)
+
+
+@pytest.mark.parametrize("tail", ["carboxysom.html", "s_layer.html/missing", "unknown.html"])
+def test_trait_record_prefix_alone_does_not_verify_a_route(tail):
+    url = f"https://culturebotai.github.io/TraitMech/pages/traits/morphology/{tail}"
+    assert not verified_sibling_route(url)
+
+
 def test_every_sibling_url_uses_a_verified_route():
     hrefs = set()
     for page in [*PAGES.rglob("*.html"), ROOT / "404.html"]:
         html = page.read_text(encoding="utf-8")
         hrefs |= set(re.findall(r'href="(https://culturebotai\.github\.io/[^"]*)"', html))
     sibling = {href for href in hrefs if not href.startswith("https://culturebotai.github.io/CellStructureMech/")}
-    unverified = sorted(href for href in sibling
-                        if href not in SITE_ROOTS and not href.startswith(SIBLING_PREFIXES))
+    unverified = sorted(href for href in sibling if not verified_sibling_route(href))
     assert not unverified, unverified[:10]
     assert any(href.startswith(SIBLING_PREFIXES[0]) for href in sibling)
-    assert any(href.startswith(SIBLING_PREFIXES[1]) for href in sibling)
+    assert sibling >= TRAIT_RECORDS
 
 
 @pytest.mark.parametrize("url,linked", [

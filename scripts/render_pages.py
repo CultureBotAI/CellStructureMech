@@ -409,10 +409,12 @@ def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
     view = SchemaView(str(schema_path))
     view.imports_closure()
     module_file = {}
+    module_licenses = {}
     for name, schema in view.schema_map.items():
         source = schema_path.parent / f"{name}.yaml"
         if source.exists():
             module_file[schema.id] = _shown_path(source)
+            module_licenses[module_file[schema.id]] = schema.license or ""
     classes = view.all_classes()
     enums = view.all_enums()
     local = list(view.all_classes(imports=False))
@@ -444,7 +446,8 @@ def schema_reference(schema_path: Path = SCHEMA_PATH) -> dict:
         "description": view.schema.description or "",
         "license": view.schema.license or "",
         "source": _shown_path(schema_path),
-        "modules": sorted(set(module_file.values())),
+        "modules": sorted(module_licenses),
+        "module_licenses": module_licenses,
         "classes": [{
             "name": name,
             "description": classes[name].description or "",
