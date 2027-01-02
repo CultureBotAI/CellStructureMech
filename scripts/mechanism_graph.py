@@ -89,7 +89,9 @@ def graph_svg(graph: dict, instance: str = "graph") -> Markup:
     width = lane_start + 5 * (len(edges) - 1) + 10 if edges else box_end + 10
     out = [
         '<figure class="mechanism-diagram">',
-        "<figcaption>Arrows point from subject to object. Focus an arrow for evidence.</figcaption>",
+        "<figcaption>Arrows point from subject to object. "
+        "Focus a predicate to highlight its arrow. "
+        "References are in the evidence table below.</figcaption>",
         f'<input type="checkbox" id="{uid}-fit"><label for="{uid}-fit">Show full diagram</label>',
         '<div tabindex="0" role="region" aria-label="Scrollable relationship graph">',
         f'<svg xmlns="http://www.w3.org/2000/svg" class="mechanism-svg" role="group" '
@@ -124,10 +126,11 @@ def graph_svg(graph: dict, instance: str = "graph") -> Markup:
         ly = row - 5 - 16 * (len(lines) - 1)
         out.extend(
             [
-                f'<g class="graph-edge" tabindex="0" role="group" aria-label="{escape(accessible)}" '
+                '<g class="graph-edge" role="none" '
                 f'data-subject="{escape(a)}" data-object="{escape(b)}"><title>{escape(detail)}</title>',
                 f'<path d="{path}" marker-end="url(#{uid}-arrow)"/>',
-                f'<text x="{label_x}" y="{ly}">{escape(lines[0])}',
+                f'<text x="{label_x}" y="{ly}" tabindex="0" role="group" '
+                f'aria-label="{escape(accessible)}">{escape(lines[0])}',
             ]
         )
         for j, line in enumerate(lines[1:], 1):

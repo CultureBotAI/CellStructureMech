@@ -4,6 +4,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
+const site = path.resolve(process.argv[2] || path.join(__dirname, "../pages"));
 const pages = [
   "structures/appendage/cilium.html",
   "structures/other/i_aaa_complex.html",
@@ -18,7 +19,7 @@ async function main() {
     for (const width of [390, 768, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       for (const name of pages) {
-        const file = path.resolve(__dirname, "../pages", name);
+        const file = path.join(site, name);
         await page.goto(pathToFileURL(file).href);
         const result = await page.evaluate(() => {
           const errors = [];

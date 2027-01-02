@@ -225,7 +225,10 @@ def term_link(context, identifier: object, label: object = None, reference: bool
     if not isinstance(identifier, str) or not identifier.strip():
         return escape(label or ("Reference unavailable" if reference else ""))
     value = identifier.strip()
-    code_tag = '<code class="web-address">{}</code>' if value.lower().startswith(("https://", "http://")) else "<code>{}</code>"
+    code_tag = (
+        '<code class="web-address">{}</code>' if value.lower().startswith(("https://", "http://"))
+        else "<code>{}</code>"
+    )
     code = Markup(code_tag).format(value)
     routes = context.get("reference_urls") or {}
     external = routes[value] if value in routes else curie_url(value)

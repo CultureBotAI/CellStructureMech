@@ -63,9 +63,12 @@ def test_labels_evidence_and_ids_are_escaped_and_keyboard_accessible():
     assert root.find(".//s:script", NS) is None
     assert attack in "".join(root.itertext())
     edge = root.find('.//s:g[@class="graph-edge"]', NS)
-    assert "PMID:123" in edge.get("aria-label")
+    predicate = edge.find("s:text", NS)
+    assert predicate.get("role") == "group"
+    assert predicate.get("tabindex") == "0" and edge.get("tabindex") is None
+    assert predicate.get("aria-label") == f"{attack} — {attack} → {attack}; Evidence: PMID:123"
     assert "evidence table" in edge.find("s:title", NS).text
-    assert all(g.attrib["tabindex"] == "0" for g in root.findall(".//s:g", NS))
+    assert all(g.attrib["tabindex"] == "0" for g in root.findall('.//s:g[@class="graph-node"]', NS))
     assert root.attrib["aria-labelledby"]
 
 
