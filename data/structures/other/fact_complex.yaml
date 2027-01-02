@@ -28,6 +28,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2984 Added exact component identifiers for Spt16 FACT subunit (InterPro:IPR040258),
+    Pob3 FACT subunit (InterPro:IPR000969).'
+  llm_assisted: true
 synonyms:
 - synonym_text: Facilitates chromatin transcription complex
   synonym_type: EXACT_SYNONYM
@@ -42,15 +48,13 @@ components:
   gene_symbols:
   - SPT16
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Yeast FACT/SPN composition literature follows Spt16 naming; no
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for
-    this FACT subunit class was curated in this pass.
   role: Large histone-chaperone constituent of the budding-yeast Spt16-Pob3 FACT core.
   evidence:
   - reference: DOI:10.1093/emboj/20.13.3506
     notes: Formosa et al. 2001 reported that the Saccharomyces cerevisiae Spt16/Cdc68
       and Pob3 proteins form the yeast Spt16-Pob3 heterodimer.
+  - reference: InterPro:IPR040258
+    notes: InterPro family “FACT complex subunit Spt16” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P32558
     protein_label: FACT complex subunit SPT16
@@ -68,6 +72,7 @@ components:
         form an essential, abundant heterodimer that is nuclear, chromatin-associated,
         and copurifies with DNA polymerase alpha.’, Biochemistry. ECO:0000269 experimental
         evidence cited by UniProt for the 'Nucleus' localisation of P32558.
+  grounding: InterPro:IPR040258
 - component_id: pob3_fact_subunit
   label: Pob3 FACT subunit
   component_type: PROTEIN
@@ -75,16 +80,14 @@ components:
   gene_symbols:
   - POB3
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Yeast FACT/SPN composition literature follows Pob3 naming; no exact
-    source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for this FACT
-    subunit class was curated in this pass.
   role: Protein constituent of the budding-yeast Spt16-Pob3 FACT core that supplies
     the SSRP1-related middle domain.
   evidence:
   - reference: DOI:10.1093/emboj/20.13.3506
     notes: Formosa et al. 2001 reported that the Saccharomyces cerevisiae Spt16/Cdc68
       and Pob3 proteins form the yeast Spt16-Pob3 heterodimer.
+  - reference: InterPro:IPR000969
+    notes: InterPro family “FACT complex subunit SSRP1/POB3” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q04636
     protein_label: FACT complex subunit POB3
@@ -107,6 +110,7 @@ components:
         II and is important for the fidelity of transcriptional initiation in vivo.’,
         Mol Cell Biol. ECO:0000269 experimental evidence cited by UniProt for the
         'Chromosome' localisation of Q04636.
+  grounding: InterPro:IPR000969
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -172,6 +176,10 @@ evidence:
 - reference: DOI:10.1093/emboj/20.13.3506
   notes: DOI for Formosa et al. 2001, 'Spt16-Pob3 and the HMG protein Nhp6 combine
     to form the nucleosome-binding factor SPN', verified through NCBI E-utilities.
+- reference: InterPro:IPR040258
+  notes: InterPro family “FACT complex subunit Spt16” identifies this component.
+- reference: InterPro:IPR000969
+  notes: InterPro family “FACT complex subunit SSRP1/POB3” identifies this component.
 causal_graphs:
 - graph_id: yeast_fact_nucleosome_reorganization
   title: FACT supports nucleosome reorganization during transcription
@@ -188,10 +196,12 @@ causal_graphs:
     label: Spt16 FACT subunit
     node_type: GENE_OR_PROTEIN
     component_ref: spt16_fact_subunit
+    grounding: InterPro:IPR040258
   - node_id: pob3_fact_subunit
     label: Pob3 FACT subunit
     node_type: GENE_OR_PROTEIN
     component_ref: pob3_fact_subunit
+    grounding: InterPro:IPR000969
   - node_id: fact_complex
     label: FACT complex
     node_type: STRUCTURE
@@ -258,9 +268,9 @@ discussions:
   posed_date: '2026-09-26'
   resolved_date: '2026-09-26'
 - discussion_id: resolve_fact_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the FACT complex constituents.
+  prompt: Verified the exact identifiers for Spt16 FACT subunit, Pob3 FACT subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#spt16_fact_subunit
   - components#pob3_fact_subunit
@@ -272,5 +282,11 @@ discussions:
   - reference: DOI:10.1093/emboj/20.13.3506
     notes: Formosa et al. 2001 supplied the budding-yeast Spt16 and Pob3 component
       evidence used for this record.
+  - reference: InterPro:IPR040258
+    notes: InterPro family “FACT complex subunit Spt16” identifies this component.
+  - reference: InterPro:IPR000969
+    notes: InterPro family “FACT complex subunit SSRP1/POB3” identifies this component.
   posed_by: codex
   posed_date: '2026-09-26'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR040258, InterPro:IPR000969.

@@ -32,6 +32,11 @@ curation_history:
   action: ADDRESSED_REVIEW
   changes: Retyped the AP-2 adaptor complex graph node as STRUCTURE.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2878 Added exact component identifiers for clathrin triskelion (GO:0071439).'
+  llm_assisted: true
 parent_structures:
 - GO:0030118
 part_of:
@@ -40,7 +45,7 @@ has_part:
 - GO:0030122
 components:
 - component_id: clathrin_triskelion_scaffold
-  label: clathrin triskelion scaffold
+  label: clathrin triskelion
   component_type: PROTEIN_COMPLEX
   component_role: CONSTITUENT
   essentiality: UNKNOWN
@@ -53,10 +58,10 @@ components:
   - reference: GO:0030118
     notes: GO:0030118 defines clathrin coats as polymerized clathrin triskelions linked
       to membranes by adaptor complexes.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The clathrin triskelion is represented here at the source-neutral
-    protein-complex level; no exact Complex Portal, GO, InterPro, Pfam or NCBIfam
-    CURIE was curated in this pass.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
+  grounding: GO:0071439
 - component_id: ap2_adaptor_complex
   label: AP-2 adaptor complex
   component_type: PROTEIN_COMPLEX
@@ -109,6 +114,9 @@ evidence:
 - reference: DOI:10.1016/j.cell.2010.05.006
   notes: Jackson et al. 2010, A Large-Scale Conformational Change Couples Membrane
     Recruitment to Cargo Binding in the AP2 Clathrin Adaptor Complex, Cell.
+- reference: GO:0071439
+  notes: GO cellular component “clathrin complex” identifies this component. The triskelion
+    is one assembly unit of the clathrin coat.
 causal_graphs:
 - graph_id: coated_pit_clathrin_coat_topology
   title: AP-2 and clathrin form a coated-pit clathrin coat
@@ -121,9 +129,10 @@ causal_graphs:
     or vesicle scission.
   nodes:
   - node_id: clathrin_triskelion_scaffold
-    label: clathrin triskelion scaffold
-    node_type: GENE_OR_PROTEIN
+    label: clathrin triskelion
+    node_type: STRUCTURE
     component_ref: clathrin_triskelion_scaffold
+    grounding: GO:0071439
   - node_id: ap2_adaptor_complex
     label: AP-2 adaptor complex
     node_type: STRUCTURE
@@ -205,9 +214,9 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_coated_pit_clathrin_grounding
-  prompt: Resolve an exact source-neutral grounding for the clathrin triskelion scaffold.
+  prompt: Verified the exact identifier for clathrin triskelion.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#clathrin_triskelion_scaffold
   rationale: The coated-pit coat has an exact GO identifier and AP-2 is modeled as
@@ -218,5 +227,10 @@ discussions:
   - reference: GO:0030132
     notes: GO definition source for the clathrin and AP-2 composition of the coated-pit
       coat.
+  - reference: GO:0071439
+    notes: GO cellular component “clathrin complex” identifies this component. The
+      triskelion is one assembly unit of the clathrin coat.
   posed_by: codex
   posed_date: '2026-09-16'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers GO:0071439.

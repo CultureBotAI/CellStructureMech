@@ -31,6 +31,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2994 Added exact component identifiers for SMN protein (InterPro:IPR040424).'
+  llm_assisted: true
 synonyms:
 - synonym_text: Gemini of coiled bodies
   synonym_type: EXACT_SYNONYM
@@ -48,10 +53,6 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: SMN is represented as the defining gems-resident survival of motor
-    neurons protein; no source-neutral family or complex grounding was assigned for
-    the human SMN paralogs, Gemin interactors, or the broader SMN complex.
   role: Marker and resident protein concentrated in Gemini of Cajal bodies.
   evidence:
   - reference: GO:0097504
@@ -60,6 +61,9 @@ components:
   - reference: PMID:8670859
     notes: Liu and Dreyfuss 1996 used SMN monoclonal antibodies to identify several
       intense dots in HeLa nuclei and named the structures gems.
+  - reference: InterPro:IPR040424
+    notes: InterPro family “SMN complex subunit Smn1” identifies this component. This
+      generic SMN mapping leaves paralog identity and localization open.
   gene_symbols:
   - SMN1
   protein_examples:
@@ -87,6 +91,7 @@ components:
         and for targeting the survival of motor neuron complex to Cajal bodies.’,
         PLoS Biol. ECO:0000269 experimental evidence cited by UniProt for the 'Nucleus,
         Cajal body' localisation of Q16637.
+  grounding: InterPro:IPR040424
 taxonomic_distribution:
 - taxon_id: NCBITaxon:9606
   taxon_label: Homo sapiens
@@ -130,6 +135,9 @@ evidence:
 - reference: DOI:10.1146/annurev.cellbio.16.1.273
   notes: 'Gall 2000, Cajal bodies: the first 100 years, Annual Review of Cell and
     Developmental Biology.'
+- reference: InterPro:IPR040424
+  notes: InterPro family “SMN complex subunit Smn1” identifies this component. This
+    generic SMN mapping leaves paralog identity and localization open.
 causal_graphs:
 - graph_id: smn_gem_association
   title: SMN marks gems near Cajal bodies
@@ -145,6 +153,7 @@ causal_graphs:
     label: SMN protein
     node_type: GENE_OR_PROTEIN
     component_ref: smn_protein
+    grounding: InterPro:IPR040424
   - node_id: gemini_of_cajal_bodies
     label: Gemini of Cajal bodies
     node_type: STRUCTURE
@@ -187,8 +196,8 @@ causal_graphs:
         and snRNP biogenesis.
 discussions:
 - discussion_id: resolve_gem_smn_boundaries
-  prompt: Resolve exact SMN paralog, Gemin subunit, SMN-complex and Cajal-body boundary
-    claims for Gemini of Cajal bodies.
+  prompt: Distinguish human SMN paralogs, Gemin subunits and the full SMN complex,
+    and assess the boundary between gems and Cajal bodies.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
@@ -200,5 +209,8 @@ discussions:
   evidence:
   - reference: PMID:8670859
   - reference: DOI:10.1086/301992
+  - reference: InterPro:IPR040424
+    notes: InterPro family “SMN complex subunit Smn1” identifies this component. This
+      generic SMN mapping leaves paralog identity and localization open.
   posed_by: codex
   posed_date: '2026-09-28'

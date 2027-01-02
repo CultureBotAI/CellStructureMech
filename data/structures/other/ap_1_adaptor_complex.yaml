@@ -48,6 +48,18 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:48Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2845 Added exact component identifiers for AP-1 gamma subunit (InterPro:IPR017107),
+    AP-1 sigma1 subunit (InterPro:IPR044733).'
+  llm_assisted: true
+- timestamp: '2027-01-02T00:21:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2846 Keep P35181 for the AP-1 complex and distinguish the second reviewed
+    APS1 match, P04802.'
+  llm_assisted: true
 parent_structures:
 - GO:0030131
 part_of:
@@ -95,9 +107,9 @@ components:
   - reference: GO:0030121
     notes: GO:0030121 defines the AP-1 adaptor complex as consisting of beta1, gamma,
       mu1 and sigma1 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-1 gamma subunit is a subtype-specific AP-1 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR017107
+    notes: InterPro family “Adaptor protein complex AP-1, gamma subunit” identifies
+      this component.
   gene_symbols:
   - APL4
   protein_examples:
@@ -117,6 +129,7 @@ components:
         for gene APL4 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR017107
 - component_id: ap1_mu1_subunit
   label: AP-1 mu1 subunit
   component_type: PROTEIN
@@ -159,9 +172,8 @@ components:
   - reference: GO:0030121
     notes: GO:0030121 defines the AP-1 adaptor complex as consisting of beta1, gamma,
       mu1 and sigma1 subunits.
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: AP-1 sigma1 subunit is a subtype-specific AP-1 subunit class; no
-    exact source-neutral InterPro, Pfam or NCBIfam CURIE was curated in this pass.
+  - reference: InterPro:IPR044733
+    notes: InterPro family “AP-1 complex subunit sigma” identifies this component.
   gene_symbols:
   - APS1
   protein_examples:
@@ -177,10 +189,13 @@ components:
       evidence that the protein is part of this structure.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/P35181
-      notes: UniProtKB reviewed (Swiss-Prot) entry P35181, the single reviewed entry
-        for gene APS1 in Saccharomyces cerevisiae S288C. Establishes the accession
-        and gene identity only; the component's membership in this structure rests
-        on the record's own sources.
+      notes: Reviewed S288C entry P35181 encodes AP-1 subunit sigma-1. APS1 is its
+        primary gene name. The component evidence supports membership in the AP-1
+        complex.
+    - reference: https://www.uniprot.org/uniprotkb/P04802
+      notes: P04802 also matches APS1 in the reviewed S288C search because APS1 is
+        a synonym of DPS1. This entry encodes cytoplasmic aspartate-tRNA ligase.
+  grounding: InterPro:IPR044733
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -225,6 +240,11 @@ evidence:
   notes: Whitfield et al. 2016, The alternate AP-1 adaptor subunit Apm2 interacts
     with the Mil1 regulatory protein and confers differential cargo sorting, Molecular
     Biology of the Cell.
+- reference: InterPro:IPR017107
+  notes: InterPro family “Adaptor protein complex AP-1, gamma subunit” identifies
+    this component.
+- reference: InterPro:IPR044733
+  notes: InterPro family “AP-1 complex subunit sigma” identifies this component.
 causal_graphs:
 - graph_id: ap1_adaptor_complex_topology
   title: Beta1, gamma, mu1 and sigma1 subunits form AP-1
@@ -244,6 +264,7 @@ causal_graphs:
     label: AP-1 gamma subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap1_gamma_subunit
+    grounding: InterPro:IPR017107
   - node_id: ap1_mu1_subunit
     label: AP-1 mu1 subunit
     node_type: GENE_OR_PROTEIN
@@ -252,6 +273,7 @@ causal_graphs:
     label: AP-1 sigma1 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ap1_sigma1_subunit
+    grounding: InterPro:IPR044733
   - node_id: ap1_adaptor_complex
     label: AP-1 adaptor complex
     node_type: STRUCTURE
@@ -355,20 +377,22 @@ discussions:
   posed_date: '2026-09-16'
   resolved_date: '2026-09-16'
 - discussion_id: resolve_ap1_subunit_groundings
-  prompt: Resolve exact source-neutral groundings for the AP-1 beta1, gamma, mu1 and
-    sigma1 subunit classes.
+  prompt: Find exact identifiers for AP-1 beta1 subunit and AP-1 mu1 subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#ap1_beta1_subunit
-  - components#ap1_gamma_subunit
   - components#ap1_mu1_subunit
-  - components#ap1_sigma1_subunit
   rationale: GO gives the exact AP-1 complex identity and names its subunit classes,
     but exact source-neutral InterPro, Pfam or NCBIfam CURIEs for those AP-1-specific
     classes were not curated in this pass.
   evidence:
   - reference: GO:0030121
     notes: GO definition for AP-1-specific subunit classes.
+  - reference: InterPro:IPR017107
+    notes: InterPro family “Adaptor protein complex AP-1, gamma subunit” identifies
+      this component.
+  - reference: InterPro:IPR044733
+    notes: InterPro family “AP-1 complex subunit sigma” identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'

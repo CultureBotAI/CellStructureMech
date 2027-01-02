@@ -30,6 +30,11 @@ curation_history:
   action: UPDATED_CAUSAL_GRAPHS
   changes: Grounded self-referential causal node 'scaffold' to cellstructuremech:basal_body_inner_scaffold.
   llm_assisted: true
+- timestamp: '2027-01-01T23:58:30Z'
+  curator: codex
+  action: EDIT
+  changes: Separate scaffold homolog assignments from UniProt ORF fields (#3147).
+  llm_assisted: true
 parent_structures:
 - GO:0140535
 part_of:
@@ -62,16 +67,21 @@ components:
     taxon_label: Tetrahymena thermophila SB210
     entry_status: REVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative reviewed UniProtKB entry for gene POC1, which UniProt lists
-      under the primary name TTHERM_01308010, in Tetrahymena thermophila SB210. Identifier
-      for the component's declared gene symbol; it is not itself evidence that the
-      protein is part of this structure.
+    role: Ruehle et al. identify Q229Z6 as Poc1. The SB210 reference carries ORF name
+      TTHERM_01308010. The accession alone establishes neither experimental strain
+      identity nor placement in this structure.
     evidence:
     - reference: PMID:20008567
       notes: Pearson CG et al. 2009, ‘Basal body stability and ciliogenesis requires
         the conserved component Poc1.’, J Cell Biol. ECO:0000269 experimental evidence
         cited by UniProt for the 'Cytoplasm, cytoskeleton, cilium basal body' localisation
         of Q229Z6.
+    - reference: https://www.uniprot.org/uniprotkb/Q229Z6
+      notes: UniProtKB Q229Z6 lists TTHERM_01308010 as an ORF name and gives no primary
+        gene name.
+    - reference: DOI:10.1083/jcb.202311104
+      notes: Ruehle et al. identify the Poc1 model as Q229Z6 in Figure 2. The component
+        evidence describes its structural assignment.
 - component_id: fam161a
   label: FAM161A family protein
   component_type: PROTEIN
@@ -102,15 +112,16 @@ components:
     taxon_label: Tetrahymena thermophila SB210
     entry_status: UNREVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative unreviewed (TrEMBL) UniProtKB entry for gene FAM161A, which
-      UniProt lists under the primary name TTHERM_00052590, in Tetrahymena thermophila
-      SB210. Identifier for the component's declared gene symbol; it is not itself
-      evidence that the protein is part of this structure.
+    role: SB210 reference for the Fam161A homolog identified by Ruehle et al. at ORF
+      TTHERM_00052590. This correspondence leaves the experimental sequence and precise
+      scaffold position unresolved.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/Q23CT1
-      notes: UniProtKB unreviewed (TrEMBL) entry Q23CT1 for gene FAM161A in Tetrahymena
-        thermophila SB210. Establishes the accession and gene identity only; the component's
-        membership in this structure rests on the record's own sources.
+      notes: UniProtKB Q23CT1 lists TTHERM_00052590 as an ORF name and gives no primary
+        gene name.
+    - reference: DOI:10.1083/jcb.202311104
+      notes: The homology search in the Methods identifies TTHERM_00052590 as the
+        Tetrahymena Fam161A homolog.
 canonical_examples:
 - taxon_id: NCBITaxon:5911
   taxon_label: Tetrahymena thermophila

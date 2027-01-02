@@ -18,8 +18,8 @@ ontology-grounded, evidence-backed, closed-schema validated, curated
 incrementally with an append-only audit trail.
 
 **[Browse the corpus online →](https://culturebotai.github.io/CellStructureMech/)**
-— every record, by category, with components, distribution, functions and
-mechanism graphs. The site also includes a
+— explore components, distribution, functions and graphs by category.
+Each graph states its scope. The site also includes a
 **[text embedding map](https://culturebotai.github.io/CellStructureMech/pages/embedding-map.html)**
 with full-vector nearest neighbours.
 
@@ -37,7 +37,7 @@ layer — the thing between a phenotype and a protein — is what a
 | `taxonomic_distribution` | Who has it, and how consistently? |
 | `functions` | What does it do (GO), with evidence? |
 | `associated_traits` | Which TraitMech phenotype does it confer or diagnose? |
-| `causal_graphs` | How does it assemble, work, and get regulated? Every edge cited. |
+| `causal_graphs` | Which parts, locations, functions or mechanisms does the graph describe? Every edge has a citation. |
 | `part_of` / `has_part` / `parent_structures` | Where does it sit in the cell's part hierarchy? |
 
 **Granularity:** a record is a structure you could point to in a micrograph —
@@ -68,7 +68,7 @@ records, not records; phenotypes are TraitMech records. See
 | DIVISION_MACHINERY | 5 | |  |  |
 | NUCLEOID | 5 | |  |  |
 
-873 records are grounded in GO; 149 carry minted identifiers. 848 list components, 991 carry causal graphs (4704 evidence-backed edges), 8 link to TraitMech traits, and 74 carry licensed, cited imaging evidence.
+873 records are grounded in GO; 149 carry minted identifiers. 848 list components, 991 include graphs (4704 evidence-backed edges), 8 link to TraitMech traits, and 74 carry licensed, cited imaging evidence.
 <!-- END GENERATED CORPUS STATS -->
 
 Run `just report` for the live report. Every current record is
@@ -113,7 +113,8 @@ the nearest broader term in `parent_structures`. See
 ## Schema
 
 `src/cellstructuremech/schema/cellstructuremech.yaml` defines
-**CellStructureRecord**; [docs/SCHEMA.md](docs/SCHEMA.md) walks through it.
+**CellStructureRecord**. See the [generated field table](pages/schema.html#class-CellStructureRecord)
+and [schema guide](docs/SCHEMA.md).
 The causal-graph classes share TraitMech's vocabulary so tooling can move
 between the two. `mech_shared.yaml` (Discussions, Datasets) is vendored
 byte-identically across the Mech repos from culturebotai-claw, and checked

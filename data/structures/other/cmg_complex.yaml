@@ -38,6 +38,17 @@ curation_history:
   changes: Aligned NCBITaxon:284812 strain label to 'Schizosaccharomyces pombe 972h-'
     on Cdc45 protein UniProtKB:O74113 protein example and canonical_examples[0] (#2475).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:32Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2887 Added exact component identifiers for Cdc45 protein (InterPro:IPR003874).'
+  llm_assisted: true
+- timestamp: '2027-01-02T00:22:57Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2888 Use Schizosaccharomyces pombe for the experimental system and retain
+    strain 972h- for the O74113 reference.'
+  llm_assisted: true
 synonyms:
 - synonym_text: unwindosome
   synonym_type: EXACT_SYNONYM
@@ -82,10 +93,6 @@ components:
   - CDC45
   stoichiometry: '1'
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Cdc45 is modeled as the named CMG constituent protein from the
-    GO definition; no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family
-    CURIE was curated in this pass.
   role: Cdc45 constituent protein of the CMG helicase.
   evidence:
   - reference: GO:0071162
@@ -93,6 +100,8 @@ components:
   - reference: PMID:19228417
     notes: Akman and MacNeill 2009 describe Cdc45 as one of the three individual components
       of the eukaryotic CMG complex.
+  - reference: InterPro:IPR003874
+    notes: InterPro family “CDC45” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:O74113
     protein_label: Cell division control protein 45 homolog
@@ -111,6 +120,7 @@ components:
         of nda4 mutation and is involved in DNA replication in Schizosaccharomyces
         pombe.’, Genes Cells. ECO:0000269 experimental evidence cited by UniProt for
         the 'Nucleus' localisation of O74113.
+  grounding: InterPro:IPR003874
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2759
   taxon_label: Eukaryota
@@ -119,10 +129,12 @@ taxonomic_distribution:
     essential for chromosomal DNA replication in eukaryotic cells.
   reference: PMID:19228417
 canonical_examples:
-- taxon_id: NCBITaxon:284812
-  taxon_label: Schizosaccharomyces pombe 972h-
-  note: Reference fission-yeast system in which Akman and MacNeill visualised GINS-MCM
-    interactions in living cells from native chromosomal loci.
+- taxon_id: NCBITaxon:4896
+  taxon_label: Schizosaccharomyces pombe
+  note: Akman and MacNeill visualised GINS–MCM interactions in living fission yeast
+    using proteins expressed from their native chromosomal loci. Table 1 lists h-S
+    and h+S derivatives. The authors also studied Mcm4 self-association in a heterozygous
+    diploid.
   reference: PMID:19228417
 functions:
 - function_id: dna_replication
@@ -154,6 +166,8 @@ evidence:
   notes: PubMed identifier listed by GO:0071162 as its definition cross-reference.
 - reference: DOI:10.1186/1471-2121-10-12
   notes: DOI for Akman and MacNeill 2009, verified through PubMed.
+- reference: InterPro:IPR003874
+  notes: InterPro family “CDC45” identifies this component.
 causal_graphs:
 - graph_id: cmg_supports_dna_unwinding
   title: CMG supports replicative DNA unwinding
@@ -179,6 +193,7 @@ causal_graphs:
     label: Cdc45 protein
     node_type: GENE_OR_PROTEIN
     component_ref: cdc45_protein
+    grounding: InterPro:IPR003874
   - node_id: cmg_complex
     label: CMG complex
     node_type: STRUCTURE
@@ -221,9 +236,9 @@ causal_graphs:
       notes: GO:0006260 is the GO biological-process term for DNA replication.
 discussions:
 - discussion_id: resolve_cmg_cdc45_grounding
-  prompt: Resolve an exact source-neutral family grounding for Cdc45 in the CMG complex.
+  prompt: Verified the exact identifier for Cdc45 protein.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#cdc45_protein
   rationale: GO:0071162 exactly identifies the CMG complex and its Cdc45, GINS and
@@ -235,8 +250,12 @@ discussions:
   - reference: PMID:19228417
     notes: Akman and MacNeill 2009 list Cdc45 as one of the three individual components
       of CMG.
+  - reference: InterPro:IPR003874
+    notes: InterPro family “CDC45” identifies this component.
   posed_by: codex
   posed_date: '2026-09-27'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR003874.
 - discussion_id: model_gins_and_mcm_as_subcomplexes
   prompt: Model GINS and MCM as constituent subcomplexes rather than flattening them
     into their protein subunits.

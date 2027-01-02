@@ -26,6 +26,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2953 Added exact component identifiers for DnaB helicase (InterPro:IPR007692).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DnaB hexamer
   synonym_type: EXACT_SYNONYM
@@ -41,10 +46,6 @@ components:
   - dnaB
   stoichiometry: 6 copies per DnaB helicase hexamer
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaB is represented as the GO-defined monomeric constituent of
-    the homohexameric DnaB helicase complex; exact source-neutral InterPro, Pfam,
-    NCBIfam or UniProt family boundaries were not curated in this pass.
   role: Protein subunit that homohexamerizes to form the replicative DnaB helicase
     ring.
   evidence:
@@ -56,6 +57,8 @@ components:
   - reference: PDB:2R6D
     notes: RCSB PDB entry 2R6D contains six chains of Geobacillus stearothermophilus
       replicative DNA helicase DnaB.
+  - reference: InterPro:IPR007692
+    notes: InterPro family “DNA helicase, DnaB type” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q9X4C9
     protein_label: Replicative DNA helicase DnaB
@@ -73,6 +76,7 @@ components:
         for gene dnaB in Geobacillus stearothermophilus. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR007692
 taxonomic_distribution:
 - taxon_id: NCBITaxon:1422
   taxon_label: Geobacillus stearothermophilus
@@ -118,6 +122,8 @@ evidence:
 - reference: PDB:2R6D
   notes: RCSB PDB entry for a Geobacillus stearothermophilus hexameric DnaB crystal
     form from Bailey, Eliason and Steitz 2007.
+- reference: InterPro:IPR007692
+  notes: InterPro family “DNA helicase, DnaB type” identifies this component.
 causal_graphs:
 - graph_id: dnab_hexamer_dna_helicase_activity
   title: DnaB hexamer enables DNA helicase activity
@@ -132,6 +138,7 @@ causal_graphs:
     label: DnaB helicase
     node_type: GENE_OR_PROTEIN
     component_ref: dnab_helicase
+    grounding: InterPro:IPR007692
   - node_id: dnab_helicase_complex
     label: DnaB helicase complex
     node_type: STRUCTURE
@@ -161,10 +168,9 @@ causal_graphs:
       notes: GO:0003678 defines DNA helicase activity as ATP-dependent DNA helix unwinding.
 discussions:
 - discussion_id: resolve_dnab_family_grounding
-  prompt: Resolve an exact source-neutral DnaB family grounding for the DnaB helicase
-    complex.
+  prompt: Verified the exact identifier for DnaB helicase.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnab_helicase
   rationale: GO:1990161 defines the DnaB helicase complex as a homohexameric DnaB
@@ -174,5 +180,9 @@ discussions:
   evidence:
   - reference: GO:1990161
     notes: GO:1990161 defines the DnaB helicase complex as homohexameric.
+  - reference: InterPro:IPR007692
+    notes: InterPro family “DNA helicase, DnaB type” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR007692.

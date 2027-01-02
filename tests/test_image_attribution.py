@@ -35,7 +35,11 @@ IMAGES = list(_pages())
 
 def _page(path: Path) -> str:
     page = PAGES / path.parent.name / (path.stem + ".html")
-    return re.sub(r"\s+", " ", html.unescape(page.read_text(encoding="utf-8")))
+    markup = page.read_text(encoding="utf-8")
+    # The text a reader sees as well: a DOI in an attribution is rendered as a
+    # link, which splits the attribution with markup.
+    visible = re.sub(r"<[^>]+>", "", markup)
+    return re.sub(r"\s+", " ", html.unescape(markup + "\n" + visible))
 
 
 @pytest.mark.skipif(not IMAGES, reason="no images in the corpus")
@@ -64,3 +68,15 @@ def test_only_redistributable_licences_are_hosted(path, index, image):
         assert image.get("licence") in HOSTED, (
             f"{path.name} image {index} hosts a file under {image.get('licence')}, which is not "
             f"a redistributable licence")
+
+
+def test_published_images_omit_local_folders():
+    # Some XMP packets are truncated. Scan both XML forms without parsing the
+    # packet, and allow references that give just a filename (#3179).
+    folder = re.compile(rb"""(?:<stRef:filePath\s*>|stRef:filePath\s*=\s*["'])[^<"']*[/\\]""")
+    offenders = [
+        path.name
+        for path in sorted((REPO_ROOT / "data" / "images").rglob("*"))
+        if path.is_file() and folder.search(path.read_bytes())
+    ]
+    assert not offenders, f"Embedded XMP folder references in {offenders}"

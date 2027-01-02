@@ -12,8 +12,9 @@ Purpose:  The identifier-liveness history record
 Inputs:   --base REV (default 7a5ef9e01fe8e8bc44f649d94b61b4b2bab5ef2b, main at
           the merge base of PR 3082); HEAD's tests/test_check_curies.py, run
           from the working tree. Refuses to run when tests/test_check_curies.py
-          or scripts/check_curies.py differs from HEAD, so the count printed
-          is HEAD's (#3115). No network.
+          or scripts/check_curies.py differs from HEAD (#3115). Only those two
+          files are checked. Local fixtures, configuration and other working
+          tree files can affect the count. No network.
 Outputs:  stdout only: the base and HEAD revisions, each failing or erroring
           test id with the first line of its message, and the totals. Exit 0
           when the measurement ran, whatever the count; 1 when it could not run
@@ -101,7 +102,7 @@ def main() -> int:
 
     head = git("rev-parse", "HEAD").stdout.strip()
     base = git("rev-parse", args.base).stdout.strip()
-    print(f"tests:   {TESTS} at HEAD {head}")
+    print(f"tests:   working tree (only {TESTS} and {CHECKER} compared with HEAD {head})")
     print(f"checker: {CHECKER} from {base}")
     for label, ids in (("FAILED", failed), ("ERROR", errored)):
         for test_id in ids:

@@ -94,3 +94,22 @@ def test_a_curate_only_source_that_stores_no_identity_passes(tmp_path, monkeypat
         "identifier: GO:1\nlabel: x\ncomponents:\n- component_id: c\n  grounding: InterPro:IPR1\n")
     monkeypatch.setattr(csq, "REPO_ROOT", root)
     assert csq._curate_only_identities([{"source_id": "subtiwiki", "use": "CURATE_ONLY"}]) == []
+
+
+def test_both_uniprot_routes_are_registered_with_their_scope():
+    import csv
+
+    import yaml
+
+    from scripts.check_source_queue import CONF_PATH, QUEUE_PATH
+
+    sources = yaml.safe_load(CONF_PATH.read_text())
+    with QUEUE_PATH.open(newline="", encoding="utf-8") as stream:
+        rows = {row["source_id"]: row for row in csv.DictReader(stream, delimiter="\t")}
+    for route, scope in (("uniprot_sl", "ECO:0000269"), ("uniprot_genes", "gene identity only")):
+        script = f"scripts/{route}.py"
+        assert sources[route]["script"] == rows[route]["script"] == script
+        assert (REPO_ROOT / script).is_file()
+        assert rows[route]["status"] == "ADOPTED"
+        assert scope in rows[route]["rationale"]
+        assert scope in sources[route]["role"]

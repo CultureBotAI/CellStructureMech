@@ -118,7 +118,10 @@ def test_rendered_site_has_no_broken_local_links(tmp_path):
         # into the page tree (#31). Resolve every link from where the page will
         # actually live, not from the temporary output directory.
         published_dir = REPO_ROOT / "pages" / html.parent.relative_to(out)
-        for m in re.finditer(r'(?:href|src)="([^"#]+)"', html.read_text(encoding="utf-8")):
+        # Links that a script builds are not addresses yet, so skip inline scripts.
+        markup = re.sub(r"(<script[^>]*>).*?</script>", r"\1</script>",
+                        html.read_text(encoding="utf-8"), flags=re.DOTALL)
+        for m in re.finditer(r'(?:href|src)="([^"#]+)"', markup):
             url = m.group(1)
             if url.startswith(("http://", "https://", "mailto:")):
                 continue
@@ -183,3 +186,14 @@ def test_the_site_root_opts_out_of_jekyll():
         "add an empty .nojekyll at the repository root: the published site now "
         "depends on data/images/, which is outside pages/"
     )
+
+
+def test_tree_opens_without_the_full_index_and_preserves_every_destination():
+    pages = REPO_ROOT / "pages"
+    html = (pages / "catalogue-tree.html").read_text(encoding="utf-8")
+    data = re.search(r'<script id="tree-rows" type="application/json">(.*?)</script>', html, re.S)
+    assert data and 'fetch("index.json")' not in html
+    index = json.loads((pages / "index.json").read_text(encoding="utf-8"))
+    assert json.loads(data[1]) == [
+        [r["identifier"], r["label"], r["category"], r["page"]] for r in index
+    ]

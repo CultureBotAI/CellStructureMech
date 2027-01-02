@@ -24,7 +24,7 @@
 <h1>Text embedding map</h1>
 <p class="definition">An exploratory semantic view of the corpus. Each point embeds the record's
 definition, canonical components, functions, taxonomic scope, and physical-property context.</p>
-<p class="meta">The committed sentence-transformers/all-MiniLM-L6-v2 vectors are projected with PCA after unit normalization.
+<p class="meta">The committed sentence-transformers/all-MiniLM-L6-v2 vectors are projected into two dimensions (PCA of unit-normalized embeddings).
 Two-dimensional distance is lossy; use cosine neighbours for the full-vector comparison.</p>
 
 <div class="page-with-sidebar">
@@ -49,6 +49,17 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   </aside>
   <div class="results-main">
     <div id="embedding-map" class="embedding-map" aria-label="Scatter plot of structure text embeddings"></div>
+    <noscript><p class="meta">The text map needs JavaScript. <a href="browse.html">Browse all records as a table</a>.</p></noscript>
+    <details id="map-table" class="map-table" hidden>
+      <summary>View data as table</summary>
+      <div class="table-scroll" role="region" tabindex="0" aria-label="Matching structures">
+        <table>
+          <caption id="map-table-caption">Matching structures, including those without coordinates</caption>
+          <thead><tr><th scope="col">Structure</th><th scope="col">Identifier</th><th scope="col">Category</th><th scope="col">Position</th></tr></thead>
+          <tbody id="map-table-body"></tbody>
+        </table>
+      </div>
+    </details>
     <div id="structure-tip" class="seq-tip" role="tooltip" hidden></div>
     <section id="map-details" class="map-details" aria-live="polite">
       <h2>Select a structure</h2>
@@ -111,8 +122,11 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
   const recordSelect = document.getElementById("map-record");
   const legend = document.getElementById("map-legend");
   const count = document.getElementById("map-count");
-  const readable = value => value.toLowerCase().replaceAll("_", " ");
-  let selected = "";
+  const readable = value => (value || "Unspecified").toLowerCase().replaceAll("_", " ");
+  const table = document.getElementById("map-table");
+  const body = document.getElementById("map-table-body");
+  const hasPosition = r => r.x != null && r.y != null;
+  let selected = null;
   Promise.all([
     fetch("data/structure_text_map.json").then(r => r.json()),
     fetch("data/structure_text_neighbors.json").then(r => r.json())
@@ -132,18 +146,20 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       item.append(swatch, readable(category));
       legend.appendChild(item);
     });
-    const xs = map.records.map(r => r.x), ys = map.records.map(r => r.y);
+    const points = map.records.filter(hasPosition);
+    const xs = points.map(r => r.x), ys = points.map(r => r.y);
+    if (!points.length) { xs.push(0); ys.push(0); }
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const scale = (value, low, high, start, end) => high === low ? (start + end) / 2 :
       start + (value - low) * (end - start) / (high - low);
 
     function show(record) {
-      selected = record.identifier;
-      const nearest = neighborById[record.identifier].neighbors;
+      selected = record;
+      const nearest = (record.identifier && neighborById[record.identifier]?.neighbors) || [];
       details.replaceChildren();
       const heading = document.createElement("h2");
-      const link = document.createElement("a");
-      link.href = record.page;
+      const link = document.createElement(record.page ? "a" : "span");
+      if (record.page) link.href = record.page;
       link.textContent = record.label;
       heading.appendChild(link);
       details.appendChild(heading);
@@ -157,9 +173,9 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       const list = document.createElement("ol");
       nearest.forEach(item => {
         const row = document.createElement("li");
-        const target = map.records.find(r => r.identifier === item.identifier);
-        const targetLink = document.createElement("a");
-        targetLink.href = target.page;
+        const target = item.identifier && map.records.find(r => r.identifier === item.identifier);
+        const targetLink = document.createElement(target?.page ? "a" : "span");
+        if (target?.page) targetLink.href = target.page;
         targetLink.textContent = item.label;
         row.append(targetLink, ` (${item.cosine_similarity.toFixed(3)})`);
         list.appendChild(row);
@@ -168,38 +184,59 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
       draw();
     }
 
+    let matches = [];
+    function renderTable() {
+      if (!table.open) return;
+      body.replaceChildren();
+      matches.forEach(record => {
+        const row = body.insertRow();
+        const name = document.createElement(record.page ? "a" : "span");
+        if (record.page) name.href = record.page;
+        name.textContent = record.label;
+        row.insertCell().append(name);
+        row.insertCell().textContent = record.identifier;
+        row.insertCell().textContent = readable(record.category);
+        row.insertCell().textContent = hasPosition(record) ? "Plotted" : "No coordinates";
+      });
+    }
+    table.hidden = false;
+    table.addEventListener("toggle", renderTable);
+
     function draw() {
       dismiss();
       plot.replaceChildren();
       const svg = document.createElementNS(ns, "svg");
       svg.setAttribute("viewBox", "0 0 900 520");
       svg.setAttribute("role", "group");
-      svg.setAttribute("aria-label", "PCA projection of structure text embeddings");
+      svg.setAttribute("aria-label", "PCA of unit-normalized embeddings \u00b7 Projection of structure text embeddings");
       const term = query.value.trim().toLowerCase();
       if (window.history && window.history.replaceState) {
         const url = new URL(window.location.href);
         if (term) url.searchParams.set("q", query.value.trim()); else url.searchParams.delete("q");
         window.history.replaceState(null, "", url);
       }
-      const matches = map.records.filter(r => (!select.value || r.category === select.value) &&
+      matches = map.records.filter(r => (!select.value || r.category === select.value) &&
         (r.label + " " + r.identifier).toLowerCase().includes(term));
-      count.textContent = `${matches.length} of ${map.records.length} structures shown`;
+      renderTable();
+      const shown = matches.filter(hasPosition);
+      count.textContent = `${shown.length} of ${points.length} structures shown`;
       recordSelect.replaceChildren(new Option("Select a structure", ""));
-      matches.forEach(record => recordSelect.appendChild(new Option(record.label + " · " + record.identifier, record.identifier)));
-      recordSelect.value = matches.some(record => record.identifier === selected) ? selected : "";
+      matches.forEach((record, index) => recordSelect.appendChild(
+        new Option(record.label + (record.identifier ? " · " + record.identifier : ""), String(index))));
+      recordSelect.selectedIndex = matches.indexOf(selected) + 1;
       for (const item of legend.children) item.hidden = Boolean(select.value && item.dataset.category !== select.value);
-      matches.forEach(record => {
+      shown.forEach(record => {
         const x = scale(record.x, minX, maxX, 95, 805);
         const y = scale(record.y, minY, maxY, 440, 70);
-        const group = document.createElementNS(ns, "a");
-        group.setAttribute("href", record.page);
+        const group = document.createElementNS(ns, record.page ? "a" : "g");
+        if (record.page) group.setAttribute("href", record.page);
         group.setAttribute("aria-label", record.label + " · " + record.identifier);
         group.addEventListener("click", event => { event.preventDefault(); show(record); });
         const circle = document.createElementNS(ns, "circle");
         circle.setAttribute("cx", x); circle.setAttribute("cy", y); circle.setAttribute("r", "9");
         circle.setAttribute("fill", colors[record.category] || colors.OTHER);
         group.appendChild(circle);
-        if (record.identifier === selected) {
+        if (record === selected) {
           const label = document.createElementNS(ns, "text");
           label.setAttribute("x", x); label.setAttribute("y", y - 15);
           label.setAttribute("text-anchor", x > 450 ? "end" : "start");
@@ -213,7 +250,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
     select.addEventListener("change", draw);
     query.addEventListener("input", draw);
     recordSelect.addEventListener("change", () => {
-      const record = map.records.find(item => item.identifier === recordSelect.value);
+      const record = matches[recordSelect.selectedIndex - 1];
       if (record) show(record);
     });
     if (window.location && window.location.search) {
@@ -228,7 +265,7 @@ Two-dimensional distance is lossy; use cosine neighbours for the full-vector com
 </script>
 </main>
 <footer>
-  <p><strong>CellStructureMech</strong> · project data: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · code: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/LICENSE-CODE">BSD-3-Clause</a> · third-party terms apply · <a href="corpus.json">corpus JSON</a> · <a href="index.json">index JSON</a> · <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/src/cellstructuremech/schema/cellstructuremech.yaml">LinkML schema</a> · generated by <code>scripts/render_pages.py</code> · corpus as of <code>2026-12-01 05:43:16 UTC</code> (digest <code>74dca7bfc39c</code>, 1022 records)</p>
+  <p><strong>CellStructureMech</strong> · project data: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · code: <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/LICENSE-CODE">BSD-3-Clause</a> · third-party terms apply · <a href="corpus.json">corpus JSON</a> · <a href="index.json">index JSON</a> · <a href="https://github.com/CultureBotAI/CellStructureMech/blob/main/src/cellstructuremech/schema/cellstructuremech.yaml">LinkML schema</a> · generated by <code>scripts/render_pages.py</code> · corpus as of <code>2027-01-02 01:24:24 UTC</code> (digest <code>24fb77f32ede</code>, 1022 records)</p>
   <p class="fam"><a href="https://culturebotai.github.io/CultureMech/">CultureMech</a> · <a href="https://culturebotai.github.io/MediaIngredientMech/">MediaIngredientMech</a> · <a href="https://culturebotai.github.io/CommunityMech/">CommunityMech</a> · <a href="https://culturebotai.github.io/TraitMech/">TraitMech</a> · <a href="https://culturebotai.github.io/proteintraitsmech/">ProteinTraitsMech</a> · <a href="https://culturebotai.github.io/AntibioticMech/">AntibioticMech</a> · <span class="self">CellStructureMech</span></p>
   <p class="fam">
     <a href="https://github.com/Knowledge-Graph-Hub/kg-microbe">kg-microbe</a> ·

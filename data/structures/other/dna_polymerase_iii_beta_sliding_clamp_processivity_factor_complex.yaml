@@ -33,6 +33,12 @@ curation_history:
   changes: 'Fixed #1716 by attributing the discussion''s dnaN gene-symbol support
     to UniProtKB:P0A988.'
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:33Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2918 Added exact component identifiers for DNA polymerase III beta subunit
+    (InterPro:IPR001001).'
+  llm_assisted: true
 parent_structures:
 - GO:0032991
 part_of:
@@ -46,11 +52,6 @@ components:
   - dnaN
   stoichiometry: two copies per prokaryotic clamp ring
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The Escherichia coli beta sliding-clamp constituent is represented
-    by the beta-subunit label and dnaN gene symbol, with reviewed UniProtKB:P0A988
-    added as a taxon-specific example; no exact source-neutral InterPro, Pfam, or
-    NCBIfam family was assigned for this first DNA polymerase III beta-clamp split.
   role: Ring-forming beta subunit that dimerizes to make the prokaryotic DNA polymerase
     III sliding clamp.
   evidence:
@@ -64,6 +65,9 @@ components:
   - reference: UniProtKB:P0A988
     notes: UniProtKB P0A988 is the reviewed Escherichia coli K-12 dnaN entry for the
       beta sliding clamp.
+  - reference: InterPro:IPR001001
+    notes: InterPro family “DNA polymerase III, beta sliding clamp” identifies this
+      component.
   protein_examples:
   - uniprot_id: UniProtKB:P0A988
     protein_label: Beta sliding clamp
@@ -78,6 +82,7 @@ components:
     - reference: UniProtKB:P0A988
       notes: UniProtKB P0A988 is the reviewed Escherichia coli K-12 dnaN entry for
         the beta sliding clamp.
+  grounding: InterPro:IPR001001
 canonical_examples:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -120,6 +125,9 @@ evidence:
 - reference: UniProtKB:P0A988
   notes: Reviewed UniProtKB accession for the Escherichia coli K-12 DnaN beta sliding-clamp
     protein example.
+- reference: InterPro:IPR001001
+  notes: InterPro family “DNA polymerase III, beta sliding clamp” identifies this
+    component.
 causal_graphs:
 - graph_id: beta_clamp_processivity
   title: Beta sliding clamp tethers DNA polymerase III to DNA
@@ -135,6 +143,7 @@ causal_graphs:
     label: DNA polymerase III beta subunit
     node_type: GENE_OR_PROTEIN
     component_ref: dnaN_beta_subunit
+    grounding: InterPro:IPR001001
   - node_id: beta_sliding_clamp
     label: DNA polymerase III, beta sliding clamp processivity factor complex
     node_type: STRUCTURE
@@ -192,10 +201,9 @@ causal_graphs:
       notes: GO:0006260 defines the DNA replication biological process.
 discussions:
 - discussion_id: resolve_pol_iii_beta_clamp_grounding
-  prompt: Resolve exact source-neutral DnaN/beta sliding-clamp family grounding for
-    the DNA polymerase III beta-clamp component.
+  prompt: Verified the exact identifier for DNA polymerase III beta subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#dnaN_beta_subunit
   - causal_graphs#beta_clamp_processivity
@@ -206,5 +214,10 @@ discussions:
   - reference: GO:0044775
   - reference: PMID:1349852
   - reference: UniProtKB:P0A988
+  - reference: InterPro:IPR001001
+    notes: InterPro family “DNA polymerase III, beta sliding clamp” identifies this
+      component.
   posed_by: codex
   posed_date: '2026-09-28'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR001001.

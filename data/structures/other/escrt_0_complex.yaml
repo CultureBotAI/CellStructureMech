@@ -35,6 +35,11 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2974 Added exact component identifiers for Vps27 ESCRT-0 subunit (InterPro:IPR017073).'
+  llm_assisted: true
 parent_structures:
 - GO:0036452
 part_of:
@@ -54,10 +59,6 @@ components:
   gene_symbols:
   - VPS27
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps27p ESCRT-0
-    subunit; no exact source-neutral InterPro or Pfam family identifier that spans
-    the yeast Vps27 and mammalian Hrs boundary was curated in this pass.
   role: Vps27 ubiquitin-binding constituent of the yeast Vps27p-Hse1p ESCRT-0 complex.
   evidence:
   - reference: DOI:10.1038/ncb815
@@ -67,6 +68,9 @@ components:
   - reference: DOI:10.1016/j.devcel.2011.05.015
     notes: Henne, Buchkovich and Emr 2011 reviewed Vps27 as the yeast ESCRT-0 cargo-recognition
       subunit in the endosomal ESCRT pathway.
+  - reference: InterPro:IPR017073
+    notes: InterPro family “Hepatocyte growth factor-regulated tyrosine kinase substrate/VPS27”
+      identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P40343
     protein_label: Vacuolar protein sorting-associated protein 27
@@ -92,6 +96,7 @@ components:
       notes: Huh WK et al. 2003, ‘Global analysis of protein localization in budding
         yeast.’, Nature. ECO:0000269 experimental evidence cited by UniProt for the
         'Endosome membrane' localisation of P40343.
+  grounding: InterPro:IPR017073
 - component_id: hse1_escrt_0_subunit
   label: Hse1 ESCRT-0 subunit
   component_type: PROTEIN
@@ -176,6 +181,9 @@ evidence:
     during MVB sorting, Journal of Cell Biology.
 - reference: DOI:10.1016/j.devcel.2011.05.015
   notes: Henne, Buchkovich and Emr 2011, The ESCRT Pathway, Developmental Cell.
+- reference: InterPro:IPR017073
+  notes: InterPro family “Hepatocyte growth factor-regulated tyrosine kinase substrate/VPS27”
+    identifies this component.
 causal_graphs:
 - graph_id: yeast_escrt_0_mvb_cargo_recognition
   title: ESCRT-0 recognizes ubiquitinated yeast MVB cargo
@@ -192,6 +200,7 @@ causal_graphs:
     label: Vps27 ESCRT-0 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps27_escrt_0_subunit
+    grounding: InterPro:IPR017073
   - node_id: hse1_escrt_0_subunit
     label: Hse1 ESCRT-0 subunit
     node_type: GENE_OR_PROTEIN
@@ -253,12 +262,10 @@ causal_graphs:
         protein sorting.
 discussions:
 - discussion_id: resolve_escrt_0_family_groundings
-  prompt: Resolve exact source-neutral InterPro or Pfam groundings for the Vps27/Hrs
-    and Hse1/STAM ESCRT-0 subunit classes.
+  prompt: Find an exact family for Hse1.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#vps27_escrt_0_subunit
   - components#hse1_escrt_0_subunit
   rationale: This first ESCRT-0 record records the named Saccharomyces cerevisiae
     Vps27 and Hse1 subunits and the mammalian Hrs/STAM synonym without asserting exact
@@ -267,6 +274,9 @@ discussions:
   - reference: GO:0033565
   - reference: DOI:10.1038/ncb815
   - reference: DOI:10.1016/j.devcel.2011.05.015
+  - reference: InterPro:IPR017073
+    notes: InterPro family “Hepatocyte growth factor-regulated tyrosine kinase substrate/VPS27”
+      identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: go_definition_vps1_not_curated_component

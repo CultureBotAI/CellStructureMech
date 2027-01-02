@@ -38,6 +38,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:36Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2990 Added exact component identifiers for Vps52 GARP subunit (InterPro:IPR007258),
+    Vps53 GARP subunit (InterPro:IPR039766), Vps54 GARP subunit (InterPro:IPR039745).'
+  llm_assisted: true
 parent_structures:
 - GO:0099023
 synonyms:
@@ -91,16 +97,14 @@ components:
   gene_symbols:
   - VPS52
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps52 GARP subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this GARP subunit
-    class was curated in this pass.
   role: Constituent of the Vps52/Vps53/Vps54 core complex required for late-Golgi
     protein sorting.
   evidence:
   - reference: DOI:10.1091/mbc.e02-10-0654
     notes: Conibear, Cleck and Stevens 2003 described yeast GARP as a tetrameric Vps51/Vps52/Vps53/Vps54
       complex.
+  - reference: InterPro:IPR007258
+    notes: InterPro family “Vps52” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P39904
     protein_label: Vacuolar protein sorting-associated protein 52
@@ -118,6 +122,7 @@ components:
         for gene VPS52 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR007258
 - component_id: vps53_garp_subunit
   label: Vps53 GARP subunit
   component_type: PROTEIN
@@ -125,16 +130,15 @@ components:
   gene_symbols:
   - VPS53
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps53 GARP subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this GARP subunit
-    class was curated in this pass.
   role: Constituent of the Vps52/Vps53/Vps54 core complex required for late-Golgi
     protein sorting.
   evidence:
   - reference: DOI:10.1091/mbc.e02-10-0654
     notes: Conibear, Cleck and Stevens 2003 described yeast GARP as a tetrameric Vps51/Vps52/Vps53/Vps54
       complex.
+  - reference: InterPro:IPR039766
+    notes: InterPro family “Vacuolar protein sorting-associated protein 53” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:P47061
     protein_label: Vacuolar protein sorting-associated protein 53
@@ -152,6 +156,7 @@ components:
         for gene VPS53 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR039766
 - component_id: vps54_garp_subunit
   label: Vps54 GARP subunit
   component_type: PROTEIN
@@ -159,16 +164,15 @@ components:
   gene_symbols:
   - VPS54
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps54 GARP subunit;
-    no exact source-neutral InterPro or Pfam family identifier for this GARP subunit
-    class was curated in this pass.
   role: Constituent of the Vps52/Vps53/Vps54 core complex required for late-Golgi
     protein sorting.
   evidence:
   - reference: DOI:10.1091/mbc.e02-10-0654
     notes: Conibear, Cleck and Stevens 2003 described yeast GARP as a tetrameric Vps51/Vps52/Vps53/Vps54
       complex.
+  - reference: InterPro:IPR039745
+    notes: InterPro family “Vacuolar protein sorting-associated protein 54” identifies
+      this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q12071
     protein_label: Vacuolar protein sorting-associated protein 54
@@ -186,6 +190,7 @@ components:
         for gene VPS54 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR039745
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -228,6 +233,14 @@ evidence:
   notes: Conibear, Cleck and Stevens 2003, Vps51p mediates the association of the
     GARP (Vps52/53/54) complex with the late Golgi t-SNARE Tlg1p, Molecular Biology
     of the Cell.
+- reference: InterPro:IPR007258
+  notes: InterPro family “Vps52” identifies this component.
+- reference: InterPro:IPR039766
+  notes: InterPro family “Vacuolar protein sorting-associated protein 53” identifies
+    this component.
+- reference: InterPro:IPR039745
+  notes: InterPro family “Vacuolar protein sorting-associated protein 54” identifies
+    this component.
 causal_graphs:
 - graph_id: yeast_garp_endosome_to_golgi_tethering
   title: GARP supports yeast endosome-to-Golgi retrograde transport
@@ -248,14 +261,17 @@ causal_graphs:
     label: Vps52 GARP subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps52_garp_subunit
+    grounding: InterPro:IPR007258
   - node_id: vps53_garp_subunit
     label: Vps53 GARP subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps53_garp_subunit
+    grounding: InterPro:IPR039766
   - node_id: vps54_garp_subunit
     label: Vps54 GARP subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps54_garp_subunit
+    grounding: InterPro:IPR039745
   - node_id: garp_complex
     label: GARP complex
     node_type: STRUCTURE
@@ -337,21 +353,25 @@ causal_graphs:
         GARP are required for retrograde transport to the trans-Golgi network.
 discussions:
 - discussion_id: resolve_garp_component_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or Complex Portal groundings
-    for the four GARP subunit classes.
+  prompt: Find an exact family for Vps51.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#vps51_garp_subunit
-  - components#vps52_garp_subunit
-  - components#vps53_garp_subunit
-  - components#vps54_garp_subunit
   rationale: The yeast literature names the Vps51/Vps52/Vps53/Vps54 proteins as GARP
     subunits, but this pass did not verify exact taxon-neutral family identifiers
     for those subunit classes.
   evidence:
   - reference: DOI:10.1091/mbc.e02-10-0654
     notes: Conibear, Cleck and Stevens 2003 identified the four named yeast GARP subunits.
+  - reference: InterPro:IPR007258
+    notes: InterPro family “Vps52” identifies this component.
+  - reference: InterPro:IPR039766
+    notes: InterPro family “Vacuolar protein sorting-associated protein 53” identifies
+      this component.
+  - reference: InterPro:IPR039745
+    notes: InterPro family “Vacuolar protein sorting-associated protein 54” identifies
+      this component.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: garp_tlg1_interactor_boundary

@@ -41,6 +41,11 @@ curation_history:
   action: EDIT
   changes: updated gene_symbols/synonym annotations for UniProtKB protein_examples.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2964 Added exact component identifiers for Tip20 Dsl1/NZR subunit (InterPro:IPR007528).'
+  llm_assisted: true
 parent_structures:
 - GO:0099023
 synonyms:
@@ -100,15 +105,13 @@ components:
   gene_symbols:
   - TIP20
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Tip20 Dsl1/NZR
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this Dsl1/NZR
-    subunit class was curated in this pass.
   role: Dsl1p-complex subunit that binds Dsl1p and ER SNARE proteins.
   evidence:
   - reference: DOI:10.1038/nsmb.1548
     notes: Tripathi, Ren, Jeffrey and Hughson 2009 described the yeast Dsl1p vesicle
       tethering complex as containing Dsl1p, Tip20p and Sec39p.
+  - reference: InterPro:IPR007528
+    notes: InterPro family “RINT-1/Tip20” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P33891
     protein_label: Protein transport protein TIP20
@@ -126,6 +129,7 @@ components:
         an 80 kDa cytoplasmic protein that interacts with the cytoplasmic domain of
         Sec20p.’, EMBO J. ECO:0000269 experimental evidence cited by UniProt for the
         'Endoplasmic reticulum membrane' localisation of P33891.
+  grounding: InterPro:IPR007528
 - component_id: sec39_dsl3_dsl1_nzr_subunit
   label: Sec39/Dsl3 Dsl1/NZR subunit
   component_type: PROTEIN
@@ -210,6 +214,8 @@ evidence:
   notes: Kraynack et al. 2005, Dsl1p, Tip20p, and the novel Dsl3(Sec39) protein are
     required for the stability of the Q/t-SNARE complex at the endoplasmic reticulum
     in yeast, Molecular Biology of the Cell.
+- reference: InterPro:IPR007528
+  notes: InterPro family “RINT-1/Tip20” identifies this component.
 causal_graphs:
 - graph_id: yeast_dsl1_er_tethering
   title: Dsl1/NZR supports yeast Golgi-to-ER retrograde tethering
@@ -230,6 +236,7 @@ causal_graphs:
     label: Tip20 Dsl1/NZR subunit
     node_type: GENE_OR_PROTEIN
     component_ref: tip20_dsl1_nzr_subunit
+    grounding: InterPro:IPR007528
   - node_id: sec39_dsl3_dsl1_nzr_subunit
     label: Sec39/Dsl3 Dsl1/NZR subunit
     node_type: GENE_OR_PROTEIN
@@ -296,13 +303,11 @@ causal_graphs:
         an essential Golgi-to-ER trafficking tether.
 discussions:
 - discussion_id: resolve_dsl1_nzr_component_family_groundings
-  prompt: Resolve exact source-neutral InterPro, Pfam, or Complex Portal groundings
-    for the three Dsl1/NZR subunit classes.
+  prompt: Find exact families for Dsl1 and Sec39.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#dsl1_dsl1_nzr_subunit
-  - components#tip20_dsl1_nzr_subunit
   - components#sec39_dsl3_dsl1_nzr_subunit
   rationale: The yeast literature names Dsl1p, Tip20p and Sec39p/Dsl3p as Dsl1p complex
     subunits, but this pass did not verify exact taxon-neutral family identifiers
@@ -314,6 +319,8 @@ discussions:
   - reference: DOI:10.1091/mbc.e05-01-0056
     notes: Kraynack et al. 2005 connected the Dsl3 and Sec39 names for the third Dsl1p-complex-associated
       subunit.
+  - reference: InterPro:IPR007528
+    notes: InterPro family “RINT-1/Tip20” identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'
 - discussion_id: dsl1_nzr_snare_copi_boundary

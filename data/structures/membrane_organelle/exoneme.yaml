@@ -54,6 +54,11 @@ curation_history:
   changes: added 1 verified UniProtKB protein_example(s); added 2 verified UniProtKB
     xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T14:49:47Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2694 Added exact component identifiers for PfSUB1 exoneme protease (InterPro:IPR017314).'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -64,9 +69,6 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: SUB1 is curated as a Plasmodium exoneme cargo protease; no exact
-    source-neutral protein-family CURIE was resolved for this first exoneme record.
   gene_symbols:
   - sub1
   role: Secretory subtilisin-like serine protease stored in exonemes and released
@@ -79,6 +81,10 @@ components:
   - reference: DOI:10.1111/j.1462-5822.2008.01176.x
     notes: Blackman 2008 reviews PfSUB1 discharge from exonemes into the PV space
       just before P. falciparum blood-stage egress.
+  - reference: InterPro:IPR017314
+    notes: InterPro family “Peptidase S8A, subtilisin-like peptidase 1, plasmodium”
+      identifies this component. The family identifies SUB1. It does not establish
+      exoneme localization.
   protein_examples:
   - uniprot_id: UniProtKB:O61142
     protein_label: Subtilisin-like protease 1
@@ -97,6 +103,7 @@ components:
       notes: Blackman MJ et al. 1998, ‘A subtilisin-like protein in secretory organelles
         of Plasmodium falciparum merozoites.’, J Biol Chem. ECO:0000269 experimental
         evidence cited by UniProt for the 'Secreted' localisation of O61142.
+  grounding: InterPro:IPR017314
 - component_id: plasmepsin_x_exoneme_protease
   label: plasmepsin X exoneme protease
   component_type: PROTEIN
@@ -181,6 +188,10 @@ evidence:
 - reference: DOI:10.1126/science.aan1478
   notes: Nasamu et al. 2017, Plasmepsins IX and X are essential and druggable mediators
     of malaria parasite egress and invasion, Science.
+- reference: InterPro:IPR017314
+  notes: InterPro family “Peptidase S8A, subtilisin-like peptidase 1, plasmodium”
+    identifies this component. The family identifies SUB1. It does not establish exoneme
+    localization.
 causal_graphs:
 - graph_id: pmx_sub1_exoneme_egress
   title: Plasmepsin X and PfSUB1 connect exonemes to erythrocyte egress
@@ -198,6 +209,7 @@ causal_graphs:
     label: PfSUB1 exoneme protease
     node_type: GENE_OR_PROTEIN
     component_ref: pfsub1_exoneme_protease
+    grounding: InterPro:IPR017314
   - node_id: exoneme
     label: exoneme
     node_type: ORGANELLE
@@ -288,14 +300,17 @@ causal_graphs:
         the invasive capacity of released merozoites.
 discussions:
 - discussion_id: ground_exoneme_proteases
-  prompt: Resolve exact source-neutral groundings for Plasmodium SUB1 and plasmepsin
-    X exoneme protein families.
+  prompt: Find an exact identifier for plasmepsin X exoneme protease.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#pfsub1_exoneme_protease
   - components#plasmepsin_x_exoneme_protease
   rationale: The first exoneme record keeps P. falciparum SUB1 and PMX label-only
     because no exact cross-source family CURIE was curated for either exoneme protease.
   posed_by: claude
   posed_date: '2026-09-10'
+  evidence:
+  - reference: InterPro:IPR017314
+    notes: InterPro family “Peptidase S8A, subtilisin-like peptidase 1, plasmodium”
+      identifies this component. The family identifies SUB1. It does not establish
+      exoneme localization.

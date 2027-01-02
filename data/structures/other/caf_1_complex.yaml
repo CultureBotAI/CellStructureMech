@@ -40,6 +40,11 @@ curation_history:
   action: EDIT
   changes: updated gene_symbols/synonym annotations for UniProtKB protein_examples.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2862 Added exact component identifiers for Cac2 CAF-1 p60 subunit (InterPro:IPR045145).'
+  llm_assisted: true
 synonyms:
 - synonym_text: chromatin assembly factor 1 complex
   synonym_type: EXACT_SYNONYM
@@ -98,10 +103,6 @@ components:
   gene_symbols:
   - CAC2
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: GO:0033186 and Kaufman et al. 1997 follow budding-yeast CAC2 naming;
-    no exact source-neutral InterPro, Pfam, NCBIfam or UniProt family identifier for
-    this CAF-1 p60 subunit class was curated in this pass.
   role: p60 constituent of the budding-yeast CAF-1 complex.
   evidence:
   - reference: GO:0033186
@@ -110,6 +111,9 @@ components:
   - reference: DOI:10.1101/gad.11.3.345
     notes: Kaufman et al. 1997 purified Saccharomyces cerevisiae CAF-I and identified
       CAC1, CAC2 and CAC3/MSI1 as the genes encoding the three yeast CAF-I subunits.
+  - reference: InterPro:IPR045145
+    notes: InterPro family “Chromatin assembly factor 1 subunit Cac2/CHAF1B/FAS2”
+      identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q04199
     protein_label: Chromatin assembly factor 1 subunit B
@@ -127,6 +131,7 @@ components:
         for gene CAC2 in Saccharomyces cerevisiae S288C. Establishes the accession
         and gene identity only; the component's membership in this structure rests
         on the record's own sources.
+  grounding: InterPro:IPR045145
 - component_id: msi1_cac3_caf1_p50_subunit
   label: Msi1/Cac3 CAF-1 p50 subunit
   component_type: PROTEIN
@@ -210,6 +215,9 @@ evidence:
   notes: DOI for Kaufman et al. 1997, 'Ultraviolet radiation sensitivity and reduction
     of telomeric silencing in Saccharomyces cerevisiae cells lacking chromatin assembly
     factor-I', verified through NCBI E-utilities.
+- reference: InterPro:IPR045145
+  notes: InterPro family “Chromatin assembly factor 1 subunit Cac2/CHAF1B/FAS2” identifies
+    this component.
 causal_graphs:
 - graph_id: yeast_caf1_nucleosome_assembly
   title: CAF-1 supports yeast replication-coupled nucleosome assembly
@@ -230,6 +238,7 @@ causal_graphs:
     label: Cac2 CAF-1 p60 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: cac2_caf1_p60_subunit
+    grounding: InterPro:IPR045145
   - node_id: msi1_cac3_caf1_p50_subunit
     label: Msi1/Cac3 CAF-1 p50 subunit
     node_type: GENE_OR_PROTEIN
@@ -289,13 +298,12 @@ causal_graphs:
         assembly.
 discussions:
 - discussion_id: resolve_caf1_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the CAF-1 p90, p60 and
-    p50 constituent classes.
+  prompt: Find exact identifiers for Cac1 CAF-1 p90 subunit and Msi1/Cac3 CAF-1 p50
+    subunit.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
   - components#cac1_caf1_p90_subunit
-  - components#cac2_caf1_p60_subunit
   - components#msi1_cac3_caf1_p50_subunit
   rationale: The budding-yeast CAF-1 subunits correspond to broader eukaryotic p150,
     p60 and p48 subunit classes; exact InterPro, Pfam, NCBIfam or UniProt family CURIEs
@@ -307,5 +315,8 @@ discussions:
   - reference: DOI:10.1101/gad.11.3.345
     notes: Kaufman et al. 1997 identified the CAC1, CAC2 and CAC3/MSI1 genes encoding
       yeast CAF-I subunits.
+  - reference: InterPro:IPR045145
+    notes: InterPro family “Chromatin assembly factor 1 subunit Cac2/CHAF1B/FAS2”
+      identifies this component.
   posed_by: codex
   posed_date: '2026-09-27'

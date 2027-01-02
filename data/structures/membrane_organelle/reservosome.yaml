@@ -58,20 +58,35 @@ curation_history:
   changes: Linked reservosome_membrane component into endocytic_storage_and_proteolysis
     causal graph.
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:52Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2800 Separated the membrane lipids from the structural parts of the reservosome
+    (GO:0106126). Removed the lipid references from the structure nodes.'
+  llm_assisted: true
+- timestamp: '2027-01-02T00:21:40Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2798 Keep P25779 as a protein example and move CZP from the gene fields
+    to a local label in the evidence note.'
+  llm_assisted: true
 components:
 - component_id: reservosome_membrane
-  label: reservosome membrane
+  label: reservosome membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  role: Membrane boundary of the posterior acidic compartment that separates reservosome
-    contents from the T. cruzi cytosol.
+  role: Lipid constituent of the membrane separating the reservosome contents from
+    the T. cruzi cytosol.
   evidence:
   - reference: DOI:10.1017/S0031182004005797
     notes: Figueiredo et al. 2004 described reservosomes as large membrane-bound organelles
       in T. cruzi epimastigotes.
   - reference: GO:0106126
     notes: GO cellular-component term for the reservosome membrane.
-  grounding: GO:0106126
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0106126 identifies the whole reservosome membrane. The lipid
+    constituent is described collectively, without evidence for an exact chemical
+    identity.
 - component_id: endocytosed_cargo
   label: endocytosed protein and lipid cargo
   component_type: OTHER
@@ -98,26 +113,19 @@ components:
   grounding_notes: T. cruzi carries multiple related cysteine-proteinase isoforms;
     this first record does not pin a single exact UniProt or MEROPS accession for
     the reservosome-localized cruzipain pool.
-  gene_symbols:
-  - CZP
   protein_examples:
   - uniprot_id: UniProtKB:P25779
     protein_label: Cruzipain
-    gene_symbol: CZP
     taxon_id: NCBITaxon:5693
     taxon_label: Trypanosoma cruzi
     entry_status: REVIEWED
     retrieved_on: '2026-10-17'
-    role: Representative reviewed UniProtKB entry for gene CZP, which UniProt lists
-      without a gene symbol, in Trypanosoma cruzi. Identifier for the component's
-      declared gene symbol; it is not itself evidence that the protein is part of
-      this structure.
+    role: Representative Trypanosoma cruzi cruzipain. The reservosome study identifies
+      cruzipain without establishing which isoform corresponds to P25779.
     evidence:
     - reference: https://www.uniprot.org/uniprotkb/P25779
-      notes: UniProtKB reviewed (Swiss-Prot) entry P25779, the single reviewed entry
-        for gene CZP in Trypanosoma cruzi. Establishes the accession and gene identity
-        only; the component's membership in this structure rests on the record's own
-        sources.
+      notes: Reviewed UniProtKB entry P25779 identifies Trypanosoma cruzi cruzipain
+        and lists no gene name. CZP is retained here only as local shorthand.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:5693
   taxon_label: Trypanosoma cruzi
@@ -196,7 +204,6 @@ causal_graphs:
     label: reservosome membrane
     node_type: STRUCTURE
     grounding: GO:0106126
-    component_ref: reservosome_membrane
   edges:
   - subject: cytostome_cytopharynx
     predicate: delivers

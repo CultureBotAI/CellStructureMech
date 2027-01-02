@@ -33,6 +33,13 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2948 Added exact component identifiers for DnaT replication restart protein
+    (InterPro:IPR020917), PriA replication restart protein (InterPro:IPR005259), PriC
+    replication restart protein (InterPro:IPR010890).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DnaB-DnaC-DnaT-PriA-PriC preprimosome
   synonym_type: EXACT_SYNONYM
@@ -67,10 +74,6 @@ components:
   gene_symbols:
   - dnaT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: DnaT is represented as the replication-restart constituent named
-    by GO:1990159; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Replication-restart protein in the PriA/PriC/DnaT assembly intermediate.
   evidence:
   - reference: GO:1990159
@@ -78,6 +81,9 @@ components:
   - reference: PMID:8663105
     notes: Ng and Marians 1996 part II is cited by GO:1990159 for the DnaT-containing
       PhiX174-type preprimosome.
+  - reference: InterPro:IPR020917
+    notes: InterPro family “Primosomal protein 1” identifies this component. The entry
+      covers the proteobacterial DnaT family.
   protein_examples:
   - uniprot_id: UniProtKB:P0A8J2
     protein_label: Replication restart protein DnaT
@@ -95,6 +101,7 @@ components:
         for gene dnaT in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR020917
 - component_id: pria_restart_protein
   label: PriA replication restart protein
   component_type: PROTEIN
@@ -102,10 +109,6 @@ components:
   gene_symbols:
   - priA
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: PriA is represented as the replication-restart constituent named
-    by GO:1990159; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Primosomal protein in the PriA/PriC restart branch.
   evidence:
   - reference: GO:1990159
@@ -113,6 +116,8 @@ components:
   - reference: PMID:8663105
     notes: Ng and Marians 1996 part II is cited by GO:1990159 for the PriA-containing
       PhiX174-type preprimosome.
+  - reference: InterPro:IPR005259
+    notes: InterPro family “Primosomal protein N'” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P17888
     protein_label: Replication restart protein PriA
@@ -130,6 +135,7 @@ components:
         for gene priA in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR005259
 - component_id: pric_restart_protein
   label: PriC replication restart protein
   component_type: PROTEIN
@@ -137,10 +143,6 @@ components:
   gene_symbols:
   - priC
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: PriC is represented as the replication-restart constituent named
-    by GO:1990159; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Replication-restart protein in the PriA/PriC branch.
   evidence:
   - reference: GO:1990159
@@ -148,6 +150,8 @@ components:
   - reference: PMID:8663105
     notes: Ng and Marians 1996 part II is cited by GO:1990159 for the PriC-containing
       PhiX174-type preprimosome.
+  - reference: InterPro:IPR010890
+    notes: InterPro family “PriC” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P23862
     protein_label: Replication restart protein PriC
@@ -165,6 +169,7 @@ components:
         for gene priC in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR010890
 - component_id: primosome_assembly_site_dna
   label: primosome assembly site DNA
   component_type: DNA
@@ -237,6 +242,13 @@ evidence:
   notes: DOI for Ng and Marians 1996, 'The ordered assembly of the phiX174-type primosome.
     II. Preservation of primosome composition from assembly through replication',
     as reported by PubMed.
+- reference: InterPro:IPR020917
+  notes: InterPro family “Primosomal protein 1” identifies this component. The entry
+    covers the proteobacterial DnaT family.
+- reference: InterPro:IPR005259
+  notes: InterPro family “Primosomal protein N'” identifies this component.
+- reference: InterPro:IPR010890
+  notes: InterPro family “PriC” identifies this component.
 causal_graphs:
 - graph_id: dnab_dnac_dnat_pria_pric_restart
   title: DnaB-DnaC-DnaT-PriA-PriC supports fork restart
@@ -258,14 +270,17 @@ causal_graphs:
     label: DnaT replication restart protein
     node_type: GENE_OR_PROTEIN
     component_ref: dnat_restart_protein
+    grounding: InterPro:IPR020917
   - node_id: pria_restart_protein
     label: PriA replication restart protein
     node_type: GENE_OR_PROTEIN
     component_ref: pria_restart_protein
+    grounding: InterPro:IPR005259
   - node_id: pric_restart_protein
     label: PriC replication restart protein
     node_type: GENE_OR_PROTEIN
     component_ref: pric_restart_protein
+    grounding: InterPro:IPR010890
   - node_id: primosome_assembly_site_dna
     label: primosome assembly site DNA
     node_type: GENETIC_ELEMENT
@@ -333,14 +348,10 @@ causal_graphs:
         of a stalled DNA replication fork.
 discussions:
 - discussion_id: resolve_pric_restart_component_groundings
-  prompt: Resolve exact source-neutral DnaT, PriA, PriC and primosome assembly site
-    DNA groundings for the DnaB-DnaC-DnaT-PriA-PriC complex.
+  prompt: Find an exact sequence feature for primosome assembly site DNA.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#dnat_restart_protein
-  - components#pria_restart_protein
-  - components#pric_restart_protein
   - components#primosome_assembly_site_dna
   rationale: GO:1990159 defines DnaT, PriA, PriC and associated DNA as constituents
     of this preprimosome. Exact source-neutral InterPro, Pfam, NCBIfam, UniProt family
@@ -349,6 +360,13 @@ discussions:
   evidence:
   - reference: GO:1990159
     notes: GO:1990159 names the DnaB-DnaC-DnaT-PriA-PriC preprimosome constituents.
+  - reference: InterPro:IPR020917
+    notes: InterPro family “Primosomal protein 1” identifies this component. The entry
+      covers the proteobacterial DnaT family.
+  - reference: InterPro:IPR005259
+    notes: InterPro family “Primosomal protein N'” identifies this component.
+  - reference: InterPro:IPR010890
+    notes: InterPro family “PriC” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
 - discussion_id: exclude_prib_rep_and_dnag_from_pric_preprimosome

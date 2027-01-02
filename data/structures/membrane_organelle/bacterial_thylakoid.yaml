@@ -40,6 +40,19 @@ curation_history:
   changes: Retyped the PSII, cytochrome b6f, PSI, and ATP synthase graph nodes from
     GENE_OR_PROTEIN to STRUCTURE.
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:30Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0031676) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
+- timestamp: '2027-01-02T01:09:33Z'
+  curator: codex
+  action: CORRECT_EXPERIMENTAL_ORGANISM
+  changes: Attribute the Huokko and Casella thylakoid studies to Synechococcus elongatus
+    PCC 7942. (#2655)
+  llm_assisted: true
 synonyms:
 - synonym_text: plasma membrane-derived thylakoid
   synonym_type: EXACT_SYNONYM
@@ -53,21 +66,23 @@ has_part:
 - GO:0030096
 components:
 - component_id: plasma_membrane_derived_thylakoid_membrane
-  label: plasma membrane-derived thylakoid membrane
+  label: plasma membrane-derived thylakoid membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0031676
   essentiality: ESSENTIAL
-  role: Pigmented cyanobacterial thylakoid membrane derived from the plasma membrane
-    and embedded with the photosystems and other photosynthetic electron-transport
-    complexes.
+  role: Lipid constituent of the pigmented membrane of the plasma membrane-derived
+    bacterial thylakoid.
   evidence:
   - reference: GO:0031676
     notes: GO:0031676 defines the plasma membrane-derived thylakoid membrane as the
       pigmented membrane of a bacterial thylakoid.
   - reference: DOI:10.1016/j.molp.2017.09.019
     notes: Casella et al. 2017 mapped photosystem I and photosystem II organization
-      within native Synechocystis thylakoid membranes.
+      within native Synechococcus elongatus PCC 7942 thylakoid membranes.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0031676 identifies the plasma membrane-derived thylakoid membrane.
+    The evidence describes the membrane lipids collectively and does not establish
+    a specific chemical identity.
 - component_id: plasma_membrane_derived_photosystem_ii
   label: plasma membrane-derived thylakoid photosystem II
   component_type: PROTEIN_COMPLEX
@@ -108,8 +123,8 @@ components:
     notes: GO:0030094 defines plasma membrane-derived photosystem I as a complex located
       in the bacterial thylakoid.
   - reference: DOI:10.1016/j.molp.2017.09.019
-    notes: Casella et al. 2017 mapped PSI distribution and mobility in native Synechocystis
-      thylakoid membranes.
+    notes: Casella et al. 2017 mapped PSI distribution and mobility in native Synechococcus
+      elongatus PCC 7942 thylakoid membranes.
 - component_id: atp_synthase
   label: proton-transporting ATP synthase complex
   component_type: PROTEIN_COMPLEX
@@ -130,10 +145,10 @@ taxonomic_distribution:
     perform oxygenic photosynthesis at the plasma membrane and lack internal thylakoids.
   reference: DOI:10.1146/annurev-cellbio-120823-022747
 canonical_examples:
-- taxon_id: NCBITaxon:1148
-  taxon_label: Synechocystis sp. PCC 6803
-  note: Cyanobacterial model used to probe de novo thylakoid membrane biogenesis and
-    dynamics.
+- taxon_id: NCBITaxon:1140
+  taxon_label: Synechococcus elongatus PCC 7942 = FACHB-805
+  note: Huokko et al. studied light-regulated thylakoid membrane biogenesis and dynamics
+    in Synechococcus elongatus PCC 7942.
   reference: DOI:10.1038/s41467-021-23680-1
 functions:
 - function_id: photosynthetic_electron_transport
@@ -200,7 +215,6 @@ causal_graphs:
     label: plasma membrane-derived thylakoid membrane
     node_type: STRUCTURE
     grounding: GO:0031676
-    component_ref: plasma_membrane_derived_thylakoid_membrane
   - node_id: thylakoid_lumen
     label: plasma membrane-derived thylakoid lumen
     node_type: CELLULAR_LOCALIZATION
@@ -261,8 +275,8 @@ causal_graphs:
       for water oxidation and plastoquinone reduction.
     evidence:
     - reference: DOI:10.1016/j.molp.2017.09.019
-      notes: Casella et al. 2017 mapped PSII within native Synechocystis thylakoid
-        membranes.
+      notes: Casella et al. 2017 mapped PSII within native Synechococcus elongatus
+        PCC 7942 thylakoid membranes.
   - subject: thylakoid_membrane
     predicate: houses
     object: psi
@@ -270,8 +284,8 @@ causal_graphs:
       in linear electron transport.
     evidence:
     - reference: DOI:10.1016/j.molp.2017.09.019
-      notes: Casella et al. 2017 mapped PSI distribution and mobility in native Synechocystis
-        thylakoid membranes.
+      notes: Casella et al. 2017 mapped PSI distribution and mobility in native Synechococcus
+        elongatus PCC 7942 thylakoid membranes.
   - subject: psii
     predicate: reduces
     object: plastoquinone_pool

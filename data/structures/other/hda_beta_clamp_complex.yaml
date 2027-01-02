@@ -41,6 +41,11 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3016 Added exact component identifiers for Hda DnaA-related protein (InterPro:IPR017788).'
+  llm_assisted: true
 synonyms:
 - synonym_text: Hda-DnaN complex
   synonym_type: EXACT_SYNONYM
@@ -60,10 +65,6 @@ components:
   gene_symbols:
   - hda
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Hda is represented as the DnaA-related constituent named by GO:1990085;
-    exact source-neutral InterPro, Pfam, NCBIfam or UniProt family boundaries were
-    not curated in this pass.
   role: DnaA-related regulatory protein that binds the DnaN beta clamp in the Hda-beta
     clamp complex.
   evidence:
@@ -72,6 +73,8 @@ components:
   - reference: PMID:15150238
     notes: Kurz et al. 2004 purified E. coli Hda and beta proteins and assayed their
       direct interaction.
+  - reference: InterPro:IPR017788
+    notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P69931
     protein_label: DnaA regulatory inactivator Hda
@@ -90,6 +93,7 @@ components:
         relationship to the DnaA host initiation protein.’, J Bacteriol. ECO:0000269
         experimental evidence cited by UniProt for the 'Cell inner membrane' localisation
         of P69931.
+  grounding: InterPro:IPR017788
 - component_id: dnaN_beta_clamp
   label: DNA polymerase III, beta sliding clamp processivity factor complex
   component_type: PROTEIN_COMPLEX
@@ -178,6 +182,8 @@ evidence:
 - reference: DOI:10.1128/JB.186.11.3508-3515.2004
   notes: DOI for Kurz et al. 2004, 'Interaction of the sliding clamp beta-subunit
     and Hda, a DnaA-related protein', as reported by PubMed.
+- reference: InterPro:IPR017788
+  notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
 causal_graphs:
 - graph_id: hda_beta_clamp_rida
   title: Hda binds the beta clamp for RIDA
@@ -193,6 +199,7 @@ causal_graphs:
     label: Hda DnaA-related protein
     node_type: GENE_OR_PROTEIN
     component_ref: hda_regulator
+    grounding: InterPro:IPR017788
   - node_id: dnaN_beta_clamp
     label: DNA polymerase III, beta sliding clamp processivity factor complex
     node_type: STRUCTURE
@@ -239,10 +246,9 @@ causal_graphs:
         in DnaA inactivation.
 discussions:
 - discussion_id: resolve_hda_component_grounding
-  prompt: Resolve exact source-neutral Hda family grounding for the Hda-beta clamp
-    complex.
+  prompt: Verified the exact identifier for Hda DnaA-related protein.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#hda_regulator
   rationale: GO:1990085 names Hda as an E. coli constituent of the Hda-beta clamp
@@ -252,8 +258,12 @@ discussions:
   - reference: GO:1990085
     notes: GO:1990085 defines the Hda-beta clamp complex around Hda and beta-clamp
       constituents.
+  - reference: InterPro:IPR017788
+    notes: InterPro family “DnaA regulatory inactivator Hda” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR017788.
 - discussion_id: distinguish_hda_beta_and_dnaa_hda_states
   prompt: Keep the Hda-beta clamp complex distinct from the DnaA-Hda complex.
   kind: INTERPRETATION

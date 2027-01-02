@@ -280,11 +280,12 @@ evidence:
     Cryoelectron Tomography', Science.
 causal_graphs:
 - graph_id: motile_cilium_mechanism
-  title: Motile cilium assembly and functional mechanism
-  description: Directed causal graph linking constituent components and compartmental
-    context of motile cilium (GO:0031514) to its biological functions.
+  title: Motile cilium structure and associated processes
+  description: The graph shows ciliary structures and the transport particle that
+    carries cargo for assembly. Chlamydomonas reinhardtii provides examples of mastigonemes
+    and cilium-dependent movement.
   graph_kind: FUNCTION
-  scope_status: MECHANISTIC
+  scope_status: NONMECHANISTIC
   nodes:
   - node_id: motile_cilium
     label: motile cilium
@@ -402,15 +403,18 @@ causal_graphs:
     - reference: DOI:10.1104/pp.010807
       notes: Silflow and Lefebvre 2001, 'Assembly and Motility of Eukaryotic Cilia
         and Flagella. Lessons from Chlamydomonas reinhardtii', Plant Physiology.
-  - subject: motile_cilium
-    predicate: mediates
+  - subject: intraciliary_transport_particle
+    predicate: carries cargo for
     object: cilium_assembly
-    description: The basal body, transition-zone gate and bidirectional intraflagellar
-      transport machinery assemble the membrane-sheathed axoneme.
+    description: Intraflagellar transport particles carry cargo along axonemal microtubules
+      during cilium assembly.
     evidence:
+    - reference: GO:0030990
+      notes: The intraciliary transport particle participates in cargo transport along
+        axonemal microtubules.
     - reference: DOI:10.1038/nrm952
-      notes: Rosenbaum and Witman 2002 review intraflagellar transport as machinery
-        required to build and maintain eukaryotic cilia and flagella.
+      notes: Rosenbaum and Witman describe ciliary assembly as dependent on intraflagellar
+        transport, in which particles travel to the tip and back.
   - subject: motile_cilium
     predicate: mediates
     object: cilium_dependent_cell_motility
@@ -420,6 +424,8 @@ causal_graphs:
     - reference: DOI:10.1104/pp.010807
       notes: Silflow and Lefebvre 2001 review Chlamydomonas flagella as motility organelles
         built on a conserved eukaryotic ciliary axoneme.
+  scope_notes: The transport particle contributes to assembly. The assembled cilium
+    provides motility. The graph does not trace individual cargo delivery steps.
 curation_history:
 - timestamp: '2026-10-19T05:27:40Z'
   curator: claude-opus-4-7
@@ -427,4 +433,16 @@ curation_history:
   changes: Initial curation of motile cilium (GO:0031514) in category APPENDAGE with
     verified GO hierarchy, components, UniProtKB protein examples, causal mechanism
     graph, and literature evidence.
+  llm_assisted: true
+- timestamp: '2027-01-01T23:21:43Z'
+  curator: codex
+  action: CURATED_CAUSAL_GRAPH
+  changes: Marked the graph for motile cilium as NONMECHANISTIC and revised its title,
+    description and scope note. Preserved all nodes and edges in motile_cilium_mechanism
+    (#2562).
+  llm_assisted: true
+- timestamp: '2027-01-01T23:59:19Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2562 Assign assembly cargo transport to the intraciliary transport particle.'
   llm_assisted: true

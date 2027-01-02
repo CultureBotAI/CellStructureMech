@@ -36,6 +36,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:38Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3033 Added exact component identifiers for Ku70 subunit (InterPro:IPR006165),
+    Ku80 subunit (InterPro:IPR024193).'
+  llm_assisted: true
 synonyms:
 - synonym_text: Ku70:Ku80 heterodimer
   synonym_type: EXACT_SYNONYM
@@ -48,10 +54,6 @@ components:
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Ku70 subunit is modeled as a named Ku70:Ku80-complex constituent;
-    no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family CURIE was
-    curated in this pass.
   role: 70 kDa Ku-family DNA-end-binding constituent of the Ku70:Ku80 heterodimer.
   evidence:
   - reference: GO:0043564
@@ -60,6 +62,8 @@ components:
   - reference: PMID:8890183
     notes: Boulton and Jackson 1996 characterized the Saccharomyces cerevisiae Ku70
       homologue.
+  - reference: InterPro:IPR006165
+    notes: InterPro family “Ku70” identifies this component.
   gene_symbols:
   - YKU70
   protein_examples:
@@ -78,15 +82,12 @@ components:
       notes: Laroche T et al. 1998, ‘Mutation of yeast Ku genes disrupts the subnuclear
         organization of telomeres.’, Curr Biol. ECO:0000269 experimental evidence
         cited by UniProt for the 'Nucleus' localisation of P32807.
+  grounding: InterPro:IPR006165
 - component_id: ku80_subunit
   label: Ku80 subunit
   component_type: PROTEIN
   component_role: CONSTITUENT
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Ku80 subunit is modeled as a named Ku70:Ku80-complex constituent;
-    no exact source-neutral InterPro, Pfam, NCBIfam or UniProtKB family CURIE was
-    curated in this pass.
   role: 80 kDa Ku-family DNA-end-binding constituent of the Ku70:Ku80 heterodimer.
   evidence:
   - reference: GO:0043564
@@ -97,6 +98,8 @@ components:
   - reference: DOI:10.1074/jbc.271.44.27765
     notes: Feldmann et al. 1996 identified Hdf2 as a second subunit of the Saccharomyces
       cerevisiae Ku homologue.
+  - reference: InterPro:IPR024193
+    notes: InterPro family “Ku80” identifies this component.
   gene_symbols:
   - YKU80
   protein_examples:
@@ -115,6 +118,7 @@ components:
       notes: Laroche T et al. 1998, ‘Mutation of yeast Ku genes disrupts the subnuclear
         organization of telomeres.’, Curr Biol. ECO:0000269 experimental evidence
         cited by UniProt for the 'Nucleus' localisation of Q04437.
+  grounding: InterPro:IPR024193
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -195,6 +199,10 @@ evidence:
     paper on HDF2 as the second subunit of the Saccharomyces cerevisiae Ku homologue.
 - reference: DOI:10.1074/jbc.271.44.27765
   notes: DOI for Feldmann et al. 1996, verified through PubMed.
+- reference: InterPro:IPR006165
+  notes: InterPro family “Ku70” identifies this component.
+- reference: InterPro:IPR024193
+  notes: InterPro family “Ku80” identifies this component.
 causal_graphs:
 - graph_id: ku70_ku80_dna_end_joining
   title: Ku70:Ku80 binds DNA ends for end joining
@@ -210,10 +218,12 @@ causal_graphs:
     label: Ku70 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ku70_subunit
+    grounding: InterPro:IPR006165
   - node_id: ku80_subunit
     label: Ku80 subunit
     node_type: GENE_OR_PROTEIN
     component_ref: ku80_subunit
+    grounding: InterPro:IPR024193
   - node_id: ku70_ku80_complex
     label: Ku70:Ku80 complex
     node_type: STRUCTURE
@@ -291,10 +301,9 @@ causal_graphs:
         nonhomologous end joining.
 discussions:
 - discussion_id: resolve_ku70_ku80_family_groundings
-  prompt: Resolve exact source-neutral family groundings for the Ku70 and Ku80 constituents
-    of the Ku70:Ku80 complex.
+  prompt: Verified the exact identifiers for Ku70 subunit, Ku80 subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#ku70_subunit
   - components#ku80_subunit
@@ -310,5 +319,11 @@ discussions:
     notes: Koike 2002 reviewed Ku70 and Ku80 dimerization, translocation and localization.
   - reference: DOI:10.1038/nrm1367
     notes: Downs and Jackson 2004 reviewed the two Ku heterodimer constituents.
+  - reference: InterPro:IPR006165
+    notes: InterPro family “Ku70” identifies this component.
+  - reference: InterPro:IPR024193
+    notes: InterPro family “Ku80” identifies this component.
   posed_by: codex
   posed_date: '2026-09-27'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR006165, InterPro:IPR024193.

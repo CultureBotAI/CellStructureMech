@@ -33,6 +33,12 @@ curation_history:
   action: EDIT
   changes: added 1 verified UniProtKB protein_example(s); removed 1 non-matching protein_example(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2950 Added exact component identifiers for Rep helicase (InterPro:IPR005752),
+    PriC replication restart protein (InterPro:IPR010890).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DnaB-DnaC-Rep-PriC preprimosome
   synonym_type: EXACT_SYNONYM
@@ -63,10 +69,6 @@ components:
   gene_symbols:
   - rep
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Rep is represented as the replication-restart constituent named
-    by GO:1990160; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Replication-restart helicase in the Rep/PriC branch.
   evidence:
   - reference: GO:1990160
@@ -74,6 +76,8 @@ components:
   - reference: PMID:19941825
     notes: Guy et al. 2009 used reconstituted E. coli replisomes to study Rep helicase
       activity at blocked forks.
+  - reference: InterPro:IPR005752
+    notes: InterPro family “ATP-dependent DNA helicase Rep” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P09980
     protein_label: ATP-dependent DNA helicase Rep
@@ -91,6 +95,7 @@ components:
         for gene rep in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR005752
 - component_id: pric_restart_protein
   label: PriC replication restart protein
   component_type: PROTEIN
@@ -98,14 +103,12 @@ components:
   gene_symbols:
   - priC
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: PriC is represented as the replication-restart constituent named
-    by GO:1990160; exact source-neutral InterPro, Pfam, NCBIfam or UniProt family
-    boundaries were not curated in this pass.
   role: Replication-restart protein in the Rep/PriC branch.
   evidence:
   - reference: GO:1990160
     notes: GO:1990160 defines PriC as a constituent of this preprimosome.
+  - reference: InterPro:IPR010890
+    notes: InterPro family “PriC” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P23862
     protein_label: Replication restart protein PriC
@@ -123,6 +126,7 @@ components:
         for gene priC in Escherichia coli K-12. Establishes the accession and gene
         identity only; the component's membership in this structure rests on the record's
         own sources.
+  grounding: InterPro:IPR010890
 - component_id: primosome_assembly_site_dna
   label: primosome assembly site DNA
   component_type: DNA
@@ -188,6 +192,10 @@ evidence:
   notes: DOI for Ng and Marians 1996, 'The ordered assembly of the phiX174-type primosome.
     II. Preservation of primosome composition from assembly through replication',
     as reported by PubMed.
+- reference: InterPro:IPR005752
+  notes: InterPro family “ATP-dependent DNA helicase Rep” identifies this component.
+- reference: InterPro:IPR010890
+  notes: InterPro family “PriC” identifies this component.
 causal_graphs:
 - graph_id: dnab_dnac_rep_pric_restart
   title: DnaB-DnaC-Rep-PriC supports fork restart
@@ -209,10 +217,12 @@ causal_graphs:
     label: Rep helicase
     node_type: GENE_OR_PROTEIN
     component_ref: rep_helicase
+    grounding: InterPro:IPR005752
   - node_id: pric_restart_protein
     label: PriC replication restart protein
     node_type: GENE_OR_PROTEIN
     component_ref: pric_restart_protein
+    grounding: InterPro:IPR010890
   - node_id: primosome_assembly_site_dna
     label: primosome assembly site DNA
     node_type: GENETIC_ELEMENT
@@ -270,13 +280,10 @@ causal_graphs:
         of a stalled DNA replication fork.
 discussions:
 - discussion_id: resolve_rep_pric_component_groundings
-  prompt: Resolve exact source-neutral Rep, PriC and primosome assembly site DNA groundings
-    for the DnaB-DnaC-Rep-PriC complex.
+  prompt: Find an exact sequence feature for primosome assembly site DNA.
   kind: CURATION_TODO
   status: OPEN
   attaches_to:
-  - components#rep_helicase
-  - components#pric_restart_protein
   - components#primosome_assembly_site_dna
   rationale: GO:1990160 defines Rep, PriC and associated DNA as constituents of this
     preprimosome. Exact source-neutral InterPro, Pfam, NCBIfam, UniProt family or
@@ -285,6 +292,10 @@ discussions:
   evidence:
   - reference: GO:1990160
     notes: GO:1990160 names the DnaB-DnaC-Rep-PriC preprimosome constituents.
+  - reference: InterPro:IPR005752
+    notes: InterPro family “ATP-dependent DNA helicase Rep” identifies this component.
+  - reference: InterPro:IPR010890
+    notes: InterPro family “PriC” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
 - discussion_id: exclude_pria_prib_dnat_dnag_from_rep_pric_preprimosome

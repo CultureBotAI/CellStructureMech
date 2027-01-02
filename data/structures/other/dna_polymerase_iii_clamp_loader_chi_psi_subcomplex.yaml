@@ -38,6 +38,12 @@ curation_history:
   action: EDIT
   changes: added 2 verified UniProtKB xref(s) to GENE_OR_PROTEIN causal_graphs node(s).
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:33Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2919 Added exact component identifiers for DNA polymerase III chi subunit
+    (InterPro:IPR007459), DNA polymerase III psi subunit (InterPro:IPR004615).'
+  llm_assisted: true
 synonyms:
 - synonym_text: DNA polymerase III, DnaX complex, chi/psi subcomplex
   synonym_type: EXACT_SYNONYM
@@ -55,10 +61,6 @@ components:
   - holC
   stoichiometry: '1'
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The E. coli chi subunit is represented by reviewed UniProtKB:P28905
-    as a taxon-specific example; no exact source-neutral InterPro, Pfam, or NCBIfam
-    family was assigned for this first chi/psi split.
   role: HolC chi constituent of the 1:1 chi/psi accessory dimer in the DNA polymerase
     III clamp-loader complex.
   protein_examples:
@@ -87,6 +89,10 @@ components:
   - reference: UniProtKB:P28905
     notes: UniProtKB P28905 is the reviewed E. coli K-12 holC entry for DNA polymerase
       III subunit chi and is annotated to GO:0043846.
+  - reference: InterPro:IPR007459
+    notes: InterPro family “DNA polymerase III chi subunit, HolC” identifies this
+      component.
+  grounding: InterPro:IPR007459
 - component_id: psi_subunit
   label: DNA polymerase III psi subunit
   component_type: PROTEIN
@@ -95,10 +101,6 @@ components:
   - holD
   stoichiometry: '1'
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: The E. coli psi subunit is represented by reviewed UniProtKB:P28632
-    as a taxon-specific example; no exact source-neutral InterPro, Pfam, or NCBIfam
-    family was assigned for this first chi/psi split.
   role: HolD psi constituent that binds chi and links it into the DNA polymerase III
     gamma clamp-loader complex.
   protein_examples:
@@ -127,6 +129,9 @@ components:
   - reference: UniProtKB:P28632
     notes: UniProtKB P28632 is the reviewed E. coli K-12 holD entry for DNA polymerase
       III subunit psi and is annotated to GO:0043846.
+  - reference: InterPro:IPR004615
+    notes: InterPro family “DNA polymerase III, psi subunit” identifies this component.
+  grounding: InterPro:IPR004615
 canonical_examples:
 - taxon_id: NCBITaxon:562
   taxon_label: Escherichia coli
@@ -175,6 +180,10 @@ evidence:
   notes: Reviewed UniProtKB accession for E. coli K-12 HolC.
 - reference: UniProtKB:P28632
   notes: Reviewed UniProtKB accession for E. coli K-12 HolD.
+- reference: InterPro:IPR007459
+  notes: InterPro family “DNA polymerase III chi subunit, HolC” identifies this component.
+- reference: InterPro:IPR004615
+  notes: InterPro family “DNA polymerase III, psi subunit” identifies this component.
 causal_graphs:
 - graph_id: chi_psi_clamp_loader_adaptor
   title: Chi/psi joins the Pol III clamp loader
@@ -194,10 +203,12 @@ causal_graphs:
     label: DNA polymerase III chi subunit
     node_type: GENE_OR_PROTEIN
     component_ref: chi_subunit
+    grounding: InterPro:IPR007459
   - node_id: psi_subunit
     label: DNA polymerase III psi subunit
     node_type: GENE_OR_PROTEIN
     component_ref: psi_subunit
+    grounding: InterPro:IPR004615
   - node_id: tau_gamma_dnax_products
     label: DnaX tau/gamma products
     node_type: GENE_OR_PROTEIN
@@ -281,10 +292,10 @@ causal_graphs:
         activities of the gamma clamp-loader complex.
 discussions:
 - discussion_id: resolve_pol_iii_chi_psi_groundings
-  prompt: Resolve exact source-neutral HolC and HolD family grounding for DNA polymerase
-    III clamp-loader chi/psi components.
+  prompt: Verified the exact identifiers for DNA polymerase III chi subunit, DNA polymerase
+    III psi subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#chi_subunit
   - components#psi_subunit
@@ -295,5 +306,12 @@ discussions:
   - reference: GO:0043847
   - reference: UniProtKB:P28905
   - reference: UniProtKB:P28632
+  - reference: InterPro:IPR007459
+    notes: InterPro family “DNA polymerase III chi subunit, HolC” identifies this
+      component.
+  - reference: InterPro:IPR004615
+    notes: InterPro family “DNA polymerase III, psi subunit” identifies this component.
   posed_by: codex
   posed_date: '2026-09-28'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR007459, InterPro:IPR004615.

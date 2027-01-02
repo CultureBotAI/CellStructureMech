@@ -57,6 +57,12 @@ curation_history:
     declared gene symbols to the single reviewed UniProtKB entry for that symbol in
     a taxon this record names, deduplicated by accession. Symbols resolving to more
     than one reviewed entry were skipped rather than chosen between.'
+- timestamp: '2027-01-01T15:02:35Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2971 Added exact component identifiers for Vps22 ESCRT-II subunit (InterPro:IPR016689),
+    Vps25 ESCRT-II subunit (InterPro:IPR008570), Vps36 ESCRT-II subunit (InterPro:IPR037855).'
+  llm_assisted: true
 parent_structures:
 - GO:0036452
 part_of:
@@ -76,15 +82,13 @@ components:
   gene_symbols:
   - VPS22
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps22 ESCRT-II
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this ESCRT-II
-    subunit class was curated in this pass.
   role: Vps22 core constituent of the yeast ESCRT-II sorting complex.
   evidence:
   - reference: DOI:10.1016/j.devcel.2004.09.003
     notes: Teo et al. 2004 solved a Saccharomyces cerevisiae ESCRT-II core structure
       containing Vps22, Vps25 and the C-terminal region of Vps36.
+  - reference: InterPro:IPR016689
+    notes: InterPro family “ESCRT-2 complex, Snf8” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q12483
     protein_label: Vacuolar-sorting protein SNF8
@@ -103,6 +107,7 @@ components:
         transport machinery for protein sorting at the multivesicular body.’, Dev
         Cell. ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm'
         localisation of Q12483.
+  grounding: InterPro:IPR016689
 - component_id: vps25_escrt_ii_subunit
   label: Vps25 ESCRT-II subunit
   component_type: PROTEIN
@@ -110,16 +115,14 @@ components:
   gene_symbols:
   - VPS25
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps25 ESCRT-II
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this ESCRT-II
-    subunit class was curated in this pass.
   role: Vps25 core constituent of the yeast ESCRT-II sorting complex.
   evidence:
   - reference: DOI:10.1016/j.devcel.2004.09.003
     notes: Teo et al. 2004 solved the Saccharomyces cerevisiae ESCRT-II core as a
       trilobal complex with two Vps25 copies plus Vps22 and the C-terminal region
       of Vps36.
+  - reference: InterPro:IPR008570
+    notes: InterPro family “ESCRT-II complex, Vps25 subunit” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:P47142
     protein_label: Vacuolar protein-sorting-associated protein 25
@@ -137,6 +140,7 @@ components:
         transport machinery for protein sorting at the multivesicular body.’, Dev
         Cell. ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm'
         localisation of P47142.
+  grounding: InterPro:IPR008570
 - component_id: vps36_escrt_ii_subunit
   label: Vps36 ESCRT-II subunit
   component_type: PROTEIN
@@ -144,15 +148,13 @@ components:
   gene_symbols:
   - VPS36
   essentiality: UNKNOWN
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: Curated from the named Saccharomyces cerevisiae Vps36 ESCRT-II
-    subunit; no exact source-neutral InterPro or Pfam family identifier for this ESCRT-II
-    subunit class was curated in this pass.
   role: Vps36 core constituent of the yeast ESCRT-II sorting complex.
   evidence:
   - reference: DOI:10.1016/j.devcel.2004.09.003
     notes: Teo et al. 2004 solved a Saccharomyces cerevisiae ESCRT-II core structure
       containing the C-terminal region of Vps36 together with Vps22 and Vps25.
+  - reference: InterPro:IPR037855
+    notes: InterPro family “Vacuolar protein sorting protein 36” identifies this component.
   protein_examples:
   - uniprot_id: UniProtKB:Q06696
     protein_label: Vacuolar protein-sorting-associated protein 36
@@ -170,6 +172,7 @@ components:
         transport machinery for protein sorting at the multivesicular body.’, Dev
         Cell. ECO:0000269 experimental evidence cited by UniProt for the 'Cytoplasm'
         localisation of Q06696.
+  grounding: InterPro:IPR037855
 taxonomic_distribution:
 - taxon_id: NCBITaxon:4932
   taxon_label: Saccharomyces cerevisiae
@@ -223,6 +226,12 @@ evidence:
 - reference: DOI:10.1126/science.1161070
   notes: Lata et al. 2008 analyzed ESCRT-III assembly and Vps4-mediated ESCRT-III
     disassembly.
+- reference: InterPro:IPR016689
+  notes: InterPro family “ESCRT-2 complex, Snf8” identifies this component.
+- reference: InterPro:IPR008570
+  notes: InterPro family “ESCRT-II complex, Vps25 subunit” identifies this component.
+- reference: InterPro:IPR037855
+  notes: InterPro family “Vacuolar protein sorting protein 36” identifies this component.
 causal_graphs:
 - graph_id: yeast_escrt_ii_mvb_escrt_iii_recruitment
   title: ESCRT-II recruits ESCRT-III during yeast MVB sorting
@@ -239,14 +248,17 @@ causal_graphs:
     label: Vps22 ESCRT-II subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps22_escrt_ii_subunit
+    grounding: InterPro:IPR016689
   - node_id: vps25_escrt_ii_subunit
     label: Vps25 ESCRT-II subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps25_escrt_ii_subunit
+    grounding: InterPro:IPR008570
   - node_id: vps36_escrt_ii_subunit
     label: Vps36 ESCRT-II subunit
     node_type: GENE_OR_PROTEIN
     component_ref: vps36_escrt_ii_subunit
+    grounding: InterPro:IPR037855
   - node_id: escrt_ii_complex
     label: ESCRT II complex
     node_type: STRUCTURE
@@ -317,10 +329,10 @@ causal_graphs:
         sorting and intralumenal-vesicle scission in MVBs.
 discussions:
 - discussion_id: resolve_escrt_ii_family_groundings
-  prompt: Resolve exact source-neutral InterPro or Pfam groundings for the Vps22,
-    Vps25 and Vps36 ESCRT-II subunit classes.
+  prompt: Verified the exact identifiers for Vps22 ESCRT-II subunit, Vps25 ESCRT-II
+    subunit, Vps36 ESCRT-II subunit.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#vps22_escrt_ii_subunit
   - components#vps25_escrt_ii_subunit
@@ -330,8 +342,17 @@ discussions:
     InterPro/Pfam families unless those identifiers are reviewed exactly.
   evidence:
   - reference: DOI:10.1016/j.devcel.2004.09.003
+  - reference: InterPro:IPR016689
+    notes: InterPro family “ESCRT-2 complex, Snf8” identifies this component.
+  - reference: InterPro:IPR008570
+    notes: InterPro family “ESCRT-II complex, Vps25 subunit” identifies this component.
+  - reference: InterPro:IPR037855
+    notes: InterPro family “Vacuolar protein sorting protein 36” identifies this component.
   posed_by: codex
   posed_date: '2026-09-16'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers InterPro:IPR016689, InterPro:IPR008570,
+    InterPro:IPR037855.
 - discussion_id: vps4_not_escrt_ii_component
   prompt: Do not model Vps4 as a constituent component of ESCRT-II.
   kind: CURATION_TODO

@@ -41,6 +41,12 @@ curation_history:
   changes: Added source-backed FUNCTION causal graph 'metniq_methionine_import' with
     5 nodes and 4 edges.
   llm_assisted: true
+- timestamp: '2027-01-01T15:02:38Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#3049 Added exact component identifiers for MetI transmembrane subunit
+    (NCBIfam:NF008049), MetQ periplasmic methionine-binding protein (NCBIfam:NF008285).'
+  llm_assisted: true
 synonyms:
 - synonym_text: ATP-binding cassette (ABC) methionine importer complex
   synonym_type: EXACT_SYNONYM
@@ -114,10 +120,6 @@ components:
   label: MetI transmembrane subunit
   component_type: PROTEIN
   component_role: CONSTITUENT
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: E. coli MetI is directly supported by UniProtKB:P31547 and PDB:6CVL;
-    available InterPro hits are amino-acid ABC permease, MetI-like transmembrane-domain,
-    or MetI-like superfamily entries rather than an exact MetI family CURIE.
   gene_symbols:
   - metI
   - yaeE
@@ -149,14 +151,14 @@ components:
       transmembrane subunit MetI.
   - reference: PDB:6CVL
     notes: PDB:6CVL contains two MetI transmembrane subunits from E. coli K-12.
+  - reference: NCBIfam:NF008049
+    notes: NCBIfam family “methionine ABC transporter permease MetI” identifies this
+      component.
+  grounding: NCBIfam:NF008049
 - component_id: metq_periplasmic_binding_protein
   label: MetQ periplasmic methionine-binding protein
   component_type: PROTEIN
   component_role: CONSTITUENT
-  grounding_status: REVIEWED_LABEL_ONLY
-  grounding_notes: E. coli MetQ is directly supported by UniProtKB:P28635 and PDB:6CVL;
-    the observed InterPro hit is the broader Lipoprotein NlpA family rather than an
-    exact MetQ CURIE.
   gene_symbols:
   - metQ
   - yaeC
@@ -188,6 +190,10 @@ components:
       subunit in the bacterial MetNIQ example.
   - reference: PDB:6CVL
     notes: PDB:6CVL contains one MetQ periplasmic binding protein from E. coli K-12.
+  - reference: NCBIfam:NF008285
+    notes: NCBIfam family “methionine ABC transporter substrate-binding lipoprotein
+      MetQ” identifies this component.
+  grounding: NCBIfam:NF008285
 canonical_examples:
 - taxon_id: NCBITaxon:83333
   taxon_label: Escherichia coli K-12
@@ -262,12 +268,18 @@ evidence:
 - reference: DOI:10.1073/pnas.1811003115
   notes: DOI for Nguyen et al. 2018, Noncanonical role for the binding protein in
     substrate uptake by the MetNI methionine ATP Binding Cassette transporter.
+- reference: NCBIfam:NF008049
+  notes: NCBIfam family “methionine ABC transporter permease MetI” identifies this
+    component.
+- reference: NCBIfam:NF008285
+  notes: NCBIfam family “methionine ABC transporter substrate-binding lipoprotein
+    MetQ” identifies this component.
 discussions:
 - discussion_id: resolve_metniq_component_groundings
-  prompt: Resolve exact source-neutral family groundings for MetI transmembrane subunits
-    and MetQ periplasmic methionine-binding proteins.
+  prompt: Verified the exact identifiers for MetI transmembrane subunit, MetQ periplasmic
+    methionine-binding protein.
   kind: CURATION_TODO
-  status: OPEN
+  status: RESOLVED
   attaches_to:
   - components#meti_transmembrane_subunit
   - components#metq_periplasmic_binding_protein
@@ -277,8 +289,16 @@ discussions:
   evidence:
   - reference: UniProtKB:P31547
   - reference: UniProtKB:P28635
+  - reference: NCBIfam:NF008049
+    notes: NCBIfam family “methionine ABC transporter permease MetI” identifies this
+      component.
+  - reference: NCBIfam:NF008285
+    notes: NCBIfam family “methionine ABC transporter substrate-binding lipoprotein
+      MetQ” identifies this component.
   posed_by: codex
   posed_date: '2026-10-01'
+  resolved_date: '2027-01-01'
+  resolution_note: Verified the component identifiers NCBIfam:NF008049, NCBIfam:NF008285.
 causal_graphs:
 - graph_id: metniq_methionine_import
   title: MetNIQ ABC Transporter Methionine Import Mechanism
@@ -291,6 +311,7 @@ causal_graphs:
     label: MetQ periplasmic methionine-binding protein
     node_type: GENE_OR_PROTEIN
     component_ref: metq_periplasmic_binding_protein
+    grounding: NCBIfam:NF008285
   - node_id: metn_atp_binding_subunit
     label: ABC transporter, methionine import, ATP-binding protein MetN, proteobacteria
     node_type: GENE_OR_PROTEIN
@@ -300,6 +321,7 @@ causal_graphs:
     label: MetI transmembrane subunit
     node_type: GENE_OR_PROTEIN
     component_ref: meti_transmembrane_subunit
+    grounding: NCBIfam:NF008049
   - node_id: l_methionine_transmembrane_transport
     label: L-methionine transmembrane transporter activity
     node_type: MOLECULAR_FUNCTION

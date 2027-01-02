@@ -61,6 +61,12 @@ curation_history:
   changes: 'Cycle 2 Stage 3 protein_examples curation: added 1 verified UniProtKB
     protein_example(s).'
   llm_assisted: true
+- timestamp: '2027-01-01T15:45:51Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2724 Separated the membrane lipids from the structural parts of the microneme
+    (GO:0033163). Removed the lipid references from the structure nodes.'
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -74,16 +80,18 @@ synonyms:
   source: GO:0020009
 components:
 - component_id: microneme_membrane
-  label: microneme membrane
+  label: microneme membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0033163
   essentiality: ESSENTIAL
-  role: Lipid bilayer that bounds the microneme and encloses its secretory lumen.
+  role: Lipid constituent of the membrane enclosing the microneme lumen.
   evidence:
   - reference: DOI:10.1111/cmi.13018
     notes: Dubois and Soldati-Favre 2019 review Toxoplasma microneme biogenesis and
       exocytosis.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0033163 identifies the whole microneme membrane. The lipid constituent
+    is described collectively, without evidence for an exact chemical identity.
 - component_id: microneme_adhesins
   label: microneme adhesins
   component_type: PROTEIN
@@ -303,7 +311,6 @@ causal_graphs:
     label: microneme membrane
     node_type: STRUCTURE
     grounding: GO:0033163
-    component_ref: microneme_membrane
   - node_id: microneme_lumen
     label: microneme lumen
     node_type: CELLULAR_LOCALIZATION

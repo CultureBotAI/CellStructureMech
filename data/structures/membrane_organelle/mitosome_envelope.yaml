@@ -44,6 +44,19 @@ curation_history:
     envelope has_part child, grounded the topology graph intermembrane-space node
     to the new exact record, and resolved the child-record grounding TODO.
   llm_assisted: true
+- timestamp: '2027-01-01T13:23:37Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2739 Corrected the title and credited all three authors of the 2022 review
+    by Tachezy, Makki and Hrdý.'
+  llm_assisted: true
+- timestamp: '2027-01-01T15:45:51Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: '#2738 Separated the membrane lipids from the structural parts of the mitosome
+    envelope (cellstructuremech:mitosome_outer_membrane, cellstructuremech:mitosome_inner_membrane).
+    Removed the lipid references from the structure nodes.'
+  llm_assisted: true
 synonyms:
 - synonym_text: mitosomal envelope
   synonym_type: EXACT_SYNONYM
@@ -56,28 +69,34 @@ xrefs:
 - uniprot.location:SL-0438
 components:
 - component_id: mitosome_outer_membrane
-  label: mitosome outer membrane
+  label: mitosome outer membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: cellstructuremech:mitosome_outer_membrane
   essentiality: UNKNOWN
-  role: Cytoplasm-facing lipid bilayer of the mitosome envelope.
+  role: Lipid constituent of the cytoplasm-facing membrane of the mitosome envelope.
   evidence:
   - reference: uniprot.location:SL-0443
     notes: UniProt SL-0443 identifies the mitosome outer membrane as the mitosomal
       membrane facing the cytoplasm.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: cellstructuremech:mitosome_outer_membrane identifies the whole
+    mitosome outer membrane. The lipid constituent is described collectively, without
+    evidence for an exact chemical identity.
 - component_id: mitosome_inner_membrane
-  label: mitosome inner membrane
+  label: mitosome inner membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: cellstructuremech:mitosome_inner_membrane
   essentiality: UNKNOWN
-  role: Matrix-facing lipid bilayer that separates the mitosomal matrix from the intermembrane
-    space.
+  role: Lipid constituent of the membrane separating the mitosomal matrix from the
+    intermembrane space.
   evidence:
   - reference: uniprot.location:SL-0439
     notes: UniProt Subcellular Location SL-0439 identifies the mitosome inner membrane
       as separating the mitosomal matrix from the intermembrane space.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: cellstructuremech:mitosome_inner_membrane identifies the whole
+    mitosome inner membrane. The lipid constituent is described collectively, without
+    evidence for an exact chemical identity.
 taxonomic_distribution:
 - taxon_id: NCBITaxon:2759
   taxon_label: Eukaryota
@@ -147,8 +166,8 @@ evidence:
   notes: Dolezal et al. 2005, Giardia mitosomes and trichomonad hydrogenosomes share
     a common mode of protein targeting, Proceedings of the National Academy of Sciences.
 - reference: DOI:10.1111/jeu.12922
-  notes: 'Tachezy 2022, Hydrogenosomes and mitosomes: Mitochondria of anaerobic eukaryotes,
-    Journal of Eukaryotic Microbiology.'
+  notes: Tachezy J, Makki A and Hrdý I 2022, The hydrogenosome of Trichomonas vaginalis,
+    Journal of Eukaryotic Microbiology.
 causal_graphs:
 - graph_id: mitosome_envelope_topology
   title: Mitosome envelope encloses the reduced organelle
@@ -170,13 +189,11 @@ causal_graphs:
   - node_id: mitosome_outer_membrane
     label: mitosome outer membrane
     node_type: STRUCTURE
-    component_ref: mitosome_outer_membrane
     grounding: cellstructuremech:mitosome_outer_membrane
   - node_id: mitosome_inner_membrane
     label: mitosome inner membrane
     node_type: STRUCTURE
     grounding: cellstructuremech:mitosome_inner_membrane
-    component_ref: mitosome_inner_membrane
   - node_id: mitosome_intermembrane_space
     label: mitosome intermembrane space
     node_type: CELLULAR_LOCALIZATION

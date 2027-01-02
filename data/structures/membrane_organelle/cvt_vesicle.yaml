@@ -36,6 +36,13 @@ curation_history:
     to the whole vesicle and by describing GO:0033110 as one of two surrounding bilayers;
     resolved #656 by detaching the Atg-machinery TODO from the Cvt complex cargo component.'
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0033110) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
 synonyms:
 - synonym_text: cytoplasm to vacuole targeting vesicle
   synonym_type: EXACT_SYNONYM
@@ -51,13 +58,12 @@ xrefs:
 - uniprot.location:SL-0080
 components:
 - component_id: cvt_vesicle_membrane
-  label: Cvt vesicle membrane
+  label: Cvt vesicle membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0033110
   essentiality: ESSENTIAL
-  role: One of the two lipid bilayers surrounding the Cvt vesicle before vesicle-vacuole
-    fusion.
+  role: Lipid constituent of either of the two bilayers surrounding a Cvt vesicle
+    before fusion with the vacuole.
   evidence:
   - reference: GO:0033110
     notes: GO:0033110 defines the Cvt vesicle membrane as either lipid bilayer surrounding
@@ -65,6 +71,9 @@ components:
   - reference: PMID:15004240
     notes: Reggiori et al. 2004 describe Cvt vesicles as double-membrane cytosolic
       carriers in budding yeast.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0033110 identifies the Cvt vesicle membrane. The evidence describes
+    the membrane lipids collectively and does not establish a specific chemical identity.
 - component_id: cvt_complex
   label: Cvt complex
   component_type: PROTEIN_COMPLEX
@@ -144,7 +153,6 @@ causal_graphs:
     label: Cvt vesicle membrane
     node_type: STRUCTURE
     grounding: GO:0033110
-    component_ref: cvt_vesicle_membrane
   - node_id: cvt_complex
     label: Cvt complex
     node_type: STRUCTURE

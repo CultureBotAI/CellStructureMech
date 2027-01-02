@@ -55,6 +55,13 @@ curation_history:
   changes: Connected endoplasmic_reticulum to endoplasmic_reticulum_unfolded_protein_response
     and erad_quality_control_pathway.
   llm_assisted: true
+- timestamp: '2027-01-01T22:11:31Z'
+  curator: codex
+  action: ADDRESS_REVIEW
+  changes: Kept the membrane identifiers (GO:0005789) on the structural parts and
+    graph nodes. Removed the links from those nodes to lipid components and described
+    the lipids by label without assigning a chemical identity.
+  llm_assisted: true
 parent_structures:
 - GO:0043231
 part_of:
@@ -69,17 +76,20 @@ synonyms:
   source: GO:0005783
 components:
 - component_id: er_membrane
-  label: endoplasmic reticulum membrane
+  label: endoplasmic reticulum membrane lipids
   component_type: LIPID
   component_role: CONSTITUENT
-  grounding: GO:0005789
   essentiality: ESSENTIAL
-  role: Lipid bilayer that bounds the endoplasmic reticulum and separates its lumen
-    from cytosol.
+  role: Lipid constituent of the membrane separating the endoplasmic reticulum lumen
+    from the cytosol.
   evidence:
   - reference: GO:0005789
     notes: GO:0005789 defines the endoplasmic reticulum membrane as the lipid bilayer
       surrounding the endoplasmic reticulum.
+  grounding_status: REVIEWED_LABEL_ONLY
+  grounding_notes: GO:0005789 identifies the endoplasmic reticulum membrane. The evidence
+    describes the membrane lipids collectively and does not establish a specific chemical
+    identity.
 - component_id: sec61_translocon_complex
   label: Sec61 translocon complex
   component_type: PROTEIN_COMPLEX
@@ -224,7 +234,6 @@ causal_graphs:
     label: endoplasmic reticulum membrane
     node_type: STRUCTURE
     grounding: GO:0005789
-    component_ref: er_membrane
   - node_id: er_lumen
     label: endoplasmic reticulum lumen
     node_type: CELLULAR_LOCALIZATION
