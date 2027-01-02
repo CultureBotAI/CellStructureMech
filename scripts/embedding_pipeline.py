@@ -806,6 +806,12 @@ c.addEventListener('click',event=>{{
 const nearest=nearestPoint(event);
 if(nearest){{detail.textContent='';const a=document.createElement('a');a.href='../'+nearest.page;
 a.textContent=nearest.label+' ('+nearest.identifier+')';detail.append(a);}}}});
+const selectionPrompt=detail.textContent;
+search.addEventListener('input',()=>{{detail.textContent=selectionPrompt;}});
+window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{{
+  draw();
+  if(search.value&&document.activeElement===document.body)search.focus({{preventScroll:true}});
+}}));
 search.addEventListener('input',draw);window.addEventListener('resize',draw);draw();
 </script></html>"""
 

@@ -19,10 +19,13 @@ pipeline for refresh. Publication always uses the pinned copy in this checkout.
 | Local copy | `scripts/embedding_pipeline.py` |
 | Upstream SHA-256 | `917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af` |
 
-One local CSS rule wraps long identifiers in the search results and the selected
-record on phones ([claw #1600](https://github.com/CultureBotAI/culturebotai-claw/issues/1600)).
-The checkout test removes exactly that rule and checks the upstream digest.
-When the shared viewer includes the rule, pin the new file directly.
+The checkout test removes three local changes before checking the upstream digest.
+
+- Long identifiers wrap in search results and in the selected record on phones. [claw #1600](https://github.com/CultureBotAI/culturebotai-claw/issues/1600)
+- Changing the search clears the previously selected point and its link. [claw #1601](https://github.com/CultureBotAI/culturebotai-claw/issues/1601)
+- On return, the viewer redraws after the browser restores the search. If the page body has focus, the restored search receives it so Tab reaches the first match. [claw #1601](https://github.com/CultureBotAI/culturebotai-claw/issues/1601)
+
+Once these changes ship together upstream, pin the released file directly.
 
 To manage this file through CLAW sync,
 register this source and target for the `cellstructuremech` consumer in CLAW’s

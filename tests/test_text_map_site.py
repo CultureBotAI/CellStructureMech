@@ -579,11 +579,21 @@ def test_checkout_validates_published_map_without_external_runtime(monkeypatch, 
     with site.prepare_text_map(repo_root) as ready:
         assert ready.expected_bundle == json.loads((ready.source / "current.json").read_text())["bundle"]
     validator = repo_root / "scripts/embedding_pipeline.py"
-    # The only local change to the pinned viewer wraps long record identifiers (claw #1600).
+    # Remove only the three local viewer changes documented in docs/TEXT_MAP.md.
     source = validator.read_bytes()
-    wrapping = b"#matches a, #detail a{{overflow-wrap:anywhere}}\n"
-    assert source.count(wrapping) == 1
-    digest = hashlib.sha256(source.replace(wrapping, b"", 1)).hexdigest()
+    local_changes = (
+        b"#matches a, #detail a{{overflow-wrap:anywhere}}\n",
+        b"const selectionPrompt=detail.textContent;\n"
+        b"search.addEventListener('input',()=>{{detail.textContent=selectionPrompt;}});\n",
+        b"window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{{\n"
+        b"  draw();\n"
+        b"  if(search.value&&document.activeElement===document.body)search.focus({{preventScroll:true}});\n"
+        b"}}));\n",
+    )
+    for change in local_changes:
+        assert source.count(change) == 1
+        source = source.replace(change, b"", 1)
+    digest = hashlib.sha256(source).hexdigest()
     assert digest == "917f424f33b3c704355a10b6a74274e56adbc1bab5ac044538938202cc7696af"
     # A Python interpreter with no site-packages can check the immutable bundle.
     subprocess.run(
